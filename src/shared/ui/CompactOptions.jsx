@@ -4,15 +4,24 @@ import SettingsIcon from './SettingsIcon.jsx';
 import { t } from '../i18n/index.js';
 
 // Fixed popular choices remain stable; the overflow button reflects a hidden selection.
-export default function CompactOptions({ name, value, options, onChange, className = '', extra }) {
+export default function CompactOptions({
+  name,
+  value,
+  options,
+  onChange,
+  className = '',
+  extra,
+  // How many choices stay inline; the rest go behind the "more" button.
+  primaryCount = 3,
+}) {
   const [open, setOpen] = useState(false),
     [position, setPosition] = useState({ left: 0, top: 0 });
   const anchor = useRef(null),
     popup = useRef(null),
     trigger = useRef(null),
     id = useId();
-  const primary = options.slice(0, 3),
-    remaining = options.slice(3);
+  const primary = options.slice(0, primaryCount),
+    remaining = options.slice(primaryCount);
   const hidden =
     remaining.find((option) => option.value === value) ||
     (value !== undefined && !primary.some((option) => option.value === value)

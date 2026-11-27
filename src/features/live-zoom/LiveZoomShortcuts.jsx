@@ -17,15 +17,25 @@ const DEFAULTS = {
   zoomOut: 'CommandOrControl+Alt+Down',
 };
 
-export default function LiveZoomShortcuts({ desktop, state }) {
+// While Live Zoom is "coming soon" (snapshotOnly) these keys only drive snapshot
+// zoom: `live` toggles 200% ↔ 100%, zoomIn/zoomOut step it; the Live-only
+// draw ↔ interact key is hidden.
+const SNAPSHOT_LABEL_KEYS = {
+  live: 'zoomMode.toggleKey',
+  zoomIn: 'live.zoomIn',
+  zoomOut: 'live.zoomOut',
+};
+
+export default function LiveZoomShortcuts({ desktop, state, snapshotOnly = false }) {
   useLanguage();
   const [editing, setEditing] = useState(null),
     [notice, setNotice] = useState('');
   const config = state?.shortcuts;
   if (!config) return null;
+  const labels = snapshotOnly ? SNAPSHOT_LABEL_KEYS : LABEL_KEYS;
   return (
     <div className="live-shortcuts">
-      <h3 className="settings-heading">{t('live.title')}</h3>
+      <h3 className="settings-heading">{t(snapshotOnly ? 'zoomMode.shortcuts' : 'live.title')}</h3>
       {state?.displays?.length > 1 && (
         <label>
           {t('live.display')}
@@ -51,7 +61,7 @@ export default function LiveZoomShortcuts({ desktop, state }) {
         </label>
       )}
       <div className="shortcut-list">
-        {Object.entries(LABEL_KEYS).map(([key, label]) => (
+        {Object.entries(labels).map(([key, label]) => (
           <ShortcutRow
             key={key}
             label={t(label)}
@@ -64,7 +74,7 @@ export default function LiveZoomShortcuts({ desktop, state }) {
       {editing && (
         <ShortcutRecorder
           desktop={desktop}
-          title={t(LABEL_KEYS[editing])}
+          title={t(labels[editing])}
           current={config[editing]}
           defaultValue={DEFAULTS[editing]}
           onSave={async (accelerator) => {

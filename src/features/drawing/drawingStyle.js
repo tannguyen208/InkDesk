@@ -14,11 +14,13 @@ export function readDrawingStyles() {
     const stored = JSON.parse(localStorage.getItem('inkdesk.styles')) || {};
     if (!stored.currentItemStrokeWidthKey && stored.currentItemStrokeWidth)
       stored.currentItemStrokeWidthKey =
-        stored.currentItemStrokeWidth >= 4
-          ? 'bold'
-          : stored.currentItemStrokeWidth <= 1
-            ? 'thin'
-            : 'medium';
+        stored.currentItemStrokeWidth >= 6
+          ? 'extraBold'
+          : stored.currentItemStrokeWidth >= 4
+            ? 'bold'
+            : stored.currentItemStrokeWidth <= 1
+              ? 'thin'
+              : 'medium';
     delete stored.currentItemStrokeWidth;
     return { ...defaults, ...stored };
   } catch {

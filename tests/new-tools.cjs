@@ -204,12 +204,14 @@ const assert = require('node:assert/strict'),
         .filter({ hasText: /Đổ màu|Bút laser|Khung|Chèn ảnh|Vẽ thành hình/ })
         .count()) === 0,
     );
-    await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+    await page.locator('.dock-grip').click();
+    await page.getByRole('menuitem', { name: 'Cài đặt', exact: true }).click();
     const settingsPanel = page.getByRole('region', { name: 'Cài đặt', exact: true });
     check(
-      'Settings opens with the Grid switch and keyboard shortcuts',
+      'Settings opens with the rulers and grid-lines switches and keyboard shortcuts',
       (await settingsPanel.isVisible()) &&
-        (await settingsPanel.getByRole('switch', { name: /Grid/ }).count()) === 1 &&
+        (await settingsPanel.getByRole('switch', { name: /Thước tọa độ/ }).count()) === 1 &&
+        (await settingsPanel.getByRole('switch', { name: /Đường lưới/ }).count()) === 1 &&
         (await settingsPanel.locator('dl dt').count()) > 5,
     );
     check(
@@ -219,7 +221,8 @@ const assert = require('node:assert/strict'),
         .getByRole('button', { name: /Oxy|Grid/ })
         .count()) === 0,
     );
-    await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+    await page.locator('.dock-grip').click();
+    await page.getByRole('menuitem', { name: 'Cài đặt', exact: true }).click();
     check(
       'Vertical More sits after eraser with separator before Screenshot',
       await page.evaluate(() => {

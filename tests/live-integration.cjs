@@ -128,16 +128,16 @@ const assert = require('node:assert/strict');
   check(
     'Local Live Zoom opens Windows backend without UIAccess or native mutations',
     local.state().backend === 'windows-magnifier' &&
-      local.state().mode === 'LIVE_ZOOM_INTERACT' &&
+      local.state().mode === 'LIVE_ZOOM_DRAW' &&
       launches === 1 &&
       mutations === 0 &&
-      !focusable &&
+      focusable &&
       !registered.has('Escape'),
   );
   await local.command('draw');
   check(
-    'Local Live Draw restores overlay focusability without restarting Magnifier',
-    local.state().mode === 'LIVE_ZOOM_DRAW' && focusable && launches === 1,
+    'Local Live Interact releases overlay focus without restarting Magnifier',
+    local.state().mode === 'LIVE_ZOOM_INTERACT' && !focusable && launches === 1,
   );
   await assert.rejects(() => local.command('zoom', 2), /Win/);
   check('Local zoom command explains Windows-owned controls', mutations === 0);
@@ -147,6 +147,63 @@ const assert = require('node:assert/strict');
     local.state().mode === 'NORMAL' && local.state().notice.includes('Win+Esc'),
   );
   local.dispose();
+  win.isVisible = () => false;
+  win.isMinimized = () => false;
+  win.setAlwaysOnTop = () => {};
+  win.moveTop = () => {};
+  let missingLaunches = 0,
+    missingProbed = 0,
+    missingDisposed = 0;
+  const missing = await require('../electron/live-integration.cjs')({
+    win,
+    app,
+    screen,
+    ipcMain,
+    globalShortcut,
+    nativeFactory,
+    systemFactory: (options) =>
+      require('../electron/system-magnifier.cjs')({
+        ...options,
+        windowsDirectory: 'C:\\Windows',
+        exists: async () => {},
+        openPath: async () => {
+          missingLaunches++;
+          return '';
+        },
+      }),
+    helperFactory: () => ({
+      state: () => ({
+        mode: 'NORMAL',
+        backend: 'native-helper',
+        capabilities: { available: false, reason: 'helper not installed' },
+      }),
+      probe: async () => {
+        missingProbed++;
+        throw new Error('helper not installed');
+      },
+      enter: async () => {
+        throw new Error('helper not installed');
+      },
+      command: async () => {
+        throw new Error('helper not installed');
+      },
+      dispose() {
+        missingDisposed++;
+      },
+    }),
+  });
+  await missing.command('toggle');
+  check(
+    'Missing signed helper falls back to Windows Magnifier without a startup error',
+    missing.state().backend === 'windows-magnifier' &&
+      missing.state().mode === 'LIVE_ZOOM_DRAW' &&
+      missingLaunches === 1 &&
+      missingProbed === 0 &&
+      missingDisposed === 1 &&
+      mutations === 0,
+  );
+  await missing.command('exit');
+  missing.dispose();
   let helperMode = 'NORMAL',
     helperFactoryCalled = 0;
   const integrated = await require('../electron/live-integration.cjs')({
@@ -169,6 +226,7 @@ const assert = require('node:assert/strict');
       });
       return {
         state,
+        probe: async () => state(),
         enter: async (mode) => {
           onChange({ ...state(), mode: 'NORMAL' });
           helperMode = mode;
@@ -188,7 +246,7 @@ const assert = require('node:assert/strict');
   check(
     'Signed helper route is selected instead of opening Windows Magnifier',
     integrated.state().backend === 'native-helper' &&
-      helperMode === 'LIVE_ZOOM_INTERACT' &&
+      helperMode === 'LIVE_ZOOM_DRAW' &&
       helperFactoryCalled === 1,
   );
   check(

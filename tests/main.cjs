@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
     app = new EventEmitter(),
     ipcMain = new EventEmitter(),
     checks = [];
+  let clipboardItems = null;
   let window,
     tray,
     ready,
@@ -132,7 +133,25 @@ const assert = require('node:assert/strict');
     Tray,
     dialog,
     Menu: { setApplicationMenu() {}, buildFromTemplate: (items) => items },
-    nativeImage: { createFromPath: () => ({}) },
+    nativeImage: {
+      createFromPath: () => ({}),
+      createFromBuffer: (buffer) => ({
+        isEmpty: () => !buffer.length,
+        toPNG: () => buffer,
+      }),
+    },
+    // Electron 45 clipboard: async W3C-style API only (no writeImage).
+    clipboard: {
+      write: async (items) => {
+        clipboardItems = items;
+      },
+    },
+    ClipboardItem: class {
+      constructor(items) {
+        this.items = items;
+        this.types = Object.keys(items);
+      }
+    },
     screen: {
       getCursorScreenPoint: () => cursor,
       getDisplayNearestPoint: () => displays[0],
@@ -164,6 +183,7 @@ const assert = require('node:assert/strict');
       setInterval,
       clearInterval,
       Buffer,
+      Blob,
     },
     { filename },
   );
@@ -177,8 +197,9 @@ const assert = require('node:assert/strict');
   );
   check('External popup windows are denied', window.openHandler().action === 'deny');
   check(
-    'F11, Shift+F11, Ctrl+F11, visible-overlay Escape and three existing global hotkeys are registered',
-    registered.size === 6 &&
+    'F11, Shift+F11, Ctrl+F11, visible-overlay Escape and the draw-recovery hotkey are registered',
+    registered.size === 5 &&
+      !registered.has('CommandOrControl+Alt+T') &&
       registered.has('F11') &&
       registered.has('Shift+F11') &&
       registered.has('Escape'),
@@ -201,7 +222,7 @@ const assert = require('node:assert/strict');
     'Whiteboard mode has been removed',
     (await handlers.get('mode:get')()).overlay && !handlers.has('mode:toggle'),
   );
-  registered.get('CommandOrControl+Alt+T')();
+  await handlers.get('pass:toggle')();
   check('Pass-through invokes native ignore-mouse setting', window.ignored);
   cursor = { x: 100, y: 100 };
   ipcMain.emit('overlay:regions', null, [{ x: 90, y: 90, width: 100, height: 50 }]);
@@ -217,6 +238,16 @@ const assert = require('node:assert/strict');
   ipcMain.emit('overlay:lock', null, false);
   check('Closing zoom releases the interaction lock', window.ignored);
   check('Region capture is exposed through a dedicated IPC handler', handlers.has('zoom:capture'));
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  await handlers.get('snip:output')(null, { content: png.toString('base64'), save: false });
+  const clipped = clipboardItems?.[0]?.items?.['image/png'];
+  check(
+    'Snip output is copied to the clipboard as a PNG item (Electron 45 async clipboard)',
+    clipboardItems?.length === 1 &&
+      clipped instanceof Blob &&
+      clipped.type === 'image/png' &&
+      Buffer.from(await clipped.arrayBuffer()).equals(png),
+  );
   registered.get('CommandOrControl+Alt+D')();
   check('Recovery hotkey restores mouse interaction', !window.ignored);
   registered.get('CommandOrControl+Alt+D')();

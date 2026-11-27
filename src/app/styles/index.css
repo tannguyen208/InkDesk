@@ -3667,6 +3667,31 @@ body .region-selector .region-box.is-preset:not(.is-window) {
   border-color: var(--bp-accent);
   background: var(--bp-tint);
 }
+.zoom-mode-switch .setting-switch:disabled {
+  cursor: not-allowed;
+}
+.zoom-mode-switch .setting-switch:has(.coming-soon-badge),
+.zoom-mode-switch .setting-switch:has(.coming-soon-badge):hover {
+  background: var(--bp-surface);
+  border-color: var(--bp-line);
+  border-style: dashed;
+}
+.zoom-mode-switch .setting-switch:has(.coming-soon-badge) > :not(.coming-soon-badge) {
+  opacity: 0.5;
+}
+.coming-soon-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--bp-accent);
+  border-radius: 999px;
+  color: var(--bp-accent);
+  font-size: var(--ui-label);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
 /* --- One UI: image editor, snip bar, notices use the main dock style ------ */
 /* Image editor: the main-UI dock replaces Excalidraw's own chrome; only its
@@ -4310,4 +4335,289 @@ body .floating-dock .logo {
 body .floating-dock .logo svg {
   width: calc(13px * var(--ui-k) / var(--z));
   height: calc(13px * var(--ui-k) / var(--z));
+}
+
+/* --- Readable, machine-independent UI size ---------------------------------
+   One size on every machine: no smaller variant for small screens or low
+   resolutions, and --inkdesk-ui-physical (set from the main process, see
+   electron/ui-scale.cjs) cancels Windows display scaling against the
+   monitor's real pixel density, so a UI px is ~1/96 inch on any setup.
+   Tokens are on-screen sizes; the smallest UI text is 11px. */
+:root {
+  --inkdesk-ui-physical: 1;
+  --ui-k: var(--inkdesk-ui-physical);
+  --ui-icon: calc(16px * var(--ui-k));
+  --ui-btn: calc(32px * var(--ui-k));
+  --ui-btn-tall: calc(40px * var(--ui-k));
+  --ui-opt: calc(28px * var(--ui-k));
+  --ui-title: calc(15px * var(--ui-k));
+  --ui-text: calc(13px * var(--ui-k));
+  --ui-text-sm: calc(12px * var(--ui-k));
+  --ui-label: calc(11px * var(--ui-k));
+  --ui-kbd: calc(11px * var(--ui-k));
+  --ui-header: calc(44px * var(--ui-k));
+  /* Undo/redo show no key hint (listed in Settings), so tool-button width. */
+  --ui-history: var(--ui-btn);
+  /* Bundled font (src/shared/ui/uiFont.js): same glyphs on every machine. */
+  --bp-font: 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;
+}
+/* Cascadia Code's programming ligatures (->, ==, ...) are not wanted in UI text. */
+body
+  :is(
+    .floating-dock,
+    .floating-panel,
+    .tool-settings-panel,
+    .settings-overflow-popup,
+    .snip-bar,
+    .listing-inspector
+  ) {
+  font-variant-ligatures: none;
+}
+/* Overflow popup text sits inside its zoomed content (--z): use tokens. */
+body .settings-overflow-popup header strong {
+  font-size: calc(var(--ui-text-sm) / var(--z));
+}
+body .settings-custom-color {
+  font-size: calc(var(--ui-label) / var(--z));
+}
+/* Listing inspector text lives inside the tool settings zoom (--z): tokens. */
+body .tool-settings-panel :is(.tool-settings-badge, .tool-settings-header small) {
+  font-size: calc(var(--ui-label) / var(--z));
+}
+body
+  .tool-settings-panel
+  :is(
+    .listing-dimension-control > span,
+    .listing-dimension-control small,
+    .listing-inspector-sizes label,
+    .listing-inspector-weight,
+    .listing-inspector-weight span,
+    .listing-inspector-footer button span
+  ) {
+  font-size: calc(var(--ui-label) / var(--z));
+}
+body
+  .tool-settings-panel
+  :is(.listing-dimension-control input[type='number'], .listing-inspector-sizes input) {
+  font-size: calc(var(--ui-text-sm) / var(--z));
+}
+
+/* --- Dock view (Settings → Thanh công cụ): full / mini / custom ----------- */
+/* Mini: the dock folds into one icon in the top-right corner and opens there. */
+.dock-mini-button {
+  position: absolute;
+  z-index: 20;
+  top: calc(8px * var(--ui-k));
+  right: calc(8px * var(--ui-k));
+  display: grid;
+  place-items: center;
+  width: var(--ui-btn-tall);
+  height: var(--ui-btn-tall);
+  padding: 0;
+  border: 1px solid var(--bp-frame);
+  border-radius: calc(10px * var(--ui-k));
+  background: var(--bp-paper);
+  color: var(--bp-accent);
+  box-shadow: var(--bp-shadow);
+  cursor: pointer;
+  animation: inkdesk-menu-in 0.22s var(--bp-ease) both;
+}
+.dock-mini-button:hover {
+  background: var(--bp-tint);
+  border-color: var(--bp-accent);
+}
+.dock-mini-button:focus-visible {
+  outline: 2px solid var(--bp-accent);
+  outline-offset: 2px;
+}
+.dock-mini-button svg {
+  width: calc(var(--ui-icon) * 1.25);
+  height: calc(var(--ui-icon) * 1.25);
+}
+.dock-position.is-mini {
+  left: auto;
+  right: calc(8px * var(--ui-k));
+  top: calc(8px * var(--ui-k));
+}
+.dock-position[hidden] {
+  display: none;
+}
+.dock-position.is-mini .drag-handle {
+  cursor: default;
+}
+/* Custom: per-button switches, shown under the view choice. */
+body .floating-panel .dock-item-list {
+  display: grid;
+  gap: calc(4px / var(--z));
+  margin-top: calc(6px / var(--z));
+}
+body .floating-panel .dock-item-list p {
+  margin: calc(4px / var(--z)) 0;
+  font-size: calc(var(--ui-text-sm) / var(--z));
+  color: var(--bp-muted);
+}
+body .floating-panel .dock-item-list button {
+  display: flex;
+  align-items: center;
+  gap: calc(8px / var(--z));
+  width: 100%;
+  padding: calc(6px / var(--z)) calc(8px / var(--z));
+  border: 1px solid var(--bp-line);
+  border-radius: var(--bp-radius);
+  background: var(--bp-surface);
+  color: var(--bp-ink);
+  font-family: var(--bp-font);
+  font-size: calc(var(--ui-text) / var(--z));
+  text-align: left;
+}
+body .floating-panel .dock-item-list button > span:not(.switch-track) {
+  flex: 1;
+}
+body .floating-panel .dock-item-list button:hover {
+  border-color: var(--bp-accent);
+  background: var(--bp-tint);
+}
+body .floating-panel .dock-item-list button[aria-checked='false'] > :not(.switch-track) {
+  opacity: 0.55;
+}
+body .floating-panel .dock-item-list button[aria-checked='true'] .switch-track {
+  background: var(--bp-accent);
+}
+body .floating-panel .dock-item-list button[aria-checked='true'] .switch-thumb {
+  background: #fff;
+  transform: translateX(16px);
+}
+
+/* --- Header-less dock: grip handle + right-click menu ---------------------- */
+body .floating-dock .dock-grip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: calc(18px * var(--ui-k) / var(--z));
+  height: calc(var(--ui-btn-tall) / var(--z));
+  margin-right: calc(2px / var(--z));
+  border-radius: calc(6px / var(--z));
+  color: var(--bp-muted);
+  cursor: grab;
+  touch-action: none;
+}
+body .floating-dock .dock-grip:hover {
+  background: var(--bp-tint);
+  color: var(--bp-accent);
+}
+body .floating-dock .dock-grip:active {
+  cursor: grabbing;
+}
+body .floating-dock .dock-grip:focus-visible {
+  outline: 2px solid var(--bp-accent);
+  outline-offset: 1px;
+}
+body .floating-dock .dock-grip svg {
+  width: calc(var(--ui-icon) / var(--z));
+  height: calc(var(--ui-icon) / var(--z));
+}
+.dock-position.is-mini .dock-grip {
+  cursor: default;
+}
+.dock-menu {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  min-width: calc(220px * var(--ui-k));
+  padding: calc(5px * var(--ui-k));
+  border: 1px solid var(--bp-frame);
+  border-radius: var(--bp-radius);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  box-shadow: var(--bp-shadow);
+  font-family: var(--bp-font);
+  font-variant-ligatures: none;
+  animation: inkdesk-menu-in 0.16s var(--bp-ease) both;
+}
+.dock-menu [role^='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--ui-k));
+  width: 100%;
+  min-height: calc(32px * var(--ui-k));
+  padding: 0 calc(10px * var(--ui-k));
+  border: 0;
+  border-radius: var(--bp-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--ui-text);
+  text-align: left;
+  cursor: pointer;
+}
+.dock-menu [role^='menuitem']:hover,
+.dock-menu [role^='menuitem']:focus-visible {
+  outline: none;
+  background: var(--bp-tint);
+  color: var(--bp-accent);
+}
+.dock-menu [role^='menuitem'] svg {
+  flex-shrink: 0;
+  width: var(--ui-icon);
+  height: var(--ui-icon);
+}
+.dock-menu .dock-menu-check {
+  display: inline-grid;
+  place-items: center;
+  width: var(--ui-icon);
+  color: var(--bp-accent);
+  font-size: var(--ui-label);
+}
+.dock-menu [role='menuitemradio'][aria-checked='true'] {
+  font-weight: 700;
+}
+.dock-menu .danger {
+  color: var(--bp-danger);
+}
+.dock-menu .danger:hover,
+.dock-menu .danger:focus-visible {
+  background: var(--bp-danger-tint);
+  color: var(--bp-danger);
+}
+.dock-menu-separator {
+  height: 1px;
+  margin: calc(4px * var(--ui-k)) calc(6px * var(--ui-k));
+  background: var(--bp-line);
+}
+.dock-menu-label {
+  padding: calc(4px * var(--ui-k)) calc(10px * var(--ui-k)) calc(2px * var(--ui-k));
+  color: var(--bp-muted);
+  font-size: var(--ui-label);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+/* One-time tip under the dock: settings now live in the right-click menu. */
+.dock-menu-hint {
+  position: absolute;
+  top: calc(100% + 8px * var(--ui-k));
+  left: 0;
+  max-width: calc(320px * var(--ui-k));
+  padding: calc(8px * var(--ui-k)) calc(12px * var(--ui-k));
+  border: 1px solid var(--bp-accent);
+  border-radius: var(--bp-radius);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  box-shadow: var(--bp-shadow);
+  font-family: var(--bp-font);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+  cursor: pointer;
+  animation: inkdesk-menu-in 0.22s var(--bp-ease) both;
+}
+.dock-position.is-mini .dock-menu-hint {
+  left: auto;
+  right: 0;
+}
+/* Grid lines: cell size choices under the switch, and the menu's check mark. */
+body .floating-panel .grid-size-switch {
+  margin-top: calc(6px / var(--z));
+}
+.dock-menu .dock-menu-check.end {
+  margin-left: auto;
 }

@@ -5,8 +5,13 @@ import { inkdeskBrandingPlugin } from './scripts/branding.mjs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pinnedPropertiesPlugin } from './scripts/pinned-properties.mjs';
+import { strokeWidthsPlugin } from './scripts/stroke-widths.mjs';
+import { gridAnchorPlugin } from './scripts/grid-anchor.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+const appVersion = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+).version;
 const sdkAdapterRevision = createHash('sha256')
   .update(
     [
@@ -15,6 +20,8 @@ const sdkAdapterRevision = createHash('sha256')
       'laser-duration.mjs',
       'listing-bold-fonts.mjs',
       'stroke-zoom.mjs',
+      'stroke-widths.mjs',
+      'grid-anchor.mjs',
     ]
       .map((file) => readFileSync(new URL('./scripts/' + file, import.meta.url), 'utf8'))
       .join('\n'),
@@ -29,6 +36,7 @@ export default defineConfig(({ command }) => {
         define: {
           __INKDESK_LASER_DURATION_MS__: String(LASER_DURATION_MS),
           __INKDESK_ADAPTER_REVISION__: JSON.stringify(sdkAdapterRevision),
+          __INKDESK_VERSION__: JSON.stringify(appVersion),
         },
         plugins: [
           pinnedPropertiesPlugin(),
@@ -36,6 +44,8 @@ export default defineConfig(({ command }) => {
           laserDurationPlugin(),
           listingBoldFontsPlugin(),
           strokeZoomPlugin(),
+          strokeWidthsPlugin(),
+          gridAnchorPlugin(),
         ],
       },
     },
@@ -59,6 +69,8 @@ export default defineConfig(({ command }) => {
       laserDurationPlugin(),
       listingBoldFontsPlugin(),
       strokeZoomPlugin(),
+      strokeWidthsPlugin(),
+      gridAnchorPlugin(),
       {
         name: 'excalidraw-offline-fonts',
         transform(code, id) {
@@ -73,6 +85,8 @@ export default defineConfig(({ command }) => {
         },
       },
     ],
+    // App version shown in Settings, from package.json.
+    define: { __INKDESK_VERSION__: JSON.stringify(appVersion) },
     build: { chunkSizeWarningLimit: 6000 },
   };
 });

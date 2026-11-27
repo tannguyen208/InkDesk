@@ -50,7 +50,9 @@ function NativeSettings({ appState: state, app, elementsMap }) {
   const stroke = item?.customData?.inkdesk?.stroke;
   const baseWidth = stroke?.baselineWidth || item?.strokeWidth;
   const widthKey =
-    ['thin', 'medium', 'bold'].find((key) => getStrokeWidthByKey(type, key) === baseWidth) ||
+    ['thin', 'medium', 'bold', 'extraBold'].find(
+      (key) => getStrokeWidthByKey(type, key) === baseWidth,
+    ) ||
     state.currentItemStrokeWidthKey ||
     'medium';
   const settings = {
@@ -61,7 +63,7 @@ function NativeSettings({ appState: state, app, elementsMap }) {
         : value('backgroundColor', 'currentItemBackgroundColor', 'transparent'),
     ),
     fillStyle: value('fillStyle', 'currentItemFillStyle', 'solid'),
-    strokeWidth: { thin: 1, medium: 2, bold: 4 }[widthKey],
+    strokeWidth: { thin: 1, medium: 2, bold: 4, extraBold: 6 }[widthKey],
     strokeStyle: value('strokeStyle', 'currentItemStrokeStyle', 'solid'),
     roughness: value('roughness', 'currentItemRoughness', 0),
     opacity: value('opacity', 'currentItemOpacity', 100),
@@ -136,7 +138,7 @@ function NativeSettings({ appState: state, app, elementsMap }) {
     const run = (name, data) => flushSync(() => execute(name, data));
     for (const [key, val] of Object.entries(patch)) {
       if (key === 'strokeWidth')
-        run('changeStrokeWidth', val === 1 ? 'thin' : val === 4 ? 'bold' : 'medium');
+        run('changeStrokeWidth', { 1: 'thin', 4: 'bold', 6: 'extraBold' }[val] || 'medium');
       else if (key === 'fillStyle' && val === 'none') run(changes.backgroundColor, 'transparent');
       else if (changes[key]) run(changes[key], val);
     }

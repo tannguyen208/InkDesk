@@ -11,8 +11,10 @@ const {
   desktopCapturer,
   shell,
   clipboard,
+  ClipboardItem,
 } = require('electron');
 const captureRegion = require('./capture.cjs');
+const { LIVE_ZOOM_ENABLED } = require('./zoom-modes.cjs');
 const i18n = require('./i18n.cjs');
 const { t } = i18n;
 const fs = require('node:fs/promises');
@@ -291,7 +293,6 @@ else {
       clearAll: () => {
         if (!win.isDestroyed()) win.webContents.send('command', { type: 'clear-all' });
       },
-      drawToggle: () => togglePassThrough(!passThrough),
       drawOn: () => togglePassThrough(false),
       hide: () => {
         if (snipActive && !win.isDestroyed() && !visibility.isHidden()) {
@@ -321,6 +322,8 @@ else {
       }
     });
     win.setAlwaysOnTop(true, 'screen-saver');
+    // Same physical UI size whatever Windows scale/resolution the user picks.
+    require('./ui-scale.cjs')({ win, screen, ipcMain, log: debugLog });
     screen.on?.('display-metrics-changed', (_event, changed) => {
       if (changed.id === display.id && !win.isDestroyed()) {
         // Exiting also resets the renderer (closing Static Capture); only do it
@@ -352,10 +355,6 @@ else {
           {
             label: t('tray.show', { key: shortLabel(appShortcuts.get('show')) }),
             click: showOverlay,
-          },
-          {
-            label: t('tray.toggle', { key: shortLabel(appShortcuts.get('drawToggle')) }),
-            click: () => togglePassThrough(!passThrough),
           },
           { type: 'separator' },
           { label: t('tray.quit'), click: () => app.quit() },
@@ -416,7 +415,17 @@ else {
           if (!registerOverlayEscape())
             throw new Error(t('hide.busy', { key: appShortcuts.get('hide') }));
         },
-        helperFactory: (options) => require('./native-helper-client.cjs')(options),
+        // While Live Zoom is "coming soon" neither backend is started: no helper
+        // probe at launch, no Windows Magnifier. The bridge stays because it owns
+        // the zoom hotkeys that snapshot mode receives through `intercept`.
+        ...(LIVE_ZOOM_ENABLED && {
+          helperFactory: (options) => require('./native-helper-client.cjs')(options),
+          systemFactory: (options) =>
+            require('./system-magnifier.cjs')({
+              ...options,
+              openPath: (file) => shell.openPath(file),
+            }),
+        }),
         log: debugLog,
         intercept: (action, value) => zoomModes.intercept(action, value),
         otherShortcuts: () => {
@@ -426,11 +435,6 @@ else {
             label: labels[action],
           }));
         },
-        systemFactory: (options) =>
-          require('./system-magnifier.cjs')({
-            ...options,
-            openPath: (file) => shell.openPath(file),
-          }),
         onChange: () => {
           const liveMode = liveBridge?.state().mode;
           if (liveMode === 'LIVE_ZOOM_DRAW') passThrough = false;
@@ -508,7 +512,11 @@ else {
       const buffer = Buffer.from(content, 'base64');
       const image = nativeImage.createFromBuffer(buffer);
       if (image.isEmpty()) throw new Error(t('file.badFormat'));
-      clipboard.writeImage(image);
+      // Electron 45 removed clipboard.writeImage; the clipboard is now the async
+      // W3C-style API that takes ClipboardItems.
+      await clipboard.write([
+        new ClipboardItem({ 'image/png': new Blob([image.toPNG()], { type: 'image/png' }) }),
+      ]);
       if (!save || testMode) return null;
       const folder = path.join(app.getPath('pictures'), 'Screenshots');
       await fs.mkdir(folder, { recursive: true });

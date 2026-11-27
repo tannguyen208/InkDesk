@@ -138,17 +138,6 @@ module.exports = async function integrate({
           ? system.state()
           : controller.state(),
     );
-  if (systemFactory && !helperFactory)
-    system = systemFactory({
-      native,
-      onChange: (value) => {
-        if (win.isDestroyed()) return;
-        syncZoomShortcuts(value.mode);
-        win.setFocusable(value.mode !== 'LIVE_ZOOM_INTERACT');
-        win.webContents.send('live:changed', decorate(value));
-        onChange?.();
-      },
-    });
   if (helperFactory)
     helper = helperFactory({
       externalVisual: true,
@@ -212,6 +201,27 @@ module.exports = async function integrate({
           escapeOwned = false;
         }
         if (win.isDestroyed()) return;
+        win.setFocusable(value.mode !== 'LIVE_ZOOM_INTERACT');
+        win.webContents.send('live:changed', decorate(value));
+        onChange?.();
+      },
+    });
+  // The signed UIAccess helper must be installed under Program Files. When it is
+  // missing (dev checkout, local build), use Windows Magnifier instead of failing
+  // the startup probe and every Live Zoom request with a "not installed" error.
+  if (helper && !helper.state().capabilities.available) {
+    log(
+      'native helper unavailable, using Windows Magnifier: ' + helper.state().capabilities.reason,
+    );
+    helper.dispose();
+    helper = null;
+  }
+  if (systemFactory && !helper)
+    system = systemFactory({
+      native,
+      onChange: (value) => {
+        if (win.isDestroyed()) return;
+        syncZoomShortcuts(value.mode);
         win.setFocusable(value.mode !== 'LIVE_ZOOM_INTERACT');
         win.webContents.send('live:changed', decorate(value));
         onChange?.();

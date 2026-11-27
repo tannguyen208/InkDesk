@@ -69,7 +69,7 @@ function drawRulers(canvas, pointer, zoom) {
   ctx.stroke();
 
   ctx.fillStyle = '#0b2b86';
-  ctx.font = "9px 'Cascadia Mono', Consolas, monospace";
+  ctx.font = "10px 'InkDesk UI', monospace";
   ctx.textBaseline = 'top';
   for (let v = Math.ceil(originX / major) * major; v <= lastX; v += major) {
     const x = toX(v);
@@ -85,7 +85,7 @@ function drawRulers(canvas, pointer, zoom) {
     ctx.restore();
   }
   // Origin corner: "O" at 100%, the zoom percentage while magnified.
-  const mono = "'Cascadia Mono', Consolas, monospace";
+  const mono = "'InkDesk UI', monospace";
   ctx.font = 'bold 10px ' + mono;
   ctx.textBaseline = 'middle';
   if (scale > 1) {

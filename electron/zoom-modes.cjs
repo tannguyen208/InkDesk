@@ -16,6 +16,13 @@ const path = require('node:path');
 //           the image editor); drawing, notes and zoom happen on it there.
 //           Esc resets everything; Shift+F11 restores the last session.
 const ZOOM_MODES = ['live', 'snapshot'];
+// Live Zoom is hidden as "coming soon": Settings shows it disabled, it can never
+// be the active mode (a saved 'live' choice falls back to snapshot), and main.cjs
+// does not start the native helper or Windows Magnifier backends. Flip this to
+// true to bring Live Zoom back.
+const LIVE_ZOOM_ENABLED = false;
+const COMING_SOON = LIVE_ZOOM_ENABLED ? [] : ['live'];
+const AVAILABLE_MODES = ZOOM_MODES.filter((mode) => !COMING_SOON.includes(mode));
 
 module.exports = async function createZoomModes({
   app,
@@ -47,12 +54,12 @@ module.exports = async function createZoomModes({
         send({ type: 'zoom-mode-command', mode: 'snapshot', action: 'close' }),
     },
   };
-  let active = 'live';
+  let active = AVAILABLE_MODES[0];
   try {
     const saved = JSON.parse(await fs.readFile(file, 'utf8'))?.mode;
-    if (ZOOM_MODES.includes(saved)) active = saved;
+    if (AVAILABLE_MODES.includes(saved)) active = saved;
   } catch {}
-  const state = () => ({ mode: active, modes: [...ZOOM_MODES] });
+  const state = () => ({ mode: active, modes: [...ZOOM_MODES], comingSoon: [...COMING_SOON] });
   return {
     state,
     adapter: () => adapters[active],
@@ -60,6 +67,7 @@ module.exports = async function createZoomModes({
     onShow: () => adapters[active].onShow(),
     async set(mode) {
       if (!ZOOM_MODES.includes(mode)) throw new Error('Unknown zoom mode');
+      if (COMING_SOON.includes(mode)) throw new Error('This zoom mode is coming soon');
       if (mode === active) return state();
       log(`zoom mode ${active} -> ${mode}`);
       await adapters[active].deactivate();
@@ -73,3 +81,4 @@ module.exports = async function createZoomModes({
   };
 };
 module.exports.ZOOM_MODES = ZOOM_MODES;
+module.exports.LIVE_ZOOM_ENABLED = LIVE_ZOOM_ENABLED;

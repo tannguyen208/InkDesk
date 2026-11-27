@@ -18,6 +18,9 @@ export const zoomAdapters = {
     labelKey: 'zoomMode.live',
     hintKey: 'zoomMode.liveHint',
     icon: 'zoom',
+    // Hidden for now: shown disabled with a "coming soon" badge and never
+    // selectable (main side: LIVE_ZOOM_ENABLED in electron/zoom-modes.cjs).
+    comingSoon: true,
     // Driven entirely by the native Live Zoom controller and its hotkeys.
     show() {},
     command() {},
@@ -36,16 +39,18 @@ export const zoomAdapters = {
   },
 };
 export const ZOOM_MODES = Object.keys(zoomAdapters);
-export const getZoomAdapter = (id) => zoomAdapters[id] || zoomAdapters.live;
+export const AVAILABLE_ZOOM_MODES = ZOOM_MODES.filter((id) => !zoomAdapters[id].comingSoon);
+export const DEFAULT_ZOOM_MODE = AVAILABLE_ZOOM_MODES[0];
+export const getZoomAdapter = (id) => zoomAdapters[id] || zoomAdapters[DEFAULT_ZOOM_MODE];
 
 const STORAGE_KEY = 'inkdesk.zoom-mode';
 // Browser preview fallback; the desktop app keeps the mode in the main process.
 export function readStoredZoomMode() {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
-    return ZOOM_MODES.includes(value) ? value : 'live';
+    return AVAILABLE_ZOOM_MODES.includes(value) ? value : DEFAULT_ZOOM_MODE;
   } catch {
-    return 'live';
+    return DEFAULT_ZOOM_MODE;
   }
 }
 export function storeZoomMode(value) {

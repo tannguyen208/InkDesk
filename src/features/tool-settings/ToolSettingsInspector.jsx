@@ -165,7 +165,8 @@ export default function ListingInspector({
             <Options
               name={t('field.strokeWidth')}
               value={settings.strokeWidth}
-              options={[1, 2, 4].map((value) => ({
+              primaryCount={4}
+              options={[1, 2, 4, 6].map((value) => ({
                 value,
                 label: t('width.px', { n: value }),
                 icon: (

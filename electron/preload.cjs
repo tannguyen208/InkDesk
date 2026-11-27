@@ -14,6 +14,12 @@ contextBridge.exposeInMainWorld('inkdesk', {
   liveZoom: (action, value) => ipcRenderer.invoke('live:command', { action, value }),
   setLiveShortcuts: (config) => ipcRenderer.invoke('live:shortcuts', config),
   getZoomMode: () => ipcRenderer.invoke('zoom-mode:get'),
+  getUiScale: () => ipcRenderer.invoke('ui:scale'),
+  onUiScale: (callback) => {
+    const fn = (_event, state) => callback(state);
+    ipcRenderer.on('ui:scale', fn);
+    return () => ipcRenderer.removeListener('ui:scale', fn);
+  },
   setZoomMode: (mode) => ipcRenderer.invoke('zoom-mode:set', String(mode)),
   setLanguage: (code) => ipcRenderer.invoke('app:language', String(code)),
   getShortcuts: () => ipcRenderer.invoke('shortcuts:get'),

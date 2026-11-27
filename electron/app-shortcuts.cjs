@@ -9,7 +9,6 @@ const DEFAULTS = {
   show: 'F11',
   restore: 'Shift+F11',
   clearAll: 'Control+F11',
-  drawToggle: 'CommandOrControl+Alt+T',
   drawOn: 'CommandOrControl+Alt+D',
   hide: 'Escape',
 };

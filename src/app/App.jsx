@@ -8,6 +8,20 @@ import {
   toolForKeyEvent,
 } from '../features/toolbar/toolbarConfig.js';
 import CoordinateOverlay from '../features/coordinates/CoordinateOverlay.jsx';
+import {
+  GRID_SIZES,
+  readGrid,
+  storeGrid,
+  installGridAnchor,
+} from '../features/drawing/gridSnap.js';
+import {
+  DOCK_VIEWS,
+  DOCK_ITEMS,
+  readDockView,
+  storeDockView,
+  isDockItemVisible,
+  toggleDockItem,
+} from '../features/toolbar/dockView.js';
 import { createSceneRecovery } from '../features/recovery/sceneRecovery.js';
 import './bootstrap.js';
 import { exportToBlob, exportToSvg } from '../features/drawing/export.js';
@@ -86,6 +100,105 @@ export default function App() {
     [panel, setPanel] = useState(null);
   const [position, setPosition] = useState(initialPosition),
     [active, setActive] = useState('arrow');
+  // Dock view (Settings → Thanh công cụ): full, mini corner icon, or custom set.
+  const [dockView, setDockView] = useState(readDockView),
+    [miniOpen, setMiniOpen] = useState(false);
+  const mini = dockView.view === 'mini',
+    miniFolded = mini && !miniOpen,
+    showItem = (id) => isDockItemVisible(dockView, id);
+  const changeDockView = (next) => {
+    setDockView(next);
+    storeDockView(next);
+    // Switching to mini from Settings keeps the dock open until drawing starts.
+    setMiniOpen(next.view === 'mini');
+  };
+  const foldMini = () => {
+    setMiniOpen(false);
+    setPanel(null);
+  };
+  // Right-click menu on the dock (settings, view, fold, quit) replaces the header.
+  const [dockMenu, setDockMenu] = useState(null),
+    dockMenuRef = useRef(null);
+  const [menuHint, setMenuHint] = useState(() => {
+    try {
+      return localStorage.getItem('inkdesk.dock-menu-hint') !== 'seen';
+    } catch {
+      return false;
+    }
+  });
+  const dismissMenuHint = () => {
+    setMenuHint(false);
+    try {
+      localStorage.setItem('inkdesk.dock-menu-hint', 'seen');
+    } catch {}
+  };
+  const openDockMenu = (x, y) => {
+    dismissMenuHint();
+    setDockMenu({ x, y });
+  };
+  // The grip both drags the dock and opens its menu: a press that does not
+  // move opens (or closes) the menu, a press that moves drags the dock.
+  const gripPress = useRef(null);
+  const openMenuAtGrip = (grip) => {
+    const r = grip.getBoundingClientRect();
+    openDockMenu(r.left, r.bottom + 6);
+  };
+  const gripDown = (e) => {
+    if (e.button !== 0) return;
+    gripPress.current = { x: e.clientX, y: e.clientY, menuWasOpen: Boolean(dockMenu) };
+    if (mini) e.currentTarget.setPointerCapture(e.pointerId);
+    else beginDrag(e);
+  };
+  const gripUp = (e) => {
+    const press = gripPress.current;
+    gripPress.current = null;
+    endDrag();
+    if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) return;
+    // A click (no real movement) toggles the menu.
+    if (press.menuWasOpen) setDockMenu(null);
+    else openMenuAtGrip(e.currentTarget);
+  };
+  const foldToCorner = () => {
+    setDockMenu(null);
+    if (!mini) changeDockView({ ...dockView, view: 'mini' });
+    foldMini();
+  };
+  useEffect(() => {
+    if (!menuHint) return;
+    const timer = setTimeout(dismissMenuHint, 10000);
+    return () => clearTimeout(timer);
+  }, [menuHint]);
+  useLayoutEffect(() => {
+    if (!dockMenu || !dockMenuRef.current) return;
+    // Keep the menu on screen, then close it on any outside press or blur.
+    const menu = dockMenuRef.current,
+      rect = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(dockMenu.x, innerWidth - rect.width - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(dockMenu.y, innerHeight - rect.height - 8)) + 'px';
+    menu.querySelector('[role^="menuitem"]')?.focus();
+    const close = (event) => {
+      // The grip toggles the menu itself (see gripUp).
+      if (!menu.contains(event.target) && !event.target.closest?.('.dock-grip')) setDockMenu(null);
+    };
+    const closeNow = () => setDockMenu(null);
+    window.addEventListener('pointerdown', close, true);
+    window.addEventListener('blur', closeNow);
+    window.addEventListener('resize', closeNow);
+    return () => {
+      window.removeEventListener('pointerdown', close, true);
+      window.removeEventListener('blur', closeNow);
+      window.removeEventListener('resize', closeNow);
+    };
+  }, [dockMenu]);
+  useEffect(() => {
+    if (!mini || !miniOpen) return;
+    // Mini view gives the screen back as soon as the user draws on the canvas.
+    const fold = (event) => {
+      if (event.target?.tagName === 'CANVAS' && event.target.closest?.('.canvas-host')) foldMini();
+    };
+    window.addEventListener('pointerdown', fold, true);
+    return () => window.removeEventListener('pointerdown', fold, true);
+  }, [mini, miniOpen]);
   const [propertiesVisible, setPropertiesVisible] = useState(() => {
     try {
       return localStorage.getItem('inkdesk.properties-visible') !== 'false';
@@ -154,7 +267,7 @@ export default function App() {
     return () => window.removeEventListener('pointermove', track, true);
   }, []);
   const chooseZoomMode = async (value) => {
-    if (value === zoomMode || zoomModeBusy) return;
+    if (value === zoomMode || zoomModeBusy || getZoomAdapter(value).comingSoon) return;
     setZoomModeBusy(true);
     try {
       const state = desktop?.setZoomMode ? await desktop.setZoomMode(value) : { mode: value };
@@ -201,7 +314,7 @@ export default function App() {
   const [appKeys, setAppKeys] = useState({
     hide: 'Escape',
     clearAll: 'Control+F11',
-    drawToggle: 'CommandOrControl+Alt+T',
+    drawOn: 'CommandOrControl+Alt+D',
   });
   const appKeysRef = useRef(appKeys);
   appKeysRef.current = appKeys;
@@ -972,6 +1085,27 @@ export default function App() {
       localStorage.setItem('inkdesk.coordinates', showCoordinates ? 'on' : 'off');
     } catch {}
   }, [showCoordinates]);
+  // Grid lines (Excalidraw grid mode) + snapping the grabbed side to the grid.
+  const [grid, setGridState] = useState(readGrid);
+  const gridRef = useRef(grid);
+  gridRef.current = grid;
+  const changeGrid = (next) => {
+    setGridState(next);
+    storeGrid(next);
+  };
+  const applyGrid = (target = api) =>
+    target?.updateScene({
+      appState: {
+        gridModeEnabled: gridRef.current.on,
+        gridSize: gridRef.current.size,
+        gridStep: 5,
+      },
+      captureUpdate: CaptureUpdateAction.NEVER,
+    });
+  useEffect(() => {
+    applyGrid();
+  }, [api, grid]);
+  useEffect(() => installGridAnchor(() => editorRef.current), []);
   const clamp = (p) => {
     const rect = dock.current?.getBoundingClientRect(),
       width = rect?.width || 650,
@@ -1076,6 +1210,12 @@ export default function App() {
         appState: { viewBackgroundColor: 'transparent' },
         captureUpdate: CaptureUpdateAction.NEVER,
       });
+    // The grid follows InkDesk's setting, also after opening a file.
+    if (
+      Boolean(state.gridModeEnabled) !== gridRef.current.on ||
+      (gridRef.current.on && state.gridSize !== gridRef.current.size)
+    )
+      queueMicrotask(() => applyGrid());
     setActive(state.activeTool.type);
     const nextDefaults = {
       ...defaults,
@@ -1650,105 +1790,163 @@ export default function App() {
           }
         />
       )}
+      {dockMenu && (
+        <div
+          ref={dockMenuRef}
+          className="dock-menu"
+          role="menu"
+          aria-label={t('dockMenu.title')}
+          style={{ left: dockMenu.x, top: dockMenu.y }}
+          onContextMenu={(event) => event.preventDefault()}
+          onKeyDown={(event) => {
+            const items = [...event.currentTarget.querySelectorAll('[role^="menuitem"]')];
+            const index = items.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              const step = event.key === 'ArrowDown' ? 1 : -1;
+              items[(index + step + items.length) % items.length]?.focus();
+            }
+            if (event.key === 'Tab') setDockMenu(null);
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setDockMenu(null);
+              setPanel(panel === 'help' ? null : 'help');
+            }}
+          >
+            <Icon type="settings" />
+            <span>{t('dock.settings')}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={grid.on}
+            onClick={() => {
+              setDockMenu(null);
+              changeGrid({ ...grid, on: !grid.on });
+            }}
+          >
+            <Icon type="frame" />
+            <span>{t('gridLines.title')}</span>
+            <span className="dock-menu-check end" aria-hidden="true">
+              {grid.on ? '✓' : ''}
+            </span>
+          </button>
+          <div className="dock-menu-separator" role="separator" />
+          <div className="dock-menu-label" aria-hidden="true">
+            {t('dockView.title')}
+          </div>
+          {DOCK_VIEWS.map((view) => (
+            <button
+              key={view}
+              type="button"
+              role="menuitemradio"
+              aria-checked={dockView.view === view}
+              onClick={() => {
+                setDockMenu(null);
+                changeDockView({ ...dockView, view });
+              }}
+            >
+              <span className="dock-menu-check" aria-hidden="true">
+                {dockView.view === view ? '●' : ''}
+              </span>
+              <span>{t('dockView.' + view)}</span>
+            </button>
+          ))}
+          <div className="dock-menu-separator" role="separator" />
+          <button type="button" role="menuitem" onClick={foldToCorner}>
+            <Icon type="collapse" />
+            <span>{t('dockMenu.fold')}</span>
+          </button>
+          <div className="dock-menu-separator" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="danger"
+            onClick={() => {
+              setDockMenu(null);
+              desktop?.close();
+            }}
+          >
+            <Icon type="close" />
+            <span>{t('dock.quit')}</span>
+          </button>
+        </div>
+      )}
+      {miniFolded && (
+        <button
+          type="button"
+          className="dock-mini-button"
+          title={t('dockView.open')}
+          aria-label={t('dockView.open')}
+          onClick={() => setMiniOpen(true)}
+        >
+          <Icon type="pen" />
+        </button>
+      )}
       <div
-        className={`dock-position ${panelAbove ? 'panel-above' : ''}`}
-        style={{ left: position.x, top: position.y }}
+        className={`dock-position ${panelAbove && !mini ? 'panel-above' : ''} ${mini ? 'is-mini' : ''}`}
+        style={mini ? undefined : { left: position.x, top: position.y }}
+        hidden={miniFolded}
       >
         <nav
           className={`floating-dock ${collapsed ? 'collapsed' : ''}`}
           ref={dock}
           aria-label={t('dock.nav')}
+          onContextMenu={(event) => event.preventDefault()}
         >
-          <div className="dock-header">
-            <div
-              className="drag-handle"
-              role="button"
-              tabIndex={0}
-              aria-label={t('dock.drag')}
-              onPointerDown={beginDrag}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onKeyDown={(e) => {
-                const delta = {
-                  ArrowLeft: [-20, 0],
-                  ArrowRight: [20, 0],
-                  ArrowUp: [0, -20],
-                  ArrowDown: [0, 20],
-                }[e.key];
-                if (delta) {
-                  e.preventDefault();
-                  setPosition(clamp({ x: position.x + delta[0], y: position.y + delta[1] }));
-                }
-              }}
-            >
-              <Icon type="grip" />
-              <span className="logo">
-                <Icon type="pen" />
-              </span>
-              <strong>InkDesk</strong>
-              <span className="live-dot" />
-              <span className="mode-label">{t('dock.mode')}</span>
-            </div>
-            <div className="header-actions">
-              <button
-                className={`desktop-toggle ${passThrough ? 'is-pass' : ''}`}
-                title={t('dock.toggleTitle', { key: formatAccelerator(appKeys.drawToggle) })}
-                onClick={() => {
-                  setPanel(null);
-                  desktop?.togglePassThrough();
-                }}
-              >
-                <Icon type={passThrough ? 'pen' : 'cursor'} />
-                <span>{passThrough ? t('dock.draw') : t('dock.useDesktop')}</span>
-                <kbd>{formatAccelerator(appKeys.drawToggle)}</kbd>
-              </button>
-              <button
-                className="clear-all"
-                aria-label={t('dock.clearAll')}
-                title={t('dock.clearAllTitle', { key: formatAccelerator(appKeys.clearAll) })}
-                onClick={clearAll}
-              >
-                <Icon type="trash" />
-              </button>
-              <span className="separator" />
-              <button
-                className={`icon-button ${panel === 'help' ? 'active' : ''}`}
-                title={t('dock.settings')}
-                aria-label={t('dock.settings')}
-                aria-expanded={panel === 'help'}
-                aria-controls="inkdesk-options"
-                onClick={() => setPanel(panel === 'help' ? null : 'help')}
-              >
-                <Icon type="settings" />
-              </button>
-              <button
-                className="icon-button"
-                title={collapsed ? t('dock.expand') : t('dock.collapse')}
-                onClick={() => {
-                  setCollapsed(!collapsed);
-                  setPanel(null);
-                }}
-              >
-                <Icon type={collapsed ? 'expand' : 'collapse'} />
-              </button>
-              <button
-                className="icon-button close-button"
-                title={t('dock.quit')}
-                onClick={() => desktop?.close()}
-              >
-                <Icon type="close" />
-              </button>
-            </div>
-          </div>
           {!collapsed && (
             <div className="tool-row">
+              <div
+                className="dock-grip"
+                role="button"
+                tabIndex={0}
+                aria-label={t('dockMenu.title')}
+                aria-haspopup="menu"
+                aria-expanded={Boolean(dockMenu)}
+                title={t(mini ? 'dock.gripTitleMini' : 'dock.gripTitle')}
+                onPointerDown={gripDown}
+                onPointerMove={mini ? undefined : moveDrag}
+                onPointerUp={gripUp}
+                onPointerCancel={() => {
+                  gripPress.current = null;
+                  endDrag();
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' ||
+                    e.key === ' ' ||
+                    e.key === 'ContextMenu' ||
+                    (e.shiftKey && e.key === 'F10')
+                  ) {
+                    e.preventDefault();
+                    if (dockMenu) setDockMenu(null);
+                    else openMenuAtGrip(e.currentTarget);
+                    return;
+                  }
+                  const delta = {
+                    ArrowLeft: [-20, 0],
+                    ArrowRight: [20, 0],
+                    ArrowUp: [0, -20],
+                    ArrowDown: [0, 20],
+                  }[e.key];
+                  if (delta && !mini) {
+                    e.preventDefault();
+                    setPosition(clamp({ x: position.x + delta[0], y: position.y + delta[1] }));
+                  }
+                }}
+              >
+                <Icon type="grip" />
+              </div>
               <div className="drawing-tools">
                 {tools.map(([type, key]) => {
                   const label = t('tool.' + type);
                   return (
                     <React.Fragment key={type}>
-                      {type === 'eraser' && (
+                      {type === 'eraser' && showItem('listing') && (
                         <button
                           className={`tool-button has-shortcut listing-tool ${listing.active && !passThrough ? 'active' : ''}`}
                           title={t('tool.listing') + ' · Shift+L'}
@@ -1762,67 +1960,91 @@ export default function App() {
                           </kbd>
                         </button>
                       )}
-                      <button
-                        key={type}
-                        className={`tool-button has-shortcut ${active === type && !passThrough ? 'active' : ''}`}
-                        title={`${label} · ${key}`}
-                        aria-label={label}
-                        aria-pressed={active === type && !passThrough}
-                        onClick={() => selectTool(type)}
-                      >
-                        <Icon type={type === 'freedraw' ? 'pen' : type} />
-                        <kbd className="tool-shortcut" aria-hidden="true">
-                          {key}
-                        </kbd>
-                      </button>
+                      {showItem(type) && (
+                        <button
+                          key={type}
+                          className={`tool-button has-shortcut ${active === type && !passThrough ? 'active' : ''}`}
+                          title={`${label} · ${key}`}
+                          aria-label={label}
+                          aria-pressed={active === type && !passThrough}
+                          onClick={() => selectTool(type)}
+                        >
+                          <Icon type={type === 'freedraw' ? 'pen' : type} />
+                          <kbd className="tool-shortcut" aria-hidden="true">
+                            {key}
+                          </kbd>
+                        </button>
+                      )}
                     </React.Fragment>
                   );
                 })}
               </div>
-              <button
-                className={`tool-button more-tools ${panel === 'tools' ? 'active' : ''}`}
-                title={t('dock.moreTools')}
-                aria-label={t('dock.moreTools')}
-                aria-expanded={panel === 'tools'}
-                aria-controls="inkdesk-options"
-                onClick={() => setPanel(panel === 'tools' ? null : 'tools')}
-              >
-                <Icon type="moreVertical" />
-              </button>
-              <span className="separator" aria-hidden="true" />
-              <button
-                ref={zoomTrigger}
-                className="tool-button screenshot-tool"
-                title={t('dock.screenshotTitle')}
-                aria-label={t('dock.screenshot')}
-                onClick={() => beginScreenshot()}
-              >
-                <Icon type="screenshot" />
-              </button>
-              <span className="separator" />
-              <button
-                className="icon-button history-button has-shortcut"
-                title={t('dock.undo') + ' · Ctrl+Z'}
-                onClick={() => history(false)}
-              >
-                <Icon type="undo" />
-                <kbd className="tool-shortcut" aria-hidden="true">
-                  Ctrl Z
-                </kbd>
-              </button>
-              <button
-                className="icon-button history-button has-shortcut"
-                title={t('dock.redo') + ' · Ctrl+Shift+Z'}
-                onClick={() => history(true)}
-              >
-                <Icon type="redo" />
-                <kbd className="tool-shortcut" aria-hidden="true">
-                  Ctrl ⇧ Z
-                </kbd>
-              </button>
+              {showItem('moreTools') && (
+                <button
+                  className={`tool-button more-tools ${panel === 'tools' ? 'active' : ''}`}
+                  title={t('dock.moreTools')}
+                  aria-label={t('dock.moreTools')}
+                  aria-expanded={panel === 'tools'}
+                  aria-controls="inkdesk-options"
+                  onClick={() => setPanel(panel === 'tools' ? null : 'tools')}
+                >
+                  <Icon type="moreVertical" />
+                </button>
+              )}
+              {showItem('screenshot') && (
+                <>
+                  <span className="separator" aria-hidden="true" />
+                  <button
+                    ref={zoomTrigger}
+                    className="tool-button screenshot-tool"
+                    title={t('dock.screenshotTitle')}
+                    aria-label={t('dock.screenshot')}
+                    onClick={() => beginScreenshot()}
+                  >
+                    <Icon type="screenshot" />
+                  </button>
+                </>
+              )}
+              {(showItem('undo') || showItem('redo')) && <span className="separator" />}
+              {showItem('undo') && (
+                <button
+                  className="icon-button history-button has-shortcut"
+                  title={t('dock.undo') + ' · Ctrl+Z'}
+                  onClick={() => history(false)}
+                >
+                  <Icon type="undo" />
+                </button>
+              )}
+              {showItem('redo') && (
+                <button
+                  className="icon-button history-button has-shortcut"
+                  title={t('dock.redo') + ' · Ctrl+Shift+Z'}
+                  onClick={() => history(true)}
+                >
+                  <Icon type="redo" />
+                </button>
+              )}
+              {showItem('clearAll') && (
+                <>
+                  <span className="separator" aria-hidden="true" />
+                  <button
+                    className="icon-button clear-all"
+                    aria-label={t('dock.clearAll')}
+                    title={t('dock.clearAllTitle', { key: formatAccelerator(appKeys.clearAll) })}
+                    onClick={clearAll}
+                  >
+                    <Icon type="trash" />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </nav>
+        {menuHint && !panel && !dockMenu && (
+          <div className="dock-menu-hint" role="status" onClick={dismissMenuHint}>
+            {t('dock.menuHint')}
+          </div>
+        )}
         {panel && (!desktopInteracting || panel !== 'listing-notes') && (
           <section
             ref={floatingPanel}
@@ -1903,7 +2125,7 @@ export default function App() {
                         role="radio"
                         className="setting-switch"
                         aria-checked={zoomMode === value}
-                        disabled={zoomModeBusy}
+                        disabled={zoomModeBusy || adapter.comingSoon}
                         onClick={() => chooseZoomMode(value)}
                       >
                         <Icon type={adapter.icon} size={18} />
@@ -1911,10 +2133,63 @@ export default function App() {
                           <strong>{t(adapter.labelKey)}</strong>
                           <small>{t(adapter.hintKey)}</small>
                         </span>
+                        {adapter.comingSoon && (
+                          <span className="coming-soon-badge">{t('zoomMode.comingSoon')}</span>
+                        )}
                       </button>
                     );
                   })}
                 </div>
+                <h3 className="settings-heading">{t('dockView.title')}</h3>
+                <div
+                  className="zoom-mode-switch dock-view-switch"
+                  role="radiogroup"
+                  aria-label={t('dockView.title')}
+                >
+                  {DOCK_VIEWS.map((view) => (
+                    <button
+                      key={view}
+                      type="button"
+                      role="radio"
+                      className="setting-switch"
+                      aria-checked={dockView.view === view}
+                      onClick={() => changeDockView({ ...dockView, view })}
+                    >
+                      <Icon
+                        type={view === 'full' ? 'expand' : view === 'mini' ? 'collapse' : 'grid'}
+                        size={18}
+                      />
+                      <span className="setting-switch-text">
+                        <strong>{t('dockView.' + view)}</strong>
+                        <small>{t('dockView.' + view + 'Hint')}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {dockView.view === 'custom' && (
+                  <div
+                    className="dock-item-list"
+                    role="group"
+                    aria-label={t('dockView.customItems')}
+                  >
+                    <p>{t('dockView.customItems')}</p>
+                    {DOCK_ITEMS.map(([id, icon, labelKey]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="switch"
+                        aria-checked={dockView.custom.includes(id)}
+                        onClick={() => changeDockView(toggleDockItem(dockView, id))}
+                      >
+                        <Icon type={icon} size={16} />
+                        <span>{t(labelKey)}</span>
+                        <span className="switch-track" aria-hidden="true">
+                          <span className="switch-thumb" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <h3 className="settings-heading">{t('settings.display')}</h3>
                 <button
                   type="button"
@@ -1932,6 +2207,41 @@ export default function App() {
                     <span className="switch-thumb" />
                   </span>
                 </button>
+                <button
+                  type="button"
+                  role="switch"
+                  className="setting-switch"
+                  aria-checked={grid.on}
+                  onClick={() => changeGrid({ ...grid, on: !grid.on })}
+                >
+                  <Icon type="frame" size={18} />
+                  <span className="setting-switch-text">
+                    <strong>{t('gridLines.title')}</strong>
+                    <small>{t('gridLines.hint')}</small>
+                  </span>
+                  <span className="switch-track" aria-hidden="true">
+                    <span className="switch-thumb" />
+                  </span>
+                </button>
+                {grid.on && (
+                  <div
+                    className="language-switch grid-size-switch"
+                    role="radiogroup"
+                    aria-label={t('gridLines.size')}
+                  >
+                    {GRID_SIZES.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        role="radio"
+                        aria-checked={grid.size === size}
+                        onClick={() => changeGrid({ ...grid, size })}
+                      >
+                        {size} px
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <h3 className="settings-heading">
                   <Icon type="keyboard" size={14} />
                   {t('settings.shortcuts')}
@@ -1956,8 +2266,12 @@ export default function App() {
                   <dd>{t('help.undo')}</dd>
                 </dl>
                 <p>{t('help.footer')}</p>
-                <LiveZoomShortcuts desktop={desktop} state={liveState} />
-                <div className="panel-status">InkDesk 1.0.0</div>
+                <LiveZoomShortcuts
+                  desktop={desktop}
+                  state={liveState}
+                  snapshotOnly={getZoomAdapter('live').comingSoon}
+                />
+                <div className="panel-status">InkDesk {__INKDESK_VERSION__}</div>
               </>
             )}
           </section>
@@ -1965,7 +2279,7 @@ export default function App() {
         {passThrough && !panel && (
           <div className="pass-hint">
             {t('passHint.title')}{' '}
-            <span>{t('passHint.back', { key: formatAccelerator(appKeys.drawToggle) })}</span>
+            <span>{t('passHint.back', { key: formatAccelerator(appKeys.drawOn) })}</span>
           </div>
         )}
       </div>

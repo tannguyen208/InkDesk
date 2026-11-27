@@ -4,7 +4,7 @@ import ShortcutRecorder, { Keys } from './ShortcutRecorder.jsx';
 import { normalizeAccelerator } from './keys.js';
 import { t, useLanguage } from '../../shared/i18n/index.js';
 
-const ORDER = ['show', 'hide', 'restore', 'clearAll', 'drawToggle', 'drawOn'];
+const ORDER = ['show', 'hide', 'restore', 'clearAll', 'drawOn'];
 
 // One row per configurable shortcut: label, current keys and a "change" button.
 export function ShortcutRow({ label, accelerator, conflict, onEdit }) {
