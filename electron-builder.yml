@@ -1,0 +1,46 @@
+appId: com.inkdesk.app
+productName: InkDesk
+copyright: InkDesk
+
+# Vite already writes to dist/, so the installer output goes elsewhere.
+directories:
+  output: release
+
+# koffi is prebuilt (cnoke, not node-gyp); never let electron-builder rebuild it.
+npmRebuild: false
+
+# Only ship the built app. src/, scripts/, tests/, docs/ are deliberately excluded so
+# source is not leaked; prod node_modules (koffi + @koromix native) are added automatically.
+files:
+  - dist/**/*
+  - electron/**/*
+  - assets/**/*
+  - package.json
+
+# Native addons can't be dlopen'd from inside the archive.
+asarUnpack:
+  - '**/*.node'
+
+# Same hardening as scripts/package.cjs, applied by electron-builder to the installed exe.
+# ASAR integrity (the enableEmbeddedAsarIntegrityValidation fuse) is embedded automatically.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+win:
+  target:
+    - nsis
+  icon: assets/icon-installer.ico
+  artifactName: ${productName}-Setup-${version}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: InkDesk
+  deleteAppDataOnUninstall: false

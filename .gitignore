@@ -1,0 +1,39 @@
+﻿# Dependencies
+node_modules/
+
+# Build output (renderer bundle, portable folder, NSIS installer)
+dist/
+release/
+outputs/
+
+# Test / benchmark / scratch output
+work/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Secrets / signing material — never commit private keys
+*.pfx
+*.p12
+*.snk
+*.key
+.env
+.env.*
+*.local.json
+.claude/settings.local.json
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+ehthumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Electron-builder / tooling caches
+.cache/
+.electron-builder/

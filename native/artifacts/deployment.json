@@ -1,0 +1,10 @@
+﻿{
+    "version":  "1.0.0",
+    "file":  "InkDesk.Native.exe",
+    "sha256":  "018D0073F2BC5DD6FEB1C404F60FC9BF0081D101262F3A1A97845371A4790219",
+    "certificateThumbprint":  "7921C2360659F5E91719D16B3E956A2C20A0F3E4",
+    "certificateSubject":  "CN=InkDesk Local Development",
+    "certificateExpires":  "2026-12-20T02:37:15.0000000Z",
+    "signatureStatus":  "Valid",
+    "trustInstalled":  false
+}

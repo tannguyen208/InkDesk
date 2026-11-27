@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+InkDesk is a Windows-only (x64) Electron app that draws on a transparent, always-on-top overlay covering the desktop, built on the Excalidraw SDK (pinned `@excalidraw/excalidraw` 0.18.0-9fbeaed) + React 18. It also has a frozen-region Static Capture, and Live Zoom backed by a separate signed C# UIAccess helper. User-facing docs are in Vietnamese (`HUONG-DAN.md`, parts of `docs/`). Requires Node.js 24. Not a git repo.
+
+## Commands
+
+```powershell
+npm run dev            # Vite on 127.0.0.1:5173 + Electron; React Fast Refresh, electron/*.cjs edits trigger graceful Electron restart
+npm run dev:web        # Vite only, in a browser (no Electron desktop/capture APIs)
+npm run build          # scripts/assets.cjs (copies fonts to dist/fonts) + vite build
+npm start              # electron . against built dist/
+npm run package        # build + portable folder via scripts/package.cjs (seals app.asar + ASAR integrity + Electron fuses — see docs/build-hardening.md; close any running InkDesk first; sign the exe only after this)
+npm run installer      # build + single NSIS Setup.exe via electron-builder (config electron-builder.yml; same asar+integrity+fuses; output release/; unsigned)
+npm run format / format:check   # Prettier (pinned), config in .prettierrc
+```
+
+Tests are plain Node scripts (no test framework); each `tests/<name>.cjs` runs standalone and writes outputs under `work/`:
+
+```powershell
+node tests/live-zoom.cjs   # run a single suite
+npm run test:local         # all main-process/native suites (mocked Electron/Win32 APIs)
+npm run test:ui            # renderer suites (Playwright driving installed Chrome at C:/Program Files/Google/Chrome)
+npm test                   # real Electron smoke test (electron . --smoke-test)
+```
+
+Renderer suites (`test:renderer`, `test:ui`) expect a served build: `npm run build`, then `npx vite preview --host 127.0.0.1 --port 4174` in another terminal. The suite lists live in `scripts/test-local.mjs`.
+
+Native helper (C# compiled with the .NET Framework `csc.exe`, no project file): `npm run build:native`, `npm run sign:native`, install via `scripts/install-native.ps1` (elevated). Rebuilding changes the EXE hash and invalidates its signature/installation — see `docs/native-helper-deployment.md`. Never run signing/install/certificate-trust scripts without explicit user approval; they change machine trust state. React changes never require rebuilding the helper.
+
+## Architecture
+
+Three runtime boundaries:
+
+1. **Electron main** (`electron/main.cjs`, preload `electron/preload.cjs`) — overlay window, global shortcuts, tray, IPC, recovery file persistence. It wires in modules by factory injection (`require('./x.cjs')({ app, win, ... })`), which is how `tests/*.cjs` substitute fake Electron/Win32 APIs. Key modules: `capture.cjs`/`gdi-capture.cjs` (direct GDI region capture via `koffi`, with Electron `desktopCapturer` fallback), `overlay-visibility.cjs`, `live-integration.cjs` + `live-zoom.cjs` + `zoom-geometry.cjs` (Live Zoom session controller and physical/DIP geometry), `native-helper-client.cjs` (named-pipe IPC to the helper), `magnification-watchdog.cjs` (restores prior magnifier state if the owner dies), `system-magnifier.cjs` (fallback using Windows Magnifier). `smoke.cjs`, `benchmark.cjs`, `dev-check.cjs`, `background-check.cjs` are test/verification modes selected by CLI flags.
+2. **Renderer** (`src/`) — feature modules; see `docs/code-structure.md` for boundaries. Rules that matter: `app/` owns cross-feature state and features never import `App`; `shared/` never imports features; `app/bootstrap.js` must run before any SDK import in `main.jsx`; all SDK action calls go through the `tool-settings/UnifiedToolSettings.jsx` adapter; `styles/index.css` is one ordered stylesheet — preserve selector order.
+3. **Native helper** (`native/InkDesk.Native/*.cs`) — UIAccess process using the Windows Magnification API (needs trusted signature + install under Program Files). The `PROBE` build define produces a read-only binary that refuses mutating commands.
+
+### Patching the Excalidraw SDK at build time
+
+The pinned SDK is modified via Rolldown/Vite plugins in `scripts/*.mjs` (`pinned-properties`, `branding`, `laser-duration`, `listing-bold-fonts`, `stroke-zoom`), registered twice in `vite.config.js` (both `optimizeDeps` for dev and `plugins` for build). They match SDK source by AST/string patterns, so **upgrading the SDK version will likely break them** — and the `excalidraw-offline-fonts` transform that strips the CDN font fallback. Their combined hash becomes `__INKDESK_ADAPTER_REVISION__`. The app must work fully offline; fonts are copied locally by `scripts/assets.cjs`.
+
+### Modes and invariants
+
+From `docs/live-zoom-architecture.md` / `docs/unscaled-live-zoom.md`: NORMAL (canvas fixed at viewport (0,0), scale 1 — wheel/pan gestures are blocked so ink stays aligned with the desktop), LIVE_ZOOM_INTERACT / DRAW / PAN, and STATIC_CAPTURE (separate Excalidraw instance over an immutable captured bitmap). Never fake live zoom by enlarging a screenshot; never globally intercept Space or Ctrl+wheel. Per-item details (arrowheads, roundness, dash, stroke width) are fixed by the zoom level at creation time (`features/drawing/strokeZoom.js`).
+
+Current shortcuts (supersede older docs mentioning F1/Ctrl+F1): Esc saves the scene to `last-removed.json` then clears and hides; F11 shows; Shift+F11 shows and restores; Ctrl+F11 clears all. Autosave lives at `%APPDATA%\inkdesk\recovery.excalidraw`. See `docs/current-update.md` and `docs/modes-and-shortcuts.md`.
+
+### Documentation status
+
+Many `docs/` files are append-only histories with dated status headers; the newest header wins. They distinguish "source changed" from "built/signed/installed/tested" — keep that distinction honest when updating them (e.g. the windowed-magnifier Live Zoom change is documented as not yet built or tested).

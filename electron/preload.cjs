@@ -1,0 +1,71 @@
+const { contextBridge, ipcRenderer } = require('electron');
+const commandListeners = new Set(),
+  queuedCommands = [];
+ipcRenderer.on('command', (_event, command) => {
+  if (!commandListeners.size) {
+    queuedCommands.push(command);
+    if (queuedCommands.length > 20) queuedCommands.shift();
+  } else for (const callback of commandListeners) callback(command);
+});
+contextBridge.exposeInMainWorld('inkdesk', {
+  isTest: process.argv.includes('--inkdesk-test'),
+  selectDisplay: (id) => ipcRenderer.invoke('overlay:display', id),
+  getLiveZoom: () => ipcRenderer.invoke('live:get'),
+  liveZoom: (action, value) => ipcRenderer.invoke('live:command', { action, value }),
+  setLiveShortcuts: (config) => ipcRenderer.invoke('live:shortcuts', config),
+  getZoomMode: () => ipcRenderer.invoke('zoom-mode:get'),
+  setZoomMode: (mode) => ipcRenderer.invoke('zoom-mode:set', String(mode)),
+  setLanguage: (code) => ipcRenderer.invoke('app:language', String(code)),
+  getShortcuts: () => ipcRenderer.invoke('shortcuts:get'),
+  setShortcut: (action, accelerator) =>
+    ipcRenderer.invoke('shortcuts:set', { action, accelerator }),
+  captureShortcuts: (value) => ipcRenderer.invoke('shortcuts:capture', value === true),
+  onShortcuts: (callback) => {
+    const fn = (_event, state) => callback(state);
+    ipcRenderer.on('shortcuts:changed', fn);
+    return () => ipcRenderer.removeListener('shortcuts:changed', fn);
+  },
+  onLiveZoom: (callback) => {
+    const fn = (_event, state) => callback(state);
+    ipcRenderer.on('live:changed', fn);
+    return () => ipcRenderer.removeListener('live:changed', fn);
+  },
+  onLiveError: (callback) => {
+    const fn = (_event, message) => callback(message);
+    ipcRenderer.on('live:error', fn);
+    return () => ipcRenderer.removeListener('live:error', fn);
+  },
+  getMode: () => ipcRenderer.invoke('mode:get'),
+  togglePassThrough: () => ipcRenderer.invoke('pass:toggle'),
+  startDrawing: () => ipcRenderer.invoke('pass:draw'),
+  setInteractiveRegions: (regions) => ipcRenderer.send('overlay:regions', regions),
+  setInteractionLock: (value) => ipcRenderer.send('overlay:lock', value),
+  captureRegion: (rect) => ipcRenderer.invoke('zoom:capture', rect),
+  setSnipActive: (value) => ipcRenderer.send('snip:active', value === true),
+  listSnipWindows: () => ipcRenderer.invoke('snip:windows'),
+  snipOutput: (content, save = true) => ipcRenderer.invoke('snip:output', { content, save }),
+  hide: () => ipcRenderer.invoke('window:hide'),
+  close: () => ipcRenderer.send('window:close'),
+  onBeforeClose: (callback) => {
+    const fn = () => Promise.resolve(callback()).finally(() => ipcRenderer.send('window:flushed'));
+    ipcRenderer.on('window:flush', fn);
+    return () => ipcRenderer.removeListener('window:flush', fn);
+  },
+  open: () => ipcRenderer.invoke('file:open'),
+  save: (content, name, extension) => ipcRenderer.invoke('file:save', { content, name, extension }),
+  readLastRemoved: () => ipcRenderer.invoke('removed:read'),
+  writeLastRemoved: (content) => ipcRenderer.invoke('removed:write', content),
+  completeStash: (id, error) => ipcRenderer.send('scene:stash-complete', { id, error }),
+  readRecovery: () => ipcRenderer.invoke('recovery:read'),
+  writeRecovery: (content) => ipcRenderer.invoke('recovery:write', content),
+  onMode: (callback) => {
+    const fn = (_event, mode) => callback(mode);
+    ipcRenderer.on('mode:changed', fn);
+    return () => ipcRenderer.removeListener('mode:changed', fn);
+  },
+  onCommand: (callback) => {
+    commandListeners.add(callback);
+    for (const command of queuedCommands.splice(0)) callback(command);
+    return () => commandListeners.delete(callback);
+  },
+});

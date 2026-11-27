@@ -1,0 +1,46 @@
+{
+  "name": "inkdesk",
+  "version": "1.0.0",
+  "description": "Desktop-only transparent annotation with a compact floating dock",
+  "author": "InkDesk",
+  "license": "MIT",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/assets.cjs && vite build",
+    "test": "electron . --smoke-test",
+    "test:main": "node tests/main.cjs",
+    "test:capture": "node tests/capture.cjs",
+    "start": "electron .",
+    "test:renderer": "node tests/renderer.cjs",
+    "package": "npm run build && node scripts/package.cjs",
+    "installer": "npm run build && electron-builder --win nsis",
+    "benchmark:capture": "electron . --smoke-test --capture-benchmark",
+    "dev:web": "vite --host 127.0.0.1",
+    "test:local": "node scripts/test-local.mjs",
+    "test:ui": "node scripts/test-local.mjs --renderer",
+    "build:native": "powershell.exe -NoProfile -File scripts/build-native.ps1",
+    "sign:native": "powershell.exe -NoProfile -File scripts/sign-native.ps1",
+    "test:native-helper": "node tests/native-helper.cjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "koffi": "3.3.8"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "@electron/packager": "19.0.1",
+    "@excalidraw/excalidraw": "0.18.0-9fbeaed",
+    "@playwright/test": "^1.65.1",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.4.1",
+    "electron-builder": "^26.0.0",
+    "prettier": "3.10.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "rolldown": "1.2.19",
+    "vite": "8.3.8"
+  }
+}

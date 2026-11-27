@@ -1,0 +1,10 @@
+node_modules/
+dist/
+work/
+outputs/
+assets/
+public/
+native/
+package-lock.json
+THIRD-PARTY-NOTICES.txt
+*.log
