@@ -1,5 +1,7 @@
 # Live Zoom with fixed-size InkDesk UI
 
+**Status in 1.1.0 (2026-11-27):** Live Zoom is hidden in the app as _Coming soon_ (`LIVE_ZOOM_ENABLED = false` in `electron/zoom-modes.cjs`); the app does not start the native helper or Windows Magnifier. This document describes the dormant implementation kept for re-enabling Live Zoom.
+
 ## Current coordinate model (latest user clarification)
 
 This supersedes the fixed screen-overlay and per-item creation-scale experiments below. Elements are stored in the original desktop coordinate system: a polygon at (1200, 900) keeps that x/y and its original width, height, vertices, stroke width and font size when zoom/pan changes. Only the canvas camera follows the native desktop camera. Screen position is (world position - camera offset) × zoom; physical monitor offsets are converted to Electron DIP. The toolbar and property UI remain unscaled. Pointer-to-scene conversion is handled by the SDK viewport, not compressed event coordinates. New objects are not normalized by inverse creation zoom. Listing and Laser use ordinary scene geometry again. Existing saved element data is not rewritten or migrated.

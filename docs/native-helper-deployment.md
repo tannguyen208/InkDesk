@@ -1,5 +1,7 @@
 # InkDesk Native helper 1.0.0 — deployment for local testing
 
+**Status in 1.1.0 (2026-11-27):** Live Zoom is hidden in the app as _Coming soon_ (`LIVE_ZOOM_ENABLED = false` in `electron/zoom-modes.cjs`); the app does not start the native helper or Windows Magnifier. This document describes the dormant implementation kept for re-enabling Live Zoom.
+
 **Multiple-monitor fix:** the new helper no longer requires one connected monitor. Zoom targets the monitor containing InkDesk; physical monitor origins, input mapping and renderer DIP offsets were updated. Select a monitor in Settings → Phím tắt → Màn hình zoom. Older one-monitor restrictions below are historical. End-to-end mixed-DPI acceptance remains pending. See [current implementation](unscaled-live-zoom.md#multiple-monitor-update).
 
 **2026-11-25 source update:** Fixed-size UI Live Zoom now uses a windowed Magnifier control and excludes InkDesk windows. This source change has NOT been built, signed, installed or tested. Existing helper binary evidence below applies to the previous fullscreen implementation. See [current design, shortcuts and deployment requirement](unscaled-live-zoom.md).

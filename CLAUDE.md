@@ -47,7 +47,11 @@ The pinned SDK is modified via Rolldown/Vite plugins in `scripts/*.mjs` (`pinned
 
 From `docs/live-zoom-architecture.md` / `docs/unscaled-live-zoom.md`: NORMAL (canvas fixed at viewport (0,0), scale 1 — wheel/pan gestures are blocked so ink stays aligned with the desktop), LIVE_ZOOM_INTERACT / DRAW / PAN, and STATIC_CAPTURE (separate Excalidraw instance over an immutable captured bitmap). Never fake live zoom by enlarging a screenshot; never globally intercept Space or Ctrl+wheel. Per-item details (arrowheads, roundness, dash, stroke width) are fixed by the zoom level at creation time (`features/drawing/strokeZoom.js`).
 
-Current shortcuts (supersede older docs mentioning F1/Ctrl+F1): Esc saves the scene to `last-removed.json` then clears and hides; F11 shows; Shift+F11 shows and restores; Ctrl+F11 clears all. Autosave lives at `%APPDATA%\inkdesk\recovery.excalidraw`. See `docs/current-update.md` and `docs/modes-and-shortcuts.md`.
+Current shortcuts (supersede older docs mentioning F1/Ctrl+F1): Esc saves the scene to `last-removed.json` then clears and hides; F11 shows; Shift+F11 shows and restores; Ctrl+F11 clears all. Ctrl+Alt+D shows and enables drawing; the Ctrl+Alt+T draw/desktop toggle was removed in 1.1.0. Autosave lives at `%APPDATA%\inkdesk\recovery.excalidraw`. See `docs/current-update.md` and `docs/modes-and-shortcuts.md`.
+
+### 1.1.0 state
+
+Live Zoom is hidden as "coming soon" (`LIVE_ZOOM_ENABLED` in `electron/zoom-modes.cjs`, `comingSoon` in `src/features/zoom-modes/zoomModes.js`); Screen snapshot is the zoom mode. The dock has no header: the `.dock-grip` (⋮⋮) opens the dock menu on click and drags on move; Full/Mini/Custom views live in `src/features/toolbar/dockView.js`. Grid lines use Excalidraw grid mode plus `scripts/grid-anchor.mjs` (snap the grabbed side). UI sizes are `--ui-*` tokens × `--ui-k` (the monitor-DPI factor from `electron/ui-scale.cjs`); smallest text 11 px. Electron 45's clipboard is async (`clipboard.write([new ClipboardItem(...)])`; `writeImage` no longer exists). If `npm run installer` fails on a long project path, build from a `subst` drive.
 
 ### Documentation status
 

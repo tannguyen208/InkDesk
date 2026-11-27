@@ -1,5 +1,7 @@
 # Running and using InkDesk 1.0.0 locally
 
+**1.1.0 update (2026-11-27, current):** Live Zoom is hidden as _Coming soon_ (`LIVE_ZOOM_ENABLED = false` in `electron/zoom-modes.cjs`); Screen snapshot is the only zoom mode, and Ctrl+4 / Ctrl+wheel / Ctrl+Alt+Up/Down zoom the snapshot. The desktop interaction toggle (`Ctrl+Alt+T`) was removed. The dock has no header: the ⋮⋮ grip opens the toolbar menu (Settings, Grid lines, toolbar views, Minimize to corner, Quit) and drags the dock. With Grid lines on, Ctrl while dragging moves freely. The Live Zoom rows and panels below describe the dormant implementation. See [current update](current-update.md) and the [1.1.0 release notes](releases/v1.1.0.md).
+
 **Multiple-monitor fix:** the new helper no longer requires one connected monitor. Zoom targets the monitor containing InkDesk; physical monitor origins, input mapping and renderer DIP offsets were updated. Select a monitor in Settings → Phím tắt → Màn hình zoom. Older one-monitor restrictions below are historical. End-to-end mixed-DPI acceptance remains pending. See [current implementation](unscaled-live-zoom.md#multiple-monitor-update).
 
 **2026-11-25 source update:** Fixed-size UI Live Zoom now uses a windowed Magnifier control and excludes InkDesk windows. This source change has NOT been built, signed, installed or tested. Existing helper binary evidence below applies to the previous fullscreen implementation. See [current design, shortcuts and deployment requirement](unscaled-live-zoom.md).

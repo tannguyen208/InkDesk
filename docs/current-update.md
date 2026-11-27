@@ -74,3 +74,19 @@ Gỡ bỏ các thay đổi trước đã gắn mode Ảnh chụp vào image edit
 - Biến `--ui-k: 0.7` (cuối `styles/index.css`) nhân toàn bộ thang cỡ UI (icon, nút, chữ) và zoom của dock, panel, bảng cài đặt nét, popup tùy chọn, nên khoảng cách cũng nhỏ theo. Đổi `--ui-k` để chỉnh cỡ toàn app.
 - Màn lớn: icon ~11px, nút ~22px, chữ ~8px; màn ≤1366×800: icon ~10px, nút ~18px.
 - `placeControlPanel` (shared/layout/panelLayout.js) tính theo zoom của panel để Settings/Công cụ khác/Listing notes vẫn đặt đúng chỗ.
+
+## 2026-11-27 — Phiên bản 1.1.0 (source đã sửa, đã build + đóng gói installer, đã phát hành `v1.1.0` trên GitHub)
+
+Thay thế các mục cũ ở trên nếu mâu thuẫn. Chi tiết cho người dùng: [release notes 1.1.0](releases/v1.1.0.md).
+
+- **Thanh công cụ không còn header.** Đầu hàng công cụ có tay nắm `.dock-grip` (⋮⋮): bấm (không di chuột quá 4 px) mở/đóng menu; nhấn rồi kéo để di chuyển thanh. Menu (`.dock-menu`): Cài đặt, Đường lưới, Đầy đủ / Thu nhỏ / Tùy chỉnh, Thu nhỏ vào góc, Thoát InkDesk. Chuột phải không mở menu. Nút Xóa hết chuyển xuống cuối hàng công cụ; nhãn "Ctrl Z / Ctrl ⇧ Z" dưới nút hoàn tác/làm lại đã bỏ.
+- **Chế độ thanh công cụ** (`src/features/toolbar/dockView.js`, lưu `localStorage['inkdesk.dock-view']`): Đầy đủ; Thu nhỏ (icon `.dock-mini-button` ở góc trên phải, tự thu khi pointerdown trên canvas); Tùy chỉnh (16 nút bật/tắt). Cài đặt, menu và Thoát luôn truy cập được.
+- **Đường lưới + bám theo phía nắm** (`src/features/drawing/gridSnap.js`, lưu `inkdesk.grid`): bật `gridModeEnabled` của Excalidraw (ô 10/20/40 px, `gridStep` 5). `scripts/grid-anchor.mjs` vá `calculateOffset` của `@excalidraw/element` lúc build để điểm bám là mép trái/tâm/mép phải và trên/giữa/dưới theo 1/3 kích thước selection chứa con trỏ lúc bắt đầu kéo. Ctrl khi kéo tắt bám (hành vi gốc của SDK). Công tắc "Grid" cũ (thước tọa độ) đổi tên thành "Thước tọa độ".
+- **Cỡ UI không phụ thuộc máy** — thay thế các mục "UI nhỏ hơn 30%" (`--ui-k: 0.7`) và thang cỡ gọn cho màn ≤1366×800 ở trên: khối cuối `styles/index.css` đặt `--ui-k = --inkdesk-ui-physical`, chữ nhỏ nhất 11 px, không còn bản gọn theo màn hình. `electron/ui-scale.cjs` đọc DPI thật (`GetDpiForMonitor(MDT_RAW_DPI)` qua koffi) so với scale Windows, giới hạn 0.75–1.75; màn không báo DPI (máy chiếu/TV) giữ hệ số 1. Font giao diện `InkDesk UI` nạp từ `fonts/Cascadia` đóng gói (`src/shared/ui/uiFont.js`), tắt ligature.
+- **Độ dày nét 6 px:** `scripts/stroke-widths.mjs` đổi `extraBold` của SDK từ 8 → 6 px (freedraw 4 → 3 px).
+- **Zoom:** Live Zoom hiện "Sắp ra mắt" (`LIVE_ZOOM_ENABLED = false` trong `electron/zoom-modes.cjs`); Ảnh chụp màn hình là chế độ zoom duy nhất; không khởi tạo native helper / Windows Magnifier khi chạy. `live-integration.cjs` vẫn có fallback sang Windows Magnifier khi helper chưa cài (cho lúc bật lại Live Zoom).
+- **Sửa lỗi:** `snip:output` dùng `clipboard.write([new ClipboardItem({'image/png': Blob})])` vì Electron 45 bỏ `clipboard.writeImage`; trước đó ảnh không vào clipboard và không được lưu.
+- **Đã bỏ:** chế độ "Vẽ ↔ Thao tác desktop" (nút dock, phím `Ctrl+Alt+T`, mục tray). `Ctrl+Alt+D` giữ nguyên.
+- Phiên bản 1.1.0; Cài đặt hiện `__INKDESK_VERSION__` lấy từ `package.json`.
+
+Kiểm chứng: `npm run test:local` qua (thêm `tests/zoom-modes.cjs`, `ui-scale.cjs`, `dock-view.cjs`, `grid-snap.cjs` và test clipboard trong `main.cjs`). Đã chạy thao tác chuột thật bằng script (Playwright qua CDP) trên Electron dev: menu ⋮⋮, kéo thanh, 3 chế độ thanh, bám lưới với hình 161×129 (trái/trên, tâm, phải/dưới đều đúng; Ctrl kéo tự do), clipboard ảnh chụp. Bản đóng gói `release/win-unpacked` đã chạy thử (version, font, DPI, menu, patch lưới, clipboard). **Chưa chạy** `npm run test:ui` / các suite renderer vì máy không có Chrome; `tests/new-tools.cjs` và `tests/overlay.cjs` đã sửa cho menu mới nhưng chưa chạy. Chưa test thủ công bằng tay người dùng trên installer đã cài.

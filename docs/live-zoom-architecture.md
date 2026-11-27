@@ -1,5 +1,7 @@
 # ADR: Windows desktop magnification alongside Excalidraw
 
+**Status in 1.1.0 (2026-11-27):** Live Zoom is hidden in the app as _Coming soon_ (`LIVE_ZOOM_ENABLED = false` in `electron/zoom-modes.cjs`); the app does not start the native helper or Windows Magnifier. This document describes the dormant implementation kept for re-enabling Live Zoom.
+
 **2026-11-25 source update:** Fixed-size UI Live Zoom now uses a windowed Magnifier control and excludes InkDesk windows. This source change has NOT been built, signed, installed or tested. Existing helper binary evidence below applies to the previous fullscreen implementation. See [current design, shortcuts and deployment requirement](unscaled-live-zoom.md).
 
 2026-11-20 follow-up: an alternative Windows-owned backend now opens the installed Windows Magnifier for unsigned local development. It does not call protected setters or acquire UIAccess. See [the follow-up decision and limits](system-magnifier-local.md); the custom native backend described below remains gated.

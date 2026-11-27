@@ -1,5 +1,7 @@
 # Local Live Zoom without signing InkDesk
 
+**Status in 1.1.0 (2026-11-27):** Live Zoom is hidden in the app as _Coming soon_ (`LIVE_ZOOM_ENABLED = false` in `electron/zoom-modes.cjs`); the app does not start the native helper or Windows Magnifier. This document describes the dormant implementation kept for re-enabling Live Zoom.
+
 **Superseded main route:** after the user approved building a native EXE, the main app now uses the [separate InkDesk Native helper](native-helper-deployment.md), without opening Windows Magnifier. This document describes the older fallback, whose code/tests remain available but which is no longer chosen automatically by the main app.
 
 Updated 2026-11-20. This supersedes the earlier statement that all local live magnification is blocked. The custom MagSetInputTransform backend remains gated; a separate Windows-owned backend is now used when native capabilities are unavailable.

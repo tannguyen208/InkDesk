@@ -1,4 +1,17 @@
-# InkDesk 1.0.0 — Desktop Overlay
+# InkDesk 1.1.0 — Desktop Overlay
+
+## Có gì mới trong 1.1.0
+
+- **Thanh công cụ mới:** bỏ header; thanh chỉ còn một hàng công cụ, đầu hàng có tay nắm **⋮⋮**. **Bấm ⋮⋮** để mở menu (Cài đặt, Đường lưới, chế độ thanh, Thu nhỏ vào góc, Thoát InkDesk); **kéo ⋮⋮** để di chuyển thanh. Bàn phím: chọn ⋮⋮ rồi Enter/Space; phím mũi tên để di chuyển.
+- **3 chế độ thanh công cụ** (menu ⋮⋮ hoặc Cài đặt → Thanh công cụ): **Đầy đủ**; **Thu nhỏ** (gom thành icon bút ở góc trên bên phải, bấm để mở, tự thu lại khi bắt đầu vẽ); **Tùy chỉnh** (bật/tắt từng nút trong 16 nút).
+- **Đường lưới:** Cài đặt → Hiển thị → **Đường lưới** (hoặc menu ⋮⋮), ô 10 / 20 / 40 px. Khi kéo hình, mép trái / tâm / mép phải (và trên / giữa / dưới) **phía bạn nắm** tự bám vào lưới; giữ **Ctrl** khi kéo để di chuyển tự do. Công tắc "Grid" cũ đổi tên thành **Thước tọa độ**.
+- **Chữ dễ đọc trên mọi máy:** chữ nhỏ nhất 11 px; kích thước giao diện tự bù theo mật độ điểm ảnh thật của màn hình nên không đổi khi bạn đổi scale/độ phân giải Windows; font giao diện đóng gói sẵn.
+- **Độ dày nét 6 px** (bút 3 px). Nút Xóa hết chuyển xuống cuối hàng công cụ; chữ "Ctrl Z / Ctrl ⇧ Z" dưới nút hoàn tác/làm lại đã bỏ (phím tắt xem trong Cài đặt → Phím khi vẽ).
+- **Zoom:** chế độ **Ảnh chụp màn hình** là chế độ zoom; **Live Zoom** hiện ở dạng _Sắp ra mắt_, app không còn dò native helper khi khởi động (hết lỗi "Chưa cài InkDesk Native helper…").
+- **Sửa lỗi:** ảnh chụp màn hình lại vào clipboard và được lưu vào `Pictures\Screenshots`.
+- **Đã bỏ:** nút, phím `Ctrl+Alt+T` và mục tray "Vẽ ↔ dùng desktop". `Ctrl+Alt+D` (hiện và bật vẽ) vẫn dùng được.
+
+Chi tiết: [release notes 1.1.0](docs/releases/v1.1.0.md). Các mục "Cập nhật source…" bên dưới là lịch sử phát triển; khi mâu thuẫn, phần **Có gì mới trong 1.1.0** ở trên là hành vi hiện tại.
 
 **Cấu trúc code:** xem [feature modules và quy ước format](docs/code-structure.md). Chạy `npm run format` để format code hoặc `npm run format:check` để kiểm tra theo `.prettierrc`.
 
@@ -10,9 +23,9 @@
 
 **Bảng thuộc tính:** đã thay popup Kiểu nét bằng bảng Excalidraw gốc ghim bên trái, luôn mở khi vẽ/chọn đối tượng. Có Stroke, Background, Fill, Stroke width/style, Sloppiness, Edges, Opacity và Layers theo công cụ đang dùng. Xem [ghi chú bảng thuộc tính](docs/excalidraw-properties.md).
 
-**Mới nhất:** đã build native helper riêng để Live Zoom nằm trong InkDesk. App hiện dùng helper thay vì tự mở Windows Magnifier. Helper đã ký và cài trong Program Files sau khi được đồng ý; Windows đã xác nhận chữ ký Valid và UIAccess=true. Máy hiện có 2 màn hình, còn lượt test zoom đầu tiên cần 1 màn hình hoạt động. Xem [triển khai native helper](docs/native-helper-deployment.md). Giao diện vẫn dùng `npm run dev` và hot reload.
+**Lịch sử (Live Zoom hiện tạm ẩn — Sắp ra mắt):** đã build native helper riêng để Live Zoom nằm trong InkDesk. App hiện dùng helper thay vì tự mở Windows Magnifier. Helper đã ký và cài trong Program Files sau khi được đồng ý; Windows đã xác nhận chữ ký Valid và UIAccess=true. Máy hiện có 2 màn hình, còn lượt test zoom đầu tiên cần 1 màn hình hoạt động. Xem [triển khai native helper](docs/native-helper-deployment.md). Giao diện vẫn dùng `npm run dev` và hot reload.
 
-**Cập nhật Live Zoom local:** nút Live Zoom hiện mở Windows Magnifier có sẵn; dùng Win +/− để zoom, Ctrl+Alt+mũi tên để pan, Ctrl+Shift+4 để đổi vẽ/tương tác, Win+Esc để tắt Magnifier. Xem [hướng dẫn và giới hạn chế độ này](docs/system-magnifier-local.md). Backend Windows API riêng của InkDesk vẫn cần UIAccess như mô tả bên dưới.
+**Lịch sử — cập nhật Live Zoom local:** nút Live Zoom hiện mở Windows Magnifier có sẵn; dùng Win +/− để zoom, Ctrl+Alt+mũi tên để pan, Ctrl+Shift+4 để đổi vẽ/tương tác, Win+Esc để tắt Magnifier. Xem [hướng dẫn và giới hạn chế độ này](docs/system-magnifier-local.md). Backend Windows API riêng của InkDesk vẫn cần UIAccess như mô tả bên dưới.
 
 Chạy `npm run dev` ngay trong thư mục này để mở Electron với hot reload. Không cần build EXE. Xem [cách dùng các mode và phím tắt](docs/modes-and-shortcuts.md), [audit](docs/feature-audit.md), [kiến trúc](docs/live-zoom-architecture.md) và [checklist Windows / giới hạn](docs/windows-acceptance.md).
 
@@ -22,19 +35,20 @@ Chạy `npm run dev` ngay trong thư mục này để mở Electron với hot re
 
 ## Chạy
 
-Giải nén toàn bộ `InkDesk-1.0.0-Windows-x64.zip` và mở `InkDesk.exe`. Giữ nguyên các DLL và thư mục đi kèm. Không cần Node.js khi dùng bản portable. Dành cho Windows 10/11 x64 hỗ trợ Electron 45.
+Tải **`InkDesk-Setup-1.1.0.exe`** ở trang [Releases](https://github.com/tannguyen208/InkDesk/releases) rồi chạy. App cài cho riêng tài khoản (không cần quyền admin), tạo lối tắt Desktop / Start Menu và có trình gỡ cài đặt. Cài đè lên 1.0.0 vẫn giữ bản vẽ và cài đặt. Bộ cài chưa ký số nên Windows SmartScreen có thể cảnh báo lần đầu: chọn _More info → Run anyway_. Không cần Node.js. Dành cho Windows 10/11 x64.
+
+Bản portable (`npm run package`) vẫn dùng được: giữ nguyên các DLL và thư mục đi kèm rồi mở `InkDesk.exe`.
 
 Bản hiện tại đã chạy kiểm thử Electron và chụp vùng Windows thực tế. Nếu máy khác chặn ứng dụng bằng Application Control, quản trị viên vẫn cần xét duyệt; ứng dụng không thay đổi chính sách bảo mật.
 
 ## Giao diện mới
 
 - Bỏ khung cửa sổ, trang chào, thanh trạng thái và bộ giao diện bảng vẽ toàn màn hình.
-- Thanh công cụ tối bán trong suốt, nổi trên desktop; tỉ lệ UI 70% (nhỏ hơn 30%). Canvas và tọa độ nét vẽ vẫn giữ nguyên kích thước màn hình.
-- Kéo phần tay nắm/InkDesk để đổi vị trí. Vị trí được nhớ qua lần mở sau. Kéo thanh công cụ sẽ bật vẽ để giữ thao tác kéo liên tục.
-- Bấm mũi tên để thu gọn thành một hàng mỏng; bấm lại để mở rộng.
-- Bút, chọn, chữ nhật, thoi, elip, mũi tên, đường thẳng, văn bản, tẩy; 7 màu nhanh; hoàn tác/làm lại.
-- Nút tùy chỉnh nét mở độ dày, độ mờ, nét thẳng/vẽ tay và tô nền.
-- Menu ba chấm chứa mở/lưu file, xuất PNG/SVG, xóa nét và phím tắt.
+- Thanh công cụ một hàng, nổi trên desktop. Cỡ chữ và nút tính theo kích thước thật trên màn hình (chữ nhỏ nhất 11 px), không đổi theo scale/độ phân giải Windows. Canvas và tọa độ nét vẽ vẫn giữ nguyên kích thước màn hình.
+- Kéo tay nắm **⋮⋮** để đổi vị trí; vị trí được nhớ qua lần mở sau. Bấm ⋮⋮ để mở menu (Cài đặt, Đường lưới, chế độ thanh, Thu nhỏ vào góc, Thoát).
+- Chế độ **Thu nhỏ** thay cho nút thu gọn cũ: thanh gom thành icon ở góc trên bên phải.
+- Chọn, bút, chữ nhật, thoi, elip, mũi tên, bút laser, đường thẳng, văn bản, Listing, tẩy; menu ⋮ "Công cụ khác" có đổ màu, khung, chèn ảnh, vẽ thành hình; chụp màn hình; hoàn tác/làm lại; xóa hết.
+- Bảng thuộc tính bên trái: màu, nền, tô, độ dày 1 / 2 / 4 / 6 px, kiểu nét, độ phác, góc, độ mờ, lớp.
 
 ## Canvas vẽ chính cố định theo desktop
 
@@ -63,27 +77,34 @@ Canvas vẽ trên desktop có width/height bằng toàn bộ màn hình chứa �
 - Tọa độ được đổi theo kích thước ảnh chụp thực tế, có xử lý DPI và màn hình nằm ở tọa độ desktop âm.
 - Chụp nội dung được bảo vệ hoặc Windows secure desktop có thể thất bại. Nếu chụp lỗi, lớp vẽ được hiện lại và thông báo lỗi được hiển thị.
 
-**Clear all:** nút luôn có ngay trên hàng đầu của thanh công cụ. Bấm để xóa toàn bộ nét vẽ hiện tại; Ctrl+Z hoặc nút Hoàn tác khôi phục được. Menu Xóa nét vẽ dùng cùng hành vi.
+**Clear all:** nút thùng rác ở cuối hàng công cụ (bật/tắt được trong chế độ Tùy chỉnh). Bấm để xóa toàn bộ nét vẽ hiện tại; Ctrl+Z hoặc nút Hoàn tác khôi phục được. Menu Xóa nét vẽ dùng cùng hành vi.
 
 ## Thao tác desktop
 
-Bấm **Thao tác desktop** hoặc `Ctrl+Alt+T` để chuyển chuột cho ứng dụng bên dưới. Bấm **Bật vẽ**, chọn công cụ hoặc nhấn lại `Ctrl+Alt+T` để vẽ tiếp. Thanh công cụ có vùng tương tác riêng, được giữ khả năng nhận chuột trong chế độ thao tác desktop; phần bên ngoài thanh công cụ nhận click-through.
+Từ 1.1.0 không còn chế độ "Vẽ ↔ Thao tác desktop" (nút, phím `Ctrl+Alt+T` và mục tray đã bỏ). Để dùng ứng dụng bên dưới, nhấn **Esc** để lưu bản vẽ và ẩn InkDesk; **F11** hiện lại, **Shift+F11** hiện lại kèm bản vẽ vừa ẩn. `Ctrl+Alt+D` hiện InkDesk và bật vẽ.
 
 Lớp vẽ phủ một màn hình mỗi lần, là màn hình chứa con trỏ khi mở ứng dụng. Không phủ Windows secure desktop/UAC và không đảm bảo phủ nội dung độc quyền toàn màn hình. PNG/SVG từ menu chỉ chứa nét vẽ. Nút Lưu PNG gốc trong popup lưu nội dung desktop đã chụp.
 
 ## Phím tắt
 
-| Phím                              | Chức năng                                                         |
-| --------------------------------- | ----------------------------------------------------------------- |
-| Ctrl+Alt+T                        | Vẽ ↔ Thao tác desktop                                             |
-| Ctrl+Alt+I hoặc Ctrl+Alt+D        | Hiện InkDesk và bật vẽ                                            |
-| Ctrl+S / Ctrl+O                   | Lưu / Mở `.excalidraw`                                            |
-| Ctrl+Z / Ctrl+Shift+Z             | Hoàn tác / Làm lại                                                |
-| V / P / R / D / O / A / L / T / E | Chọn / Bút / Chữ nhật / Thoi / Elip / Mũi tên / Đường / Chữ / Tẩy |
-| Delete / Ctrl+D / Ctrl+G          | Xóa chọn / Nhân bản / Nhóm                                        |
-| Phím mũi tên khi focus tay nắm    | Di chuyển thanh công cụ bằng bàn phím                             |
+| Phím                                         | Chức năng                                                                     |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| F11 / Shift+F11                              | Hiện InkDesk / Hiện và khôi phục bản vừa ẩn                                   |
+| Esc                                          | Lưu bản vẽ, xóa và ẩn InkDesk                                                 |
+| Ctrl+F11                                     | Xóa hết                                                                       |
+| Ctrl+Alt+D                                   | Hiện InkDesk và bật vẽ                                                        |
+| Ctrl+S / Ctrl+O                              | Lưu / Mở `.excalidraw`                                                        |
+| Ctrl+Z / Ctrl+Shift+Z                        | Hoàn tác / Làm lại                                                            |
+| V / P / R / D / O / A / K / L / T / E        | Chọn / Bút / Chữ nhật / Thoi / Elip / Mũi tên / Bút laser / Đường / Chữ / Tẩy |
+| Shift+L                                      | Listing (đánh số)                                                             |
+| B / F / 9 / Shift+X                          | Đổ màu / Khung / Chèn ảnh / Vẽ thành hình                                     |
+| Ctrl+4 · Ctrl+lăn chuột · Ctrl+Alt+lên/xuống | Zoom ảnh chụp màn hình (200% ↔ 100%, từng nấc)                                |
+| Giữ Ctrl khi kéo                             | Kéo tự do khi đang bật Đường lưới                                             |
+| Delete / Ctrl+D / Ctrl+G                     | Xóa chọn / Nhân bản / Nhóm                                                    |
+| Enter / Space khi chọn ⋮⋮                    | Mở menu thanh công cụ                                                         |
+| Phím mũi tên khi chọn ⋮⋮                     | Di chuyển thanh công cụ bằng bàn phím                                         |
 
-Biểu tượng khay hệ thống có lệnh bật vẽ và thoát. Nếu phím tắt toàn hệ thống bị chiếm, ứng dụng sẽ thông báo.
+Các phím toàn hệ thống đổi được trong Cài đặt → Phím tắt. Biểu tượng khay hệ thống có lệnh hiện InkDesk và thoát. Nếu phím tắt toàn hệ thống bị chiếm, ứng dụng sẽ thông báo.
 
 ## Lưu dữ liệu
 
@@ -126,6 +147,7 @@ Kiểm thử đã thực hiện: renderer production trong Chrome, logic main-pr
 
 Benchmark thực tế tại máy kiểm thử: chụp các vùng từ 160×120 đến 1000×584 DIP mất 26–64 ms; cơ chế cũ mất khoảng 1,5–2,6 giây. Popup vùng 600×400 DIP hiện bitmap sau khoảng 65 ms, phần vẽ canvas khoảng 1,8 ms. Đây là số đo trên máy kiểm thử, chưa phải phép đo đối chiếu trực tiếp Microsoft Snipping Tool. Kết quả phụ thuộc DPI, màn hình, driver, HDR và cấu hình máy.
 
+- `npm run test:local`: chạy toàn bộ kiểm thử main-process / logic (gồm chế độ zoom, cỡ UI theo DPI, chế độ thanh công cụ, bám lưới và clipboard ảnh chụp).
 - `npm run test:main`: kiểm thử logic main-process.
 - `npm run test:capture`: kiểm thử crop vùng, DPI, đường chụp trực tiếp và phục hồi sau lỗi.
 - `node tests/gdi.cjs`: kiểm thử BGRA→RGBA, cấu trúc bitmap và giải phóng tài nguyên GDI.

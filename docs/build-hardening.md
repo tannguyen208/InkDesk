@@ -84,3 +84,7 @@ electron-builder tự áp **cùng mức bảo vệ** như `scripts/package.cjs`:
 **Chưa ký số:** installer build ra là **unsigned** (`no code signing certificate configured, signing is skipped`) → Windows SmartScreen sẽ cảnh báo khi cài. Để ký, cấu hình cert trong `electron-builder.yml` (`win.signtoolOptions`/`certificateFile`…); electron-builder lật fuse **trước** rồi mới ký nên chữ ký vẫn hợp lệ.
 
 Kiểm thử 2026-11-27: Setup.exe tạo ra; asar top-level chỉ gồm `assets, dist, electron, node_modules, package.json` (không có `src`); react/excalidraw source đã prune; fuse wire đọc đúng; `release/win-unpacked/InkDesk.exe` khởi động được từ asar có integrity (chạy thật 8s với `--user-data-dir` riêng, koffi nạp native OK, không lỗi integrity).
+
+## 2026-11-27 — Installer 1.1.0 (`npm run installer`)
+
+`InkDesk-Setup-1.1.0.exe` được build bằng electron-builder (`electron-builder.yml`: asar, ASAR integrity, fuses giống `scripts/package.cjs`; chưa ký số) và phát hành ở GitHub Release `v1.1.0`. Lưu ý: khi thư mục dự án quá sâu, bước NSIS báo `!include: could not open file …allowOnlyOneInstallerInstance.nsh` vì vượt giới hạn 260 ký tự của Windows. Build qua ổ ảo đường dẫn ngắn: `subst K: <thư mục dự án>`, chạy `npx electron-builder --win nsis` từ `K:\`, rồi `subst K: /d`.
