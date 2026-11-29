@@ -1,5 +1,6 @@
 {
   "name": "inkdesk",
+  "productName": "InkDesk",
   "version": "1.1.0",
   "description": "Desktop-only transparent annotation with a compact floating dock",
   "author": "InkDesk",
@@ -12,7 +13,7 @@
     "test": "electron . --smoke-test",
     "test:main": "node tests/main.cjs",
     "test:capture": "node tests/capture.cjs",
-    "start": "electron .",
+    "start": "node scripts/dev-runtime.cjs .",
     "test:renderer": "node tests/renderer.cjs",
     "package": "npm run build && node scripts/package.cjs",
     "installer": "npm run build && electron-builder --win nsis",
@@ -24,7 +25,8 @@
     "sign:native": "powershell.exe -NoProfile -File scripts/sign-native.ps1",
     "test:native-helper": "node tests/native-helper.cjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "icons": "electron scripts/make-icons.cjs"
   },
   "dependencies": {
     "koffi": "3.3.8"

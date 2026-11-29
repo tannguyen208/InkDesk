@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
+// Runtime named and iconed InkDesk (not Electron) in Task Manager / taskbar.
+const { brandedElectron } = require('./dev-runtime.cjs');
+const runtime = brandedElectron();
 execFileSync(process.execPath, [path.join(root, 'scripts/assets.cjs')], {
   cwd: root,
   stdio: 'inherit',
@@ -33,7 +36,7 @@ console.log('UI: React Fast Refresh. electron/*.cjs: graceful restart. Ctrl+C: s
 
 function launch() {
   child = spawn(
-    require('electron'),
+    runtime,
     [
       root,
       ...(verify ? ['--verify-dev'] : []),

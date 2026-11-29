@@ -9,13 +9,16 @@ const crypto = require('node:crypto');
 // exe is ever signed, sign it only after this step.
 async function hardenExecutable(exe, asarPath, relativeAsar) {
   const { getRawHeader } = await import('@electron/asar');
-  const { NtExecutable, NtExecutableResource, Resource } = await import('resedit');
+  const ResEdit = await import('resedit');
+  const { NtExecutable, NtExecutableResource, Resource } = ResEdit;
   // Electron validates the hash of the ASAR *header* (not the whole file), SHA256.
   const { headerString } = getRawHeader(asarPath);
   const value = crypto.createHash('SHA256').update(headerString).digest('hex');
 
   const nt = NtExecutable.from(await fs.readFile(exe), { ignoreCert: true });
   const res = NtExecutableResource.from(nt);
+  // InkDesk icon and version strings instead of Electron's.
+  require('./dev-runtime.cjs').applyBrand(ResEdit, res);
   const versionInfo = Resource.VersionInfo.fromEntries(res.entries);
   if (versionInfo.length !== 1) throw new Error('Không đọc được version-info của InkDesk.exe.');
   const lang = versionInfo[0].getAllLanguagesForStringValues()[0];

@@ -193,6 +193,9 @@ async function writeDurably(file, content) {
     }
   }
 }
+// Windows groups windows and labels notifications by this ID (same as the
+// installer's appId), so InkDesk never shows up as "Electron".
+if (process.platform === 'win32') app.setAppUserModelId?.('com.inkdesk.app');
 if (!app.requestSingleInstanceLock() && !testMode) app.quit();
 else {
   app.on('second-instance', () => {
@@ -343,7 +346,13 @@ else {
       }
     });
     // PNG is used for reliable Windows tray support.
-    const icon = nativeImage.createFromPath(path.join(__dirname, '../assets/icon.png'));
+    // Multi-size .ico on Windows (sharp 16-24 px tray and taskbar icons).
+    const icon = nativeImage.createFromPath(
+      path.join(
+        __dirname,
+        process.platform === 'win32' ? '../assets/icon.ico' : '../assets/icon.png',
+      ),
+    );
     win.setIcon(icon);
     tray = new Tray(icon);
     const shortLabel = (accelerator) =>
