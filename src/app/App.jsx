@@ -14,6 +14,7 @@ import {
   storeGrid,
   installGridAnchor,
 } from '../features/drawing/gridSnap.js';
+import { installDockContextMenu } from '../features/toolbar/dockContextMenu.jsx';
 import {
   DOCK_VIEWS,
   DOCK_ITEMS,
@@ -116,9 +117,8 @@ export default function App() {
     setMiniOpen(false);
     setPanel(null);
   };
-  // Right-click menu on the dock (settings, view, fold, quit) replaces the header.
-  const [dockMenu, setDockMenu] = useState(null),
-    dockMenuRef = useRef(null);
+  // Settings, toolbar views and Quit live in the canvas right-click menu
+  // (features/toolbar/dockContextMenu.jsx). A one-time tip points there.
   const [menuHint, setMenuHint] = useState(() => {
     try {
       return localStorage.getItem('inkdesk.dock-menu-hint') !== 'seen';
@@ -132,64 +132,28 @@ export default function App() {
       localStorage.setItem('inkdesk.dock-menu-hint', 'seen');
     } catch {}
   };
-  const openDockMenu = (x, y) => {
-    dismissMenuHint();
-    setDockMenu({ x, y });
-  };
-  // The grip both drags the dock and opens its menu: a press that does not
-  // move opens (or closes) the menu, a press that moves drags the dock.
-  const gripPress = useRef(null);
-  const openMenuAtGrip = (grip) => {
-    const r = grip.getBoundingClientRect();
-    openDockMenu(r.left, r.bottom + 6);
-  };
-  const gripDown = (e) => {
-    if (e.button !== 0) return;
-    gripPress.current = { x: e.clientX, y: e.clientY, menuWasOpen: Boolean(dockMenu) };
-    if (mini) e.currentTarget.setPointerCapture(e.pointerId);
-    else beginDrag(e);
-  };
-  const gripUp = (e) => {
-    const press = gripPress.current;
-    gripPress.current = null;
-    endDrag();
-    if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 4) return;
-    // A click (no real movement) toggles the menu.
-    if (press.menuWasOpen) setDockMenu(null);
-    else openMenuAtGrip(e.currentTarget);
-  };
-  const foldToCorner = () => {
-    setDockMenu(null);
-    if (!mini) changeDockView({ ...dockView, view: 'mini' });
-    foldMini();
-  };
   useEffect(() => {
     if (!menuHint) return;
     const timer = setTimeout(dismissMenuHint, 10000);
     return () => clearTimeout(timer);
   }, [menuHint]);
-  useLayoutEffect(() => {
-    if (!dockMenu || !dockMenuRef.current) return;
-    // Keep the menu on screen, then close it on any outside press or blur.
-    const menu = dockMenuRef.current,
-      rect = menu.getBoundingClientRect();
-    menu.style.left = Math.max(8, Math.min(dockMenu.x, innerWidth - rect.width - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(dockMenu.y, innerHeight - rect.height - 8)) + 'px';
-    menu.querySelector('[role^="menuitem"]')?.focus();
-    const close = (event) => {
-      // The grip toggles the menu itself (see gripUp).
-      if (!menu.contains(event.target) && !event.target.closest?.('.dock-grip')) setDockMenu(null);
-    };
-    const closeNow = () => setDockMenu(null);
-    window.addEventListener('pointerdown', close, true);
-    window.addEventListener('blur', closeNow);
-    window.addEventListener('resize', closeNow);
-    return () => {
-      window.removeEventListener('pointerdown', close, true);
-      window.removeEventListener('blur', closeNow);
-      window.removeEventListener('resize', closeNow);
-    };
-  }, [dockMenu]);
+  const contextMenuState = useRef(null);
+  contextMenuState.current = {
+    t,
+    view: dockView.view,
+    chooseView: (view) => {
+      changeDockView({ ...dockView, view });
+      // Picked on the canvas: Mini folds straight into its corner icon.
+      if (view === 'mini') foldMini();
+    },
+    openSettings: () => {
+      if (mini) setMiniOpen(true);
+      setPanel('help');
+    },
+    quit: () => desktop?.close(),
+    onOpen: dismissMenuHint,
+  };
+  useEffect(() => installDockContextMenu(() => contextMenuState.current), []);
   useEffect(() => {
     if (!mini || !miniOpen) return;
     // Mini view gives the screen back as soon as the user draws on the canvas.
@@ -1686,6 +1650,12 @@ export default function App() {
             ? windowAt(shotPointer)
             : fixedShotRect(shotPointer);
   const panelAbove = position.y + 440 > innerHeight;
+  // Folded mini dock shows the tool in use (Listing counts as a tool).
+  const miniTool = listing.active
+    ? { icon: 'listing', label: t('tool.listing') }
+    : [...tools, ...extraTools].some(([type]) => type === active)
+      ? { icon: active === 'freedraw' ? 'pen' : active, label: t('tool.' + active) }
+      : { icon: 'pen', label: t('tool.freedraw') };
   return (
     <div
       className={`app overlay ${controlsVisible ? '' : 'properties-hidden'} ${listing.active ? 'listing-mode' : ''} ${panel === 'listing-notes' ? 'listing-notes-open' : ''} ${passThrough ? 'passthrough' : ''} ${selecting || capturing || zoomImage ? 'zoom-active' : ''} ${desktopSnapshot ? 'has-desktop-snapshot' : ''}`}
@@ -1790,101 +1760,15 @@ export default function App() {
           }
         />
       )}
-      {dockMenu && (
-        <div
-          ref={dockMenuRef}
-          className="dock-menu"
-          role="menu"
-          aria-label={t('dockMenu.title')}
-          style={{ left: dockMenu.x, top: dockMenu.y }}
-          onContextMenu={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            const items = [...event.currentTarget.querySelectorAll('[role^="menuitem"]')];
-            const index = items.indexOf(document.activeElement);
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault();
-              const step = event.key === 'ArrowDown' ? 1 : -1;
-              items[(index + step + items.length) % items.length]?.focus();
-            }
-            if (event.key === 'Tab') setDockMenu(null);
-          }}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setDockMenu(null);
-              setPanel(panel === 'help' ? null : 'help');
-            }}
-          >
-            <Icon type="settings" />
-            <span>{t('dock.settings')}</span>
-          </button>
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={grid.on}
-            onClick={() => {
-              setDockMenu(null);
-              changeGrid({ ...grid, on: !grid.on });
-            }}
-          >
-            <Icon type="frame" />
-            <span>{t('gridLines.title')}</span>
-            <span className="dock-menu-check end" aria-hidden="true">
-              {grid.on ? '✓' : ''}
-            </span>
-          </button>
-          <div className="dock-menu-separator" role="separator" />
-          <div className="dock-menu-label" aria-hidden="true">
-            {t('dockView.title')}
-          </div>
-          {DOCK_VIEWS.map((view) => (
-            <button
-              key={view}
-              type="button"
-              role="menuitemradio"
-              aria-checked={dockView.view === view}
-              onClick={() => {
-                setDockMenu(null);
-                changeDockView({ ...dockView, view });
-              }}
-            >
-              <span className="dock-menu-check" aria-hidden="true">
-                {dockView.view === view ? '●' : ''}
-              </span>
-              <span>{t('dockView.' + view)}</span>
-            </button>
-          ))}
-          <div className="dock-menu-separator" role="separator" />
-          <button type="button" role="menuitem" onClick={foldToCorner}>
-            <Icon type="collapse" />
-            <span>{t('dockMenu.fold')}</span>
-          </button>
-          <div className="dock-menu-separator" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className="danger"
-            onClick={() => {
-              setDockMenu(null);
-              desktop?.close();
-            }}
-          >
-            <Icon type="close" />
-            <span>{t('dock.quit')}</span>
-          </button>
-        </div>
-      )}
       {miniFolded && (
         <button
           type="button"
           className="dock-mini-button"
-          title={t('dockView.open')}
-          aria-label={t('dockView.open')}
+          title={t('dockView.open') + ' · ' + miniTool.label}
+          aria-label={t('dockView.open') + ' · ' + miniTool.label}
           onClick={() => setMiniOpen(true)}
         >
-          <Icon type="pen" />
+          <Icon type={miniTool.icon} />
         </button>
       )}
       <div
@@ -1904,29 +1788,13 @@ export default function App() {
                 className="dock-grip"
                 role="button"
                 tabIndex={0}
-                aria-label={t('dockMenu.title')}
-                aria-haspopup="menu"
-                aria-expanded={Boolean(dockMenu)}
+                aria-label={t('dock.drag')}
                 title={t(mini ? 'dock.gripTitleMini' : 'dock.gripTitle')}
-                onPointerDown={gripDown}
+                onPointerDown={mini ? undefined : beginDrag}
                 onPointerMove={mini ? undefined : moveDrag}
-                onPointerUp={gripUp}
-                onPointerCancel={() => {
-                  gripPress.current = null;
-                  endDrag();
-                }}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
                 onKeyDown={(e) => {
-                  if (
-                    e.key === 'Enter' ||
-                    e.key === ' ' ||
-                    e.key === 'ContextMenu' ||
-                    (e.shiftKey && e.key === 'F10')
-                  ) {
-                    e.preventDefault();
-                    if (dockMenu) setDockMenu(null);
-                    else openMenuAtGrip(e.currentTarget);
-                    return;
-                  }
                   const delta = {
                     ArrowLeft: [-20, 0],
                     ArrowRight: [20, 0],
@@ -2040,7 +1908,7 @@ export default function App() {
             </div>
           )}
         </nav>
-        {menuHint && !panel && !dockMenu && (
+        {menuHint && !panel && (
           <div className="dock-menu-hint" role="status" onClick={dismissMenuHint}>
             {t('dock.menuHint')}
           </div>

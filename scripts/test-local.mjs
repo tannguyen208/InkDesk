@@ -23,6 +23,7 @@ const suites = process.argv.includes('--renderer')
       'dock-view',
       'grid-snap',
       'laser-sweep',
+      'context-menu',
       'system-magnifier',
       'native-capability',
       'native-helper',

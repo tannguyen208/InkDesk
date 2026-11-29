@@ -328,9 +328,14 @@ const assert = require('node:assert/strict');
     await page.getByRole('button', { name: 'Đóng thông báo', exact: true }).click();
     failCapture = false;
     await page.screenshot({ path: path.join(output, 'drawing.png'), omitBackground: true });
-    // Settings lives in the dock menu, opened by clicking the grip (no header).
-    await page.locator('.dock-grip').click();
-    await page.getByRole('menuitem', { name: 'Cài đặt', exact: true }).click();
+    // Settings lives in the canvas right-click menu (the dock has no header).
+    await page
+      .locator('.canvas-host canvas.interactive')
+      .click({ button: 'right', position: { x: 600, y: 500 } });
+    await page
+      .locator('.context-menu')
+      .getByRole('button', { name: 'Cài đặt', exact: true })
+      .click();
     check(
       'Compact help opens',
       await page.getByRole('region', { name: 'Cài đặt', exact: true }).isVisible(),

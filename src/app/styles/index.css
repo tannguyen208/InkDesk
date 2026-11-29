@@ -4405,34 +4405,37 @@ body
 /* --- Dock view (Settings → Thanh công cụ): full / mini / custom ----------- */
 /* Mini: the dock folds into one icon in the top-right corner and opens there. */
 .dock-mini-button {
+  /* Same size, inset and look as the tool-settings toggle (top-left). */
   position: absolute;
   z-index: 20;
-  top: calc(8px * var(--ui-k));
-  right: calc(8px * var(--ui-k));
+  top: 10px;
+  right: 10px;
   display: grid;
   place-items: center;
-  width: var(--ui-btn-tall);
-  height: var(--ui-btn-tall);
+  width: calc(28px * var(--ui-k));
+  height: calc(28px * var(--ui-k));
   padding: 0;
   border: 1px solid var(--bp-frame);
-  border-radius: calc(10px * var(--ui-k));
+  border-radius: var(--bp-radius);
   background: var(--bp-paper);
   color: var(--bp-accent);
   box-shadow: var(--bp-shadow);
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
   animation: inkdesk-menu-in 0.22s var(--bp-ease) both;
 }
 .dock-mini-button:hover {
   background: var(--bp-tint);
-  border-color: var(--bp-accent);
 }
 .dock-mini-button:focus-visible {
   outline: 2px solid var(--bp-accent);
   outline-offset: 2px;
 }
 .dock-mini-button svg {
-  width: calc(var(--ui-icon) * 1.25);
-  height: calc(var(--ui-icon) * 1.25);
+  width: var(--ui-icon);
+  height: var(--ui-icon);
 }
 .dock-position.is-mini {
   left: auto;
@@ -4520,78 +4523,6 @@ body .floating-dock .dock-grip svg {
 .dock-position.is-mini .dock-grip {
   cursor: default;
 }
-.dock-menu {
-  position: fixed;
-  z-index: 40;
-  display: grid;
-  min-width: calc(220px * var(--ui-k));
-  padding: calc(5px * var(--ui-k));
-  border: 1px solid var(--bp-frame);
-  border-radius: var(--bp-radius);
-  background: var(--bp-paper);
-  color: var(--bp-ink);
-  box-shadow: var(--bp-shadow);
-  font-family: var(--bp-font);
-  font-variant-ligatures: none;
-  animation: inkdesk-menu-in 0.16s var(--bp-ease) both;
-}
-.dock-menu [role^='menuitem'] {
-  display: flex;
-  align-items: center;
-  gap: calc(10px * var(--ui-k));
-  width: 100%;
-  min-height: calc(32px * var(--ui-k));
-  padding: 0 calc(10px * var(--ui-k));
-  border: 0;
-  border-radius: var(--bp-radius);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--ui-text);
-  text-align: left;
-  cursor: pointer;
-}
-.dock-menu [role^='menuitem']:hover,
-.dock-menu [role^='menuitem']:focus-visible {
-  outline: none;
-  background: var(--bp-tint);
-  color: var(--bp-accent);
-}
-.dock-menu [role^='menuitem'] svg {
-  flex-shrink: 0;
-  width: var(--ui-icon);
-  height: var(--ui-icon);
-}
-.dock-menu .dock-menu-check {
-  display: inline-grid;
-  place-items: center;
-  width: var(--ui-icon);
-  color: var(--bp-accent);
-  font-size: var(--ui-label);
-}
-.dock-menu [role='menuitemradio'][aria-checked='true'] {
-  font-weight: 700;
-}
-.dock-menu .danger {
-  color: var(--bp-danger);
-}
-.dock-menu .danger:hover,
-.dock-menu .danger:focus-visible {
-  background: var(--bp-danger-tint);
-  color: var(--bp-danger);
-}
-.dock-menu-separator {
-  height: 1px;
-  margin: calc(4px * var(--ui-k)) calc(6px * var(--ui-k));
-  background: var(--bp-line);
-}
-.dock-menu-label {
-  padding: calc(4px * var(--ui-k)) calc(10px * var(--ui-k)) calc(2px * var(--ui-k));
-  color: var(--bp-muted);
-  font-size: var(--ui-label);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
 /* One-time tip under the dock: settings now live in the right-click menu. */
 .dock-menu-hint {
   position: absolute;
@@ -4614,10 +4545,49 @@ body .floating-dock .dock-grip svg {
   left: auto;
   right: 0;
 }
-/* Grid lines: cell size choices under the switch, and the menu's check mark. */
+/* Grid lines: cell size choices under the switch. */
 body .floating-panel .grid-size-switch {
   margin-top: calc(6px / var(--z));
 }
-.dock-menu .dock-menu-check.end {
+
+/* --- Canvas right-click menu: InkDesk rows (scripts/context-menu.mjs) ----- */
+.excalidraw .context-menu-item.inkdesk-context-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: default;
+  /* A div, not a button: match the native rows' button font size. */
+  font-size: 13.3333px;
+}
+.excalidraw .context-menu-item.inkdesk-context-toolbar:hover {
+  background-color: transparent;
+  color: inherit;
+}
+.excalidraw .inkdesk-context-views {
+  display: inline-flex;
+  gap: 2px;
   margin-left: auto;
+}
+.excalidraw .inkdesk-context-views button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.excalidraw .inkdesk-context-views button:hover {
+  background: var(--button-hover-bg);
+}
+.excalidraw .inkdesk-context-views button[aria-checked='true'] {
+  background: var(--color-surface-primary-container);
+  color: var(--color-on-primary-container);
+}
+.excalidraw .inkdesk-context-views button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
 }

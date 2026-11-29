@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import { pinnedPropertiesPlugin } from './scripts/pinned-properties.mjs';
 import { strokeWidthsPlugin } from './scripts/stroke-widths.mjs';
 import { gridAnchorPlugin } from './scripts/grid-anchor.mjs';
+import { contextMenuPlugin } from './scripts/context-menu.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const appVersion = JSON.parse(
@@ -22,6 +23,7 @@ const sdkAdapterRevision = createHash('sha256')
       'stroke-zoom.mjs',
       'stroke-widths.mjs',
       'grid-anchor.mjs',
+      'context-menu.mjs',
     ]
       .map((file) => readFileSync(new URL('./scripts/' + file, import.meta.url), 'utf8'))
       .join('\n'),
@@ -46,6 +48,7 @@ export default defineConfig(({ command }) => {
           strokeZoomPlugin(),
           strokeWidthsPlugin(),
           gridAnchorPlugin(),
+          contextMenuPlugin(),
         ],
       },
     },
@@ -71,6 +74,7 @@ export default defineConfig(({ command }) => {
       strokeZoomPlugin(),
       strokeWidthsPlugin(),
       gridAnchorPlugin(),
+      contextMenuPlugin(),
       {
         name: 'excalidraw-offline-fonts',
         transform(code, id) {
