@@ -4,13 +4,34 @@ import {
   Fonts,
   convertToExcalidrawElements,
   newElementWith,
-  serializeAsJSON,
   viewportCoordsToSceneCoords,
 } from '@excalidraw/excalidraw';
 
 import { getVerticalOffset } from '@excalidraw/common';
-import { listingBaseFont, listingBoldFont } from './listingFonts.js';
+import { listingBaseFont, listingBoldFont, listingFontName } from './listingFonts.js';
+import { inkExtent } from './smart/inkMetrics.js';
 import { strokeRenderFactor } from '../drawing/strokeZoom.js';
+import { isNodeBody, sceneGroups, sceneNodes, syncScene, buildNode } from './smart/scene.js';
+import {
+  appendOrder,
+  creationNumber,
+  insertOrder,
+  newGroup as nextGroupConfig,
+  nextLabel,
+  nextValue,
+  normalizeNode,
+  orderedNodes,
+  reindex as reindexOrder,
+} from './smart/numbering.js';
+import { elementBounds, nodeOrigin } from './smart/build.js';
+import { listingKeyAction } from './smart/keys.js';
+import {
+  SMART_EVENT,
+  choosePreset,
+  readSmartState,
+  toggleFavorite,
+  writeSmartState,
+} from './smart/state.js';
 
 export const LISTING_DEFAULTS = {
   fontSize: 16,
@@ -22,6 +43,7 @@ export const LISTING_DEFAULTS = {
   fillStyle: 'solid',
   strokeColor: '#e03131',
   backgroundColor: '#e03131',
+  textColor: '#ffffff',
   opacity: 100,
   fontWeight: 700,
   roughness: 0,
@@ -50,23 +72,21 @@ export function normalizeListingSettings(value = {}) {
     geometryVersion: 4,
     width: dimension('width'),
     height: dimension('height'),
-    textColor: '#ffffff',
-    roughness: number('roughness', 0, 2),
-    fontFamily: [2, 3, 5, 6].includes(value.fontFamily) ? value.fontFamily : 2,
-    textAlign: ['left', 'center', 'right'].includes(value.textAlign) ? value.textAlign : 'center',
-    verticalAlign: ['top', 'middle', 'bottom'].includes(value.verticalAlign)
-      ? value.verticalAlign
-      : 'middle',
-    fontSize: number('fontSize', 10, 48),
+    // The inspector edits only the stroke, background and text colours; the
+    // rest is fixed: sans bold label centred and fitted to the marker, smooth
+    // solid 2 px outline, solid (or no) fill, fully opaque. Size changes
+    // with [ / ].
+    textColor: color('textColor'),
+    roughness: 0,
+    fontFamily: 2,
+    textAlign: 'center',
+    verticalAlign: 'middle',
+    fontSize: LISTING_DEFAULTS.fontSize,
     radius: number('radius', 2, 160),
-    strokeWidth: number('strokeWidth', 1, 8),
-    opacity: number('opacity', 0, 100),
-    strokeStyle: ['solid', 'dashed', 'dotted'].includes(value.strokeStyle)
-      ? value.strokeStyle
-      : 'solid',
-    fillStyle: ['solid', 'hachure', 'cross-hatch', 'none'].includes(value.fillStyle)
-      ? value.fillStyle
-      : 'solid',
+    strokeWidth: 2,
+    opacity: 100,
+    strokeStyle: 'solid',
+    fillStyle: value.fillStyle === 'none' ? 'none' : 'solid',
     strokeColor: color('strokeColor'),
     backgroundColor: color('backgroundColor'),
     fontWeight: 700,
@@ -93,7 +113,7 @@ export function readListingSettings() {
 const labelMeasurements = new Map();
 if (typeof document !== 'undefined')
   document.fonts?.addEventListener('loadingdone', () => labelMeasurements.clear());
-function measureListingText(text, fontSize, fontFamily) {
+export function measureListingText(text, fontSize, fontFamily) {
   const key = [text, fontSize, fontFamily].join(':');
   if (labelMeasurements.has(key)) return labelMeasurements.get(key);
   const [label] = convertToExcalidrawElements(
@@ -117,19 +137,37 @@ function measureListingText(text, fontSize, fontFamily) {
   labelMeasurements.set(key, measured);
   return measured;
 }
+/**
+ * Height of a label's text box and the distance from its top to the centre
+ * of the drawn glyphs (ink). Centring that point — not the box — puts digits
+ * and capitals in the visual middle; a box keeps room for descenders, so
+ * box-centred numbers look high. Falls back to the box centre.
+ */
+export function labelMetrics(text, fontSize, fontFamily) {
+  const m = measureListingText(String(text), fontSize, fontFamily);
+  const bold = listingBaseFont(fontFamily) !== fontFamily;
+  const ink = inkExtent(text, fontSize, { bold, family: listingFontName(fontFamily) });
+  if (!ink) return { height: m.height, inkCenter: m.height / 2 };
+  const baseline = getVerticalOffset(fontFamily, fontSize, fontSize * m.lineHeight);
+  return { height: m.height, inkCenter: baseline - (ink.ascent - ink.descent) / 2 };
+}
+
 export function resolveListingStyle(settings, sourceColor, number) {
   const s = normalizeListingSettings(settings),
     text = String(number),
     fontFamily = listingBoldFont(s.fontFamily),
     width = s.width,
     height = s.height;
-  const original = measureListingText(text, s.fontSize, fontFamily);
-  // Fit the label into an ellipse; never enlarge the configured marker bounds.
+  // The number scales with the marker (16 px font in a 16 px marker), so a
+  // bigger or smaller marker keeps the same proportions; then it is fitted
+  // into the ellipse (never past the marker bounds).
+  const baseFont = Math.max(width, height) * (LISTING_DEFAULTS.fontSize / LISTING_DEFAULTS.width);
+  const original = measureListingText(text, baseFont, fontFamily);
   const ratio = Math.min(
     1,
     0.82 / Math.max(0.001, Math.hypot(original.width / width, original.height / height)),
   );
-  const labelFontSize = Math.max(1, s.fontSize * ratio),
+  const labelFontSize = Math.max(1, baseFont * ratio),
     label = measureListingText(text, labelFontSize, fontFamily);
   const insetX = Math.min(2, width * 0.08),
     insetY = Math.min(2, height * 0.08);
@@ -144,7 +182,7 @@ export function resolveListingStyle(settings, sourceColor, number) {
       ? insetY
       : s.verticalAlign === 'bottom'
         ? height - insetY - label.height
-        : (height - label.height) / 2;
+        : height / 2 - labelMetrics(text, labelFontSize, fontFamily).inkCenter;
   return {
     ...s,
     width,
@@ -152,7 +190,7 @@ export function resolveListingStyle(settings, sourceColor, number) {
     diameter: Math.max(width, height),
     strokeColor: s.strokeColor || '#e03131',
     backgroundColor: s.fillStyle === 'none' ? 'transparent' : s.backgroundColor || '#e03131',
-    textColor: '#ffffff',
+    textColor: s.textColor || '#ffffff',
     fontWeight: 700,
     labelFontSize,
     labelWidth: label.width,
@@ -166,25 +204,40 @@ export const LISTING_TOOL = 'inkdesk-listing';
 export const isListingTool = (tool) => tool?.type === 'custom' && tool.customType === LISTING_TOOL;
 export function listingItems(api) {
   if (!api) return [];
-  const elements = api.getSceneElements(),
-    map = new Map(elements.map((e) => [e.id, e])),
+  return listingItemsOf(api.getSceneElements());
+}
+/** Listing nodes of an element list, in group then sequence order. */
+export function listingItemsOf(elements) {
+  const map = new Map(elements.map((e) => [e.id, e])),
     labels = new Map(
       elements
         .filter((e) => e.type === 'text' && e.customData?.inkdesk?.kind === 'listing-label')
         .map((e) => [e.customData.inkdesk.markerId, e]),
     );
+  const groupOrder = new Map();
   return elements
-    .filter((e) => e.type === 'ellipse' && e.customData?.inkdesk?.kind === 'listing')
+    .filter((e) => !e.isDeleted && e.customData?.inkdesk?.kind === 'listing')
     .map((e) => {
-      const data = e.customData.inkdesk,
+      const data = normalizeNode(e.customData.inkdesk, e.id),
         label =
           (e.boundElements || []).map((b) => map.get(b.id)).find((t) => t?.type === 'text') ||
           labels.get(e.id);
+      if (!groupOrder.has(data.groupId)) groupOrder.set(data.groupId, groupOrder.size);
       return {
         id: e.id,
         number: data.number,
-        label: label?.text ?? String(data.number),
+        label: label?.text ?? data.label ?? String(data.number),
         note: data.note || '',
+        groupId: data.groupId,
+        groupIndex: groupOrder.get(data.groupId),
+        order: data.order,
+        presetId: data.presetId,
+        title: data.title || '',
+        description: data.description || '',
+        status: data.status || '',
+        icon: data.icon || '',
+        numberOverride: data.numberOverride ?? null,
+        lockedNumber: data.lockedNumber ?? null,
         x: e.x + e.width / 2,
         y: e.y + e.height / 2,
         width: e.width,
@@ -210,7 +263,8 @@ export function listingItems(api) {
     })
     .sort(
       (a, b) =>
-        a.number - b.number ||
+        a.groupIndex - b.groupIndex ||
+        a.order - b.order ||
         String(a.createdAt || '').localeCompare(String(b.createdAt || '')) ||
         a.id.localeCompare(b.id),
     );
@@ -286,35 +340,193 @@ function markerElements({ id, number, label, point, settings, sourceColor, group
   }
   return elements;
 }
-export function addListing(api, clientX, clientY, settings = readListingSettings()) {
-  const state = api.getAppState(),
-    point = viewportCoordsToSceneCoords({ clientX, clientY }, state),
-    number = nextListingNumber(listingItems(api));
-  const elements = markerElements({
-    id: crypto.randomUUID(),
+/** Drawing-engine adapter for the Smart Listing scene engine (smart/scene.js). */
+export function listingKit(settings = readListingSettings()) {
+  const family = settings.fontFamily ?? 2;
+  return {
+    convert: (skeletons) => {
+      const converted = convertToExcalidrawElements(skeletons, { regenerateIds: false });
+      const byId = new Map(skeletons.map((sk) => [sk.id, sk]));
+      // Keep what the skeleton laid out (position, rotation, closed polygons).
+      return converted.map((e) => {
+        const sk = byId.get(e.id);
+        if (!sk) return e;
+        const fix = { angle: sk.angle ?? 0 };
+        if (sk.type === 'text') Object.assign(fix, { x: sk.x, y: sk.y });
+        if (sk.polygon) fix.polygon = true;
+        if (sk.roundness !== undefined) fix.roundness = sk.roundness;
+        // Lines/polygons: the converter leaves a default 100×0 box; the
+        // editor resizes by width/height, so they must match the points.
+        if (Array.isArray(sk.points) && sk.points.length) {
+          const xs = sk.points.map((q) => q[0]),
+            ys = sk.points.map((q) => q[1]);
+          Object.assign(fix, {
+            points: sk.points.map(([x, y]) => [x, y]),
+            width: Math.max(...xs) - Math.min(...xs),
+            height: Math.max(...ys) - Math.min(...ys),
+          });
+        }
+        return { ...e, ...fix };
+      });
+    },
+    measure: (text, fontSize, bold) =>
+      measureListingText(text, fontSize, bold ? listingBoldFont(family) : family).width,
+    metrics: (text, fontSize, bold) =>
+      labelMetrics(text, fontSize, bold ? listingBoldFont(family) : family),
+    fonts: { bold: listingBoldFont(family), regular: family },
+    circle: ({ id, label, origin, settings: own, group, data }) =>
+      markerElements({
+        id,
+        number: data.number,
+        label,
+        point: origin,
+        settings: own,
+        sourceColor: own.strokeColor,
+        group,
+        marker: data,
+      }),
+    markDeleted: (e) => newElementWith(e, { isDeleted: true }),
+  };
+}
+
+/**
+ * Brings Listing nodes and connectors of an element list up to date
+ * (numbering, labels, appearance). Returns the same array when nothing
+ * changed.
+ */
+export function syncListingElements(elements, options = {}) {
+  return syncScene(elements, listingKit(options.settings), options).elements;
+}
+
+/** Groups override: the tool's active group as the user configured it. */
+const activeGroups = (smart = readSmartState()) => ({ [smart.group.id]: smart.group });
+
+/** Syncs the live scene (not an undo step: follows undo, delete and moves). */
+export function syncListing(api, options = {}) {
+  if (!api) return false;
+  const elements = api.getSceneElementsIncludingDeleted();
+  const { elements: next, changed } = syncScene(elements, listingKit(), {
+    groups: activeGroups(),
+    ...options,
+  });
+  if (!changed) return false;
+  api.updateScene({
+    elements: next,
+    captureUpdate: options.capture ? CaptureUpdateAction.IMMEDIATELY : CaptureUpdateAction.NEVER,
+  });
+  return true;
+}
+
+/**
+ * A Listing marker (ellipse + label) centred at `point` in scene units, for
+ * scenes edited outside a live editor (Manual CMS screenshots). Same
+ * elements addListing creates.
+ */
+export function createListingMarker({
+  id = crypto.randomUUID(),
+  number,
+  point,
+  note = '',
+  settings = readListingSettings(),
+  sourceColor = '#e03131',
+}) {
+  return markerElements({
+    id,
     number,
     point,
     settings,
-    sourceColor: state.currentItemStrokeColor,
+    sourceColor,
     group: crypto.randomUUID(),
     marker: {
       kind: 'listing',
       number,
-      note: '',
-      stroke: {
-        zoom: window.__INKDESK_STROKE_CREATION_ZOOM || 1,
-        baselineWidth: settings.strokeWidth,
-        // Dashes keep their 100% screen size (screen-true stroke policy).
-        detailScale: 1,
-      },
+      note,
+      stroke: { zoom: 1, baselineWidth: settings.strokeWidth, detailScale: 1 },
       createdAt: new Date().toISOString(),
     },
   });
+}
+
+/**
+ * Renumbers Listing markers in a plain element list: `numbers` maps marker
+ * id → number (the Manual CMS step order). Each marker's sequence position
+ * and number become that value and the scene is re-synced, so labels,
+ * shapes and connectors follow. Returns the same array when nothing changed.
+ */
+export function renumberListingElements(elements, numbers) {
+  const patch = new Map();
+  for (const e of elements) {
+    const data = e.customData?.inkdesk;
+    if (e.isDeleted || data?.kind !== 'listing' || !numbers.has(e.id)) continue;
+    const number = numbers.get(e.id);
+    if (Number(data.number) === number && Number(data.order ?? data.number) === number && data.sig)
+      continue;
+    patch.set(e.id, { number, order: number });
+  }
+  const nodes = sceneNodes(elements);
+  const needs = patch.size || nodes.some((n) => !n.sig);
+  if (!needs) return elements;
+  return syncScene(elements, listingKit(), { patch, settings: readListingSettings() }).elements;
+}
+
+export function addListing(
+  api,
+  clientX,
+  clientY,
+  settings = readListingSettings(),
+  { insertAfter, smart = readSmartState() } = {},
+) {
+  const state = api.getAppState(),
+    point = viewportCoordsToSceneCoords({ clientX, clientY }, state);
+  const elements = api.getSceneElementsIncludingDeleted();
+  const nodes = sceneNodes(elements);
+  let group = smart.group;
+  // A group that continued another one's numbering starts over at 1 once
+  // the canvas no longer has any Listing (cleared, or everything deleted).
+  if (group.continued && !nodes.length) {
+    group = { ...group, startNumber: 1, continued: false };
+    writeSmartState({ ...smart, group });
+  }
+  const ordered = orderedNodes(nodes, group.id);
+  const order =
+    insertAfter !== undefined ? insertOrder(ordered, insertAfter) : appendOrder(ordered);
+  const number = creationNumber(ordered, group);
+  const id = crypto.randomUUID();
+  const node = {
+    groupId: group.id,
+    order,
+    number,
+    presetId: group.presetId,
+    note: '',
+    ...(smart.status ? { status: smart.status } : {}),
+    settings,
+    stroke: {
+      zoom: window.__INKDESK_STROKE_CREATION_ZOOM || 1,
+      baselineWidth: settings.strokeWidth,
+      // Dashes keep their 100% screen size (screen-true stroke policy).
+      detailScale: 1,
+    },
+    createdAt: new Date().toISOString(),
+  };
+  const kit = listingKit(settings);
+  const built = buildNode(kit, {
+    id,
+    node,
+    group,
+    label: nextLabel(ordered, group).text,
+    origin: point,
+    groupElementId: crypto.randomUUID(),
+    settings,
+  });
+  const { elements: next } = syncScene([...elements, ...built], kit, {
+    groups: { [group.id]: group },
+  });
   api.updateScene({
-    elements: [...api.getSceneElementsIncludingDeleted(), ...elements],
+    elements: next,
     appState: { selectedElementIds: {} },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
+  return id;
 }
 // Listing markers are screen-constant: at any Live Zoom level they look as they
 // do at 100%. Their scene geometry (ellipse size, stroke, label font/position)
@@ -371,87 +583,21 @@ export function fitListingToZoom(api, zoom) {
   return true;
 }
 export function applyListingSettings(api, settings) {
-  const elements = api.getSceneElementsIncludingDeleted(),
-    map = new Map(elements.map((e) => [e.id, e])),
-    updates = new Map();
-  for (const old of elements) {
-    if (old.isDeleted || old.type !== 'ellipse' || old.customData?.inkdesk?.kind !== 'listing')
-      continue;
-    const text =
-      (old.boundElements || [])
-        .map((b) => map.get(b.id))
-        .find((e) => e?.type === 'text' && !e.isDeleted) ||
-      elements.find(
-        (e) => !e.isDeleted && e.type === 'text' && e.customData?.inkdesk?.markerId === old.id,
-      );
-    const generated = markerElements({
-      id: old.id,
-      number: old.customData.inkdesk.number,
-      label: text?.text,
-      point: { x: old.x + old.width / 2, y: old.y + old.height / 2 },
-      settings,
-      sourceColor: api.getAppState().currentItemStrokeColor,
-      group: old.groupIds[0] || crypto.randomUUID(),
-      marker: old.customData.inkdesk,
-    });
-    const circle = generated.find((e) => e.type === 'ellipse'),
-      label = generated.find((e) => e.type === 'text');
-    const pick = (e, keys) => Object.fromEntries(keys.map((k) => [k, e[k]]));
-    updates.set(
-      old.id,
-      newElementWith(
-        old,
-        pick(circle, [
-          'x',
-          'y',
-          'width',
-          'height',
-          'strokeColor',
-          'backgroundColor',
-          'fillStyle',
-          'strokeWidth',
-          'strokeStyle',
-          'roughness',
-          'opacity',
-          'customData',
-          'boundElements',
-        ]),
-      ),
-    );
-    if (text && label)
-      updates.set(
-        text.id,
-        newElementWith(
-          text,
-          pick(label, [
-            'x',
-            'y',
-            'width',
-            'height',
-            'fontSize',
-            'fontFamily',
-            'strokeColor',
-            'opacity',
-            'textAlign',
-            'verticalAlign',
-            'containerId',
-            'customData',
-          ]),
-        ),
-      );
-  }
-  api.updateScene({
-    elements: elements.map((e) => updates.get(e.id) || e),
-    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
-  });
+  const normalized = normalizeListingSettings(settings);
+  const patch = new Map(
+    sceneNodes(api.getSceneElementsIncludingDeleted()).map((n) => [n.id, { settings: normalized }]),
+  );
+  const { elements, changed } = syncScene(
+    api.getSceneElementsIncludingDeleted(),
+    listingKit(normalized),
+    { groups: activeGroups(), patch },
+  );
+  if (changed) api.updateScene({ elements, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
 }
 export function activateListing(api, host) {
   if (api && !isListingTool(api.getAppState().activeTool))
     writeListingSettings({
       ...readListingSettings(),
-      width: 16,
-      height: 16,
-      radius: 8,
       strokeColor: '#e03131',
       backgroundColor: '#e03131',
       fillStyle: 'solid',
@@ -462,36 +608,187 @@ export function activateListing(api, host) {
   host?.querySelector('.excalidraw')?.focus();
 }
 export function removeListingItem(api, id) {
-  if (!api) return;
-  const elements = api.getSceneElementsIncludingDeleted(),
-    circle = elements.find(
-      (e) => e.id === id && !e.isDeleted && e.customData?.inkdesk?.kind === 'listing',
-    );
-  if (!circle) return;
-  const ids = new Set([
-    id,
-    ...(circle.boundElements || []).filter((b) => b.type === 'text').map((b) => b.id),
-    ...elements
-      .filter(
-        (e) =>
-          e.type === 'text' && (e.containerId === id || e.customData?.inkdesk?.markerId === id),
-      )
+  removeListingItems(api, [id]);
+}
+/** Deletes nodes (every element of each) and renumbers in one undo step. */
+export function removeListingItems(api, ids) {
+  if (!api || !ids.length) return;
+  const drop = new Set(ids);
+  const elements = api.getSceneElementsIncludingDeleted();
+  const remove = new Set(
+    elements
+      .filter((e) => {
+        if (e.isDeleted) return false;
+        const data = e.customData?.inkdesk;
+        return (
+          (data?.kind === 'listing' && drop.has(e.id)) ||
+          drop.has(data?.markerId) ||
+          (e.type === 'text' && drop.has(e.containerId)) ||
+          (data?.kind === 'listing-connector' && (drop.has(data.from) || drop.has(data.to)))
+        );
+      })
       .map((e) => e.id),
-  ]);
-  const selectedElementIds = Object.fromEntries(
-    Object.entries(api.getAppState().selectedElementIds).filter(([key]) => !ids.has(key)),
   );
+  if (!remove.size) return;
+  const selectedElementIds = Object.fromEntries(
+    Object.entries(api.getAppState().selectedElementIds).filter(([key]) => !remove.has(key)),
+  );
+  const marked = elements.map((e) =>
+    remove.has(e.id) ? newElementWith(e, { isDeleted: true }) : e,
+  );
+  const { elements: next } = syncScene(marked, listingKit(), { groups: activeGroups() });
   api.updateScene({
-    elements: elements.map((e) =>
-      ids.has(e.id) && !e.isDeleted ? newElementWith(e, { isDeleted: true }) : e,
-    ),
+    elements: next,
     appState: { selectedElementIds, selectedGroupIds: {}, editingGroupId: null },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
 }
+/** Updates node data (title, description, status, icon, overrides…). One undo step. */
+export function updateListingNode(api, id, patchData) {
+  const elements = api.getSceneElementsIncludingDeleted();
+  const { elements: next, changed } = syncScene(elements, listingKit(), {
+    groups: activeGroups(),
+    patch: new Map([[id, patchData]]),
+  });
+  if (changed) api.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+}
+/** Ids of the Listing nodes that have any element selected. */
+export function selectedListingIds(api) {
+  if (!api) return [];
+  const selected = api.getAppState().selectedElementIds || {};
+  const ids = new Set();
+  for (const e of api.getSceneElements()) {
+    if (!selected[e.id]) continue;
+    const data = e.customData?.inkdesk;
+    if (data?.kind === 'listing') ids.add(e.id);
+    else if (data?.markerId) ids.add(data.markerId);
+  }
+  return [...ids];
+}
+/** Selects whole nodes (all of each node's elements). */
+export function selectListingNodes(api, ids) {
+  const elements = api.getSceneElements();
+  const want = new Set(ids);
+  const selectedElementIds = {};
+  const selectedGroupIds = {};
+  for (const e of elements) {
+    const data = e.customData?.inkdesk;
+    if ((data?.kind === 'listing' && want.has(e.id)) || want.has(data?.markerId)) {
+      selectedElementIds[e.id] = true;
+      if (e.groupIds?.[0]) selectedGroupIds[e.groupIds[0]] = true;
+    }
+  }
+  api.updateScene({
+    appState: { selectedElementIds, selectedGroupIds },
+    captureUpdate: CaptureUpdateAction.NEVER,
+  });
+}
+/**
+ * Reindex (R): sequence positions become 1..n in the current order; stable
+ * numbering gets fresh numbers. Groups: those of `ids`, or the active group.
+ */
+export function reindexListing(api, ids = []) {
+  const elements = api.getSceneElementsIncludingDeleted();
+  const nodes = sceneNodes(elements);
+  const smart = readSmartState();
+  const groups = sceneGroups(nodes, activeGroups(smart));
+  const targets = new Set(
+    ids.length ? nodes.filter((n) => ids.includes(n.id)).map((n) => n.groupId) : [smart.group.id],
+  );
+  const patch = new Map();
+  for (const groupId of targets) {
+    const group = groups.get(groupId);
+    if (!group) continue;
+    for (const [id, value] of reindexOrder(orderedNodes(nodes, groupId), group))
+      patch.set(id, { ...value, numberOverride: null });
+  }
+  if (!patch.size) return;
+  const { elements: next, changed } = syncScene(elements, listingKit(), {
+    groups: activeGroups(smart),
+    patch,
+  });
+  if (changed) api.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+}
+/** Resizes nodes ([ / ]): selected nodes, or the active group's size. */
+export function resizeListing(api, delta, ids = []) {
+  const settings = readListingSettings();
+  const grow = (s) => ({
+    ...s,
+    width: Math.max(4, Math.min(320, s.width + delta)),
+    height: Math.max(4, Math.min(320, s.height + delta)),
+  });
+  // Nothing selected: the size of the next markers only (placed ones keep theirs).
+  if (!ids.length) {
+    writeListingSettings(grow(settings));
+    return null;
+  }
+  const nodes = sceneNodes(api.getSceneElementsIncludingDeleted()).filter((n) =>
+    ids.includes(n.id),
+  );
+  const patch = new Map();
+  for (const node of nodes) {
+    const { size, ...styleOverrides } = node.styleOverrides || {};
+    patch.set(node.id, {
+      styleOverrides,
+      settings: normalizeListingSettings(grow(node.settings || settings)),
+    });
+  }
+  const { elements, changed } = syncScene(api.getSceneElementsIncludingDeleted(), listingKit(), {
+    groups: activeGroups(),
+    patch,
+  });
+  if (changed) api.updateScene({ elements, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+}
+/** Shift+N: a new group continues with the same preset and style, numbering restarts. */
+export function startListingGroup(api) {
+  const smart = readSmartState();
+  const groups = api
+    ? [...sceneGroups(sceneNodes(api.getSceneElementsIncludingDeleted())).values()]
+    : [];
+  const group = nextGroupConfig(smart.group, groups, 'listing-' + crypto.randomUUID().slice(0, 8));
+  return writeSmartState({
+    ...smart,
+    group: { ...smart.group, ...group, style: smart.group.style, connector: smart.group.connector },
+  });
+}
+/** Node under a scene point (top-most), or null. */
+export function listingNodeAt(api, point, pad = 2) {
+  // Every element of a node counts (body, label, crosshair, badge…), except
+  // a callout's leader line, whose box spans empty canvas.
+  const parts = api.getSceneElements().filter((e) => {
+    const data = e.customData?.inkdesk;
+    if (e.isDeleted || !data) return false;
+    if (data.kind === 'listing') return true;
+    return (
+      (data.kind === 'listing-part' || data.kind === 'listing-label') && data.role !== 'leader'
+    );
+  });
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const { x1, y1, x2, y2 } = elementBounds(parts[i]);
+    if (point.x >= x1 - pad && point.x <= x2 + pad && point.y >= y1 - pad && point.y <= y2 + pad)
+      return parts[i].customData.inkdesk.kind === 'listing'
+        ? parts[i].id
+        : parts[i].customData.inkdesk.markerId;
+  }
+  return null;
+}
+/** Node closest to a scene point (for Alt+click insertion), or null. */
+export function nearestListingNode(api, point) {
+  let best = null,
+    distance = Infinity;
+  for (const e of api.getSceneElements().filter(isNodeBody)) {
+    const o = nodeOrigin(e);
+    const d = Math.hypot(o.x - point.x, o.y - point.y);
+    if (d < distance) {
+      distance = d;
+      best = e.id;
+    }
+  }
+  return best;
+}
 export function setListingNote(api, id, note) {
   const elements = api.getSceneElementsIncludingDeleted().map((e) =>
-    e.id === id && !e.isDeleted
+    e.id === id && !e.isDeleted && e.customData?.inkdesk?.kind === 'listing'
       ? newElementWith(e, {
           customData: {
             ...e.customData,
@@ -502,24 +799,6 @@ export function setListingNote(api, id, note) {
   );
   api.updateScene({ elements, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
 }
-export function listingExport(api, context) {
-  return JSON.stringify(
-    {
-      ...JSON.parse(
-        serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), 'local'),
-      ),
-      inkdesk: {
-        version: '1.0.0',
-        exportedAt: new Date().toISOString(),
-        ...context,
-        listingSettings: readListingSettings(),
-        listing: listingItems(api),
-      },
-    },
-    null,
-    2,
-  );
-}
 function writeListingSettings(value) {
   const next = normalizeListingSettings(value);
   try {
@@ -528,19 +807,38 @@ function writeListingSettings(value) {
   window.dispatchEvent(new CustomEvent(SETTINGS_EVENT, { detail: next }));
   return next;
 }
+
+/**
+ * Listing tool hook: items, settings, the cursor preview and every canvas
+ * interaction of the Smart Listing tool (place, Alt+click insert, Shift+click
+ * multi-select, double-click edit). Keyboard shortcuts go through
+ * `handleKey(event, { activate })`, which the host calls from its own key
+ * handler before its tool shortcuts (so R, N, [ and ] win only while Listing
+ * is active or Listing nodes are selected).
+ */
 export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
   const [items, setItems] = useState([]),
     [active, setActive] = useState(false),
     [settings, setSettings] = useState(readListingSettings),
+    [smart, setSmart] = useState(readSmartState),
     [sourceColor, setSourceColor] = useState('#e03131'),
-    [preview, setPreview] = useState(null);
+    [preview, setPreview] = useState(null),
+    [selection, setSelection] = useState([]),
+    [editing, setEditing] = useState(null);
   const pointer = useRef(null),
-    hover = useRef(null);
+    hover = useRef(null),
+    sceneKey = useRef(''),
+    altHeld = useRef(false);
   useEffect(() => {
     setSettings(readListingSettings());
     const sync = (event) => setSettings(event.detail || readListingSettings());
+    const syncSmart = (event) => setSmart(event.detail || readSmartState());
     window.addEventListener(SETTINGS_EVENT, sync);
-    return () => window.removeEventListener(SETTINGS_EVENT, sync);
+    window.addEventListener(SMART_EVENT, syncSmart);
+    return () => {
+      window.removeEventListener(SETTINGS_EVENT, sync);
+      window.removeEventListener(SMART_EVENT, syncSmart);
+    };
   }, []);
   const updateSettings = (patch) => {
     const previous = readListingSettings(),
@@ -550,13 +848,36 @@ export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
     }
     setSettings(writeListingSettings(next));
   };
+  // Group/preset/style changes apply to the active group's nodes at once.
+  const updateSmart = (next, { apply = true } = {}) => {
+    const value = writeSmartState(typeof next === 'function' ? next(readSmartState()) : next);
+    setSmart(value);
+    if (apply && api) syncListing(api, { capture: true });
+    return value;
+  };
   useEffect(() => {
     if (!api) return;
     const update = () => {
+      // Keep numbering, labels and connectors in step with the scene (undo,
+      // delete, moves). Cheap key: skip when no element changed.
+      const all = api.getSceneElementsIncludingDeleted();
+      let key = all.length + ':';
+      for (const e of all) key += e.version + ',';
+      const state = api.getAppState();
+      const transforming = state.isResizing || state.isRotating;
+      if (key !== sceneKey.current && !transforming) {
+        sceneKey.current = key;
+        if (all.some((e) => e.customData?.inkdesk?.kind?.startsWith?.('listing'))) {
+          if (syncListing(api)) return; // onChange runs again with the synced scene
+        }
+      }
       const next = listingItems(api);
       setItems((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
-      setActive(isListingTool(api.getAppState().activeTool));
-      if (!isListingTool(api.getAppState().activeTool)) {
+      const ids = selectedListingIds(api);
+      setSelection((old) => (old.join() === ids.join() ? old : ids));
+      const isActive = isListingTool(api.getAppState().activeTool);
+      setActive(isActive);
+      if (!isActive) {
         pointer.current = null;
         setPreview(null);
       } else {
@@ -568,6 +889,32 @@ export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
     update();
     return api.onChange(update);
   }, [api]);
+  // Esc pressed as the desktop's global shortcut (see electron/main.cjs).
+  useEffect(() => {
+    if (!api || !enabled) return;
+    const exit = () => {
+      // An open options popup closes first (its own Esc handling).
+      const popup = document.querySelector('.settings-overflow-popup');
+      if (popup) {
+        popup.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        return;
+      }
+      if (isListingTool(api.getAppState().activeTool)) api.setActiveTool({ type: 'selection' });
+    };
+    window.addEventListener('inkdesk:exit-listing', exit);
+    return () => window.removeEventListener('inkdesk:exit-listing', exit);
+  }, [api, enabled]);
+  // Tell the desktop shell while Listing is active, so the global Esc
+  // shortcut exits the tool instead of clearing and hiding the overlay.
+  useEffect(() => {
+    if (!enabled) return;
+    window.__inkdeskListingActive = active;
+    window.inkdesk?.setListingActive?.(active);
+    return () => {
+      window.__inkdeskListingActive = false;
+      window.inkdesk?.setListingActive?.(false);
+    };
+  }, [active, enabled]);
   useEffect(() => {
     const host = hostRef.current;
     if (!api || !host) return;
@@ -581,7 +928,41 @@ export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
         return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      addListing(api, event.clientX, event.clientY, settings);
+      const point = viewportCoordsToSceneCoords(
+        { clientX: event.clientX, clientY: event.clientY },
+        api.getAppState(),
+      );
+      const hit = listingNodeAt(api, point);
+      if (hit && event.detail >= 2) {
+        // Double-click: edit the node.
+        selectListingNodes(api, [hit]);
+        setEditing(hit);
+        return;
+      }
+      if (hit && event.shiftKey) {
+        const current = selectedListingIds(api);
+        selectListingNodes(
+          api,
+          current.includes(hit) ? current.filter((id) => id !== hit) : [...current, hit],
+        );
+        return;
+      }
+      if (hit && !event.altKey) {
+        selectListingNodes(api, [hit]);
+        return;
+      }
+      let insertAfter;
+      if (event.altKey) {
+        const selected = selectedListingIds(api);
+        insertAfter = selected[selected.length - 1] ?? nearestListingNode(api, point) ?? null;
+      }
+      // Read the stored settings now: a change made by a key ([ / ]) just
+      // before the click may not have reached this listener's closure yet.
+      const id = addListing(api, event.clientX, event.clientY, readListingSettings(), {
+        insertAfter,
+        smart: readSmartState(),
+      });
+      if (insertAfter !== undefined) selectListingNodes(api, [id]);
       pointer.current = null;
       hover.current = null;
       setPreview(null);
@@ -589,7 +970,7 @@ export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
     };
     host.addEventListener('pointerdown', place, true);
     return () => host.removeEventListener('pointerdown', place, true);
-  }, [api, hostRef, enabled, onPlace, settings]);
+  }, [api, hostRef, enabled, onPlace]);
   useEffect(() => {
     const host = hostRef.current;
     if (!api || !host) return;
@@ -610,7 +991,13 @@ export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
         clear();
         return;
       }
-      hover.current = { x: event.clientX, y: event.clientY, scale: api.getAppState().zoom.value };
+      altHeld.current = event.altKey;
+      hover.current = {
+        x: event.clientX,
+        y: event.clientY,
+        scale: api.getAppState().zoom.value,
+        insert: event.altKey,
+      };
       if (!isListingTool(api.getAppState().activeTool)) {
         setPreview(null);
         return;
@@ -641,20 +1028,108 @@ export function useListing(api, hostRef, { enabled = true, onPlace = 1 } = {}) {
     if (enabled && active && hover.current)
       setPreview({ ...hover.current, scale: api.getAppState().zoom.value });
   }, [enabled, active, api]);
-  const next = nextListingNumber(items);
+  const groupItems = items.filter((item) => item.groupId === smart.group.id);
+  const nextInfo = nextLabel(
+    groupItems.map((item) => ({ ...item, number: item.number })),
+    smart.group,
+  );
+  const next = nextInfo.text;
   useEffect(() => {
     if (active)
       Fonts.loadElementsFonts([
         { type: 'text', fontFamily: listingBoldFont(settings.fontFamily), text: String(next) },
       ]).catch(() => {});
   }, [active, settings.fontFamily, next]);
+  /**
+   * Listing keys. Returns true when the event was handled (and stopped).
+   * N activates Listing, Shift+N starts a new group (and activates); while
+   * Listing is active or nodes are selected: Esc exits, R reindexes, [ / ]
+   * resize, Delete removes the selected nodes.
+   */
+  const handleKey = (event, { activate } = {}) => {
+    if (!api || !enabled || event.defaultPrevented) return false;
+    const isActive = isListingTool(api.getAppState().activeTool);
+    const selected = selectedListingIds(api);
+    const action = listingKeyAction(event, { active: isActive, selected: selected.length });
+    if (!action) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation?.();
+    if (event.repeat && action.type !== 'resize') return true;
+    switch (action.type) {
+      case 'new-group':
+        setSmart(startListingGroup(api));
+        if (!isActive) activate?.();
+        break;
+      case 'activate':
+        if (!isActive) activate?.();
+        break;
+      case 'exit':
+        api.setActiveTool({ type: 'selection' });
+        setPreview(null);
+        break;
+      case 'reindex':
+        reindexListing(api, selected);
+        break;
+      case 'resize': {
+        const value = resizeListing(api, action.delta, selected);
+        if (value) {
+          setSmart(value);
+          syncListing(api, { capture: true });
+        }
+        break;
+      }
+      case 'delete':
+        removeListingItems(api, selected);
+        break;
+    }
+    return true;
+  };
   return {
     items,
     active,
     settings,
     sourceColor,
     updateSettings,
+    smart,
+    updateSmart,
+    choosePreset: (id) => {
+      // Placed nodes keep their look: a preset change on a group that has
+      // nodes continues in a new group (numbering carries on).
+      const state = readSmartState();
+      const ordered = orderedNodes(
+        api ? sceneNodes(api.getSceneElementsIncludingDeleted()) : [],
+        state.group.id,
+      );
+      if (!ordered.length) return updateSmart(choosePreset(state, id));
+      const next = choosePreset(state, id);
+      return updateSmart(
+        {
+          ...next,
+          group: {
+            ...next.group,
+            id: 'listing-' + crypto.randomUUID().slice(0, 8),
+            startNumber: nextValue(ordered, state.group),
+            continued: true,
+          },
+        },
+        { apply: false },
+      );
+    },
+    toggleFavorite: (id) => updateSmart((state) => toggleFavorite(state, id), { apply: false }),
+    newGroup: () => setSmart(startListingGroup(api)),
+    reindex: () => api && reindexListing(api, selectedListingIds(api)),
+    selection,
+    editing,
+    setEditing,
+    updateNode: (id, patch) => api && updateListingNode(api, id, patch),
+    handleKey,
     next,
+    nextFallback: nextInfo.circledFallback,
+    insertHint: (() => {
+      const target = items.find((item) => item.id === selection[selection.length - 1]);
+      return target ? `↳ ${target.label}` : '↳';
+    })(),
     preview: enabled && active ? preview : null,
   };
 }

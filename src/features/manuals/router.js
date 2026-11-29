@@ -1,6 +1,8 @@
 // Hash routes of the Manual CMS window:
 //   #/manuals            Manual List
 //   #/manuals/:id        Manual Editor
+//   #/manuals/:id/preview  Preview (same editor state, no reload)
+//   #/print/:jobId       PDF print view (hidden export window only)
 import { useSyncExternalStore } from 'react';
 
 export function parseRoute(hash) {
@@ -9,12 +11,16 @@ export function parseRoute(hash) {
     .split('/')
     .filter(Boolean)
     .map(decodeURIComponent);
-  if (parts[0] === 'manuals' && parts[1]) return { name: 'editor', id: parts[1] };
+  if (parts[0] === 'print' && parts[1]) return { name: 'print', jobId: parts[1] };
+  if (parts[0] === 'manuals' && parts[1])
+    return { name: 'editor', id: parts[1], view: parts[2] === 'preview' ? 'preview' : 'edit' };
   return { name: 'list' };
 }
 
 export const hrefFor = (route) =>
-  route.name === 'editor' ? `#/manuals/${encodeURIComponent(route.id)}` : '#/manuals';
+  route.name === 'editor'
+    ? `#/manuals/${encodeURIComponent(route.id)}${route.view === 'preview' ? '/preview' : ''}`
+    : '#/manuals';
 
 export function navigate(route) {
   location.hash = hrefFor(route);

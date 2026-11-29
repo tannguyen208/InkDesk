@@ -109,6 +109,8 @@ export default {
   'field.strokeColor': '線の色',
   'field.background': '背景',
   'field.backgroundColor': '背景色',
+  'field.text': '文字',
+  'field.textColor': '文字の色',
   'field.fill': '塗り',
   'field.fillStyle': '塗りのスタイル',
   'fill.hachure': '斜線',

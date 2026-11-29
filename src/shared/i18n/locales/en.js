@@ -109,6 +109,8 @@ export default {
   'field.strokeColor': 'Stroke color',
   'field.background': 'Background',
   'field.backgroundColor': 'Background color',
+  'field.text': 'Text',
+  'field.textColor': 'Text color',
   'field.fill': 'Fill',
   'field.fillStyle': 'Fill style',
   'fill.hachure': 'Hachure',

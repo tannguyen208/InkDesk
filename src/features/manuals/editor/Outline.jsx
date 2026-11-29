@@ -6,6 +6,8 @@ import { applyPageDrop, applyChapterDrop, nudgePage, nudgeChapter } from '../mod
 import RowMenu from '../list/RowMenu.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
 import { PlusIcon, FileIcon, ListIcon, InfoIcon, PageIcon, ChevronIcon } from '../shared/icons.jsx';
+import { keyTarget } from '../host.js';
+import Icon from '../../../shared/ui/Icon.jsx';
 
 const DRAG_THRESHOLD = 4;
 
@@ -15,7 +17,14 @@ const DRAG_THRESHOLD = 4;
  * Alt+ArrowUp/Down; F2 renames; right-click or "•••" opens the row menu.
  * Chapter numbers and page numbers are derived, so they update on every move.
  */
-export default function Outline({ manual, numbers, selection, onSelect, apply }) {
+export default function Outline({
+  manual,
+  numbers,
+  selection,
+  onSelect,
+  apply,
+  issueLevels = new Map(),
+}) {
   const mt = useMt();
   const host = useRef(null);
   const [renaming, setRenaming] = useState(null); // { kind, id }
@@ -170,10 +179,12 @@ export default function Outline({ manual, numbers, selection, onSelect, apply })
                   items: [
                     {
                       label: mt('editor.rename'),
+                      icon: 'pen',
                       onSelect: () => setRenaming({ kind: 'chapter', id: chapter.id }),
                     },
                     {
                       label: mt('editor.addPageHere'),
+                      icon: 'file-plus',
                       onSelect: () => {
                         const { id } = apply((m) =>
                           ops.addPage(m, chapter.id, { title: mt('editor.newPage') }),
@@ -184,10 +195,12 @@ export default function Outline({ manual, numbers, selection, onSelect, apply })
                     },
                     {
                       label: mt('list.duplicate'),
+                      icon: 'copy',
                       onSelect: () => apply((m) => ops.duplicateChapter(m, chapter.id)),
                     },
                     {
                       label: mt('list.delete'),
+                      icon: 'trash',
                       danger: true,
                       onSelect: () => deleteChapter(chapter),
                     },
@@ -252,10 +265,12 @@ export default function Outline({ manual, numbers, selection, onSelect, apply })
                         items: [
                           {
                             label: mt('editor.rename'),
+                            icon: 'pen',
                             onSelect: () => setRenaming({ kind: 'page', id: page.id }),
                           },
                           {
                             label: mt('list.duplicate'),
+                            icon: 'copy',
                             onSelect: () => {
                               const { id } = apply((m) => ops.duplicatePage(m, page.id));
                               onSelect({ kind: 'page', id });
@@ -263,6 +278,7 @@ export default function Outline({ manual, numbers, selection, onSelect, apply })
                           },
                           {
                             label: mt('list.delete'),
+                            icon: 'trash',
                             danger: true,
                             onSelect: () => deletePage(page.id),
                           },
@@ -284,6 +300,13 @@ export default function Outline({ manual, numbers, selection, onSelect, apply })
                         <span className="mc-row__label mc-jp">
                           {page.title || <em>{mt('editor.untitledPage')}</em>}
                         </span>
+                      )}
+                      {issueLevels.has(page.id) && (
+                        <span
+                          className={`mc-row__issue mc-row__issue--${issueLevels.get(page.id)}`}
+                          title={mt(`issues.${issueLevels.get(page.id)}`)}
+                          aria-label={mt(`issues.${issueLevels.get(page.id)}`)}
+                        />
                       )}
                       <span className="mc-row__page">p.{numbers.pages.get(page.id)}</span>
                     </Row>
@@ -314,7 +337,8 @@ export default function Outline({ manual, numbers, selection, onSelect, apply })
         onKeyDown={(e) => rowKeys(e, 'support')}
       />
       <button type="button" className="mc-addpage" onClick={addPage}>
-        + {mt('editor.addPage')}
+        <Icon type="file-plus" size={15} strokeWidth={2} />
+        {mt('editor.addPage')}
       </button>
       <p className="mc-outline__hint">{mt('editor.outlineHint')}</p>
       {confirm && (
@@ -541,11 +565,11 @@ function useOutlineDrag(host, { onDropPage, onDropChapter }) {
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
-    window.addEventListener('keydown', key);
+    keyTarget().addEventListener('keydown', key);
     return () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      window.removeEventListener('keydown', key);
+      keyTarget().removeEventListener('keydown', key);
     };
   }, [state?.kind, state?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const stateRef = useRef(state);

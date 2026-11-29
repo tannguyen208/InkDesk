@@ -1,5 +1,7 @@
-/* Manual CMS chrome. Loaded only by manuals.html (the CMS window), never by
-   the overlay, so it does not touch the ordered app/styles/index.css cascade.
+/* Manual CMS chrome. Loaded with the Manuals layer (features/manuals/embed.jsx)
+   and by the standalone manuals.html. Every rule is scoped to mc-* classes so
+   it never changes the overlay's ordered app/styles/index.css cascade; no
+   html/body rules here (the overlay must stay transparent).
    Tokens: docs/manual-cms/handoff.md §4. */
 :root {
   --mc-bg-app: #f4f5f7;
@@ -31,10 +33,19 @@
   --mc-focus: 0 0 0 3px rgba(36, 87, 214, 0.35);
 }
 
-html,
-body {
-  margin: 0;
+/* Inside InkDesk the CMS is a full-window layer above the transparent
+   drawing overlay (Manuals mode); just below the overlay's own error toasts. */
+.mc-layer[hidden] {
+  display: none;
+}
+.mc-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  overflow: auto;
   background: var(--mc-bg-app);
+  outline: none;
+  color-scheme: light;
 }
 
 .mc-root {
@@ -1447,86 +1458,7 @@ body {
   opacity: 1;
 }
 
-/* ── Annotation tools on the canvas ── */
-.mc-tool__label {
-  font-weight: 600;
-}
-.mc-canvas--tool-marker .pg-shot:not(.pg-shot--empty),
-.mc-canvas--tool-box .pg-shot:not(.pg-shot--empty),
-.mc-canvas--tool-arrow .pg-shot:not(.pg-shot--empty),
-.mc-canvas--tool-text .pg-shot:not(.pg-shot--empty) {
-  cursor: crosshair;
-}
-/* With a drawing tool, clicks go through annotations to the image. */
-.mc-canvas:not(.mc-canvas--tool-select) [data-annotation] {
-  pointer-events: none;
-}
-.mc-canvas--tool-select .pg-shot__vector rect[data-annotation] {
-  pointer-events: all;
-  cursor: move;
-}
-.mc-canvas--tool-select .pg-shot__vector .pg-hit {
-  pointer-events: stroke;
-  cursor: move;
-}
-.mc-canvas--tool-select .pg-marker[data-annotation],
-.mc-canvas--tool-select .pg-textlabel[data-annotation] {
-  cursor: move;
-}
-.mc-canvas.is-dragging,
-.mc-canvas.is-dragging * {
-  cursor: grabbing !important;
-  user-select: none;
-}
-.mc-canvas .pg-textlabel.is-selected {
-  outline: calc(1.5 * var(--mc-ui)) solid var(--mc-primary);
-  outline-offset: 1pt;
-}
-.mc-annoverlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.mc-selframe {
-  position: absolute;
-  outline: var(--mc-ui) dashed var(--mc-primary);
-  outline-offset: calc(3 * var(--mc-ui));
-}
-.mc-handle {
-  position: absolute;
-  width: calc(10 * var(--mc-ui));
-  height: calc(10 * var(--mc-ui));
-  margin: calc(-5 * var(--mc-ui)) 0 0 calc(-5 * var(--mc-ui));
-  background: #ffffff;
-  border: calc(1.5 * var(--mc-ui)) solid var(--mc-primary);
-  border-radius: calc(2 * var(--mc-ui));
-  pointer-events: auto;
-}
-.mc-handle--nw {
-  left: 0;
-  top: 0;
-  cursor: nwse-resize;
-}
-.mc-handle--se {
-  left: 100%;
-  top: 100%;
-  cursor: nwse-resize;
-}
-.mc-handle--ne {
-  left: 100%;
-  top: 0;
-  cursor: nesw-resize;
-}
-.mc-handle--sw {
-  left: 0;
-  top: 100%;
-  cursor: nesw-resize;
-}
-.mc-handle--point {
-  border-radius: 50%;
-  cursor: move;
-}
-/* Step ⇄ marker: the step of the selected marker is highlighted. */
+/* The step an Issue points to ("Go to page") is highlighted. */
 .mc-step.is-active {
   background: var(--mc-primary-soft);
   box-shadow: 0 0 0 3pt var(--mc-primary-soft);
@@ -1534,26 +1466,6 @@ body {
 }
 
 /* ── Selection tab ── */
-.mc-selhead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.mc-selhead__marker {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.mc-selhead__title {
-  font-weight: 600;
-  font-size: 14px;
-}
 .mc-inputwrap {
   position: relative;
   display: flex;
@@ -1585,4 +1497,410 @@ body {
 }
 .mc-btn--dangerline:hover:not(:disabled) {
   background: #fdf1f0;
+}
+
+/* Pagination measuring pass: laid out but never seen. */
+.mc-measurer {
+  position: fixed;
+  left: -100000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── Overflow in the editor ── */
+/* A content page being edited may be taller than A4; it grows (Preview and
+   the PDF split it onto further sheets). */
+.mc-scaledpage .pg-page--content {
+  height: auto;
+  min-height: 297mm;
+  overflow: visible;
+}
+.mc-overflow {
+  margin: 12px 20px 0;
+  padding: 8px 12px;
+  border: 1px solid #f3d9a4;
+  background: var(--mc-warning-bg);
+  color: var(--mc-warning-text);
+  border-radius: var(--mc-radius);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ═════════════ Preview ═════════════ */
+.mc-preview {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #e9ebef;
+}
+.mc-previewbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--mc-bg-surface);
+  border-bottom: 1px solid var(--mc-border);
+}
+.mc-previewbar__title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 360px;
+}
+.mc-previewbar__page {
+  min-width: 96px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--mc-text-2);
+  align-self: center;
+}
+.mc-previewbar__zoom {
+  width: 112px;
+  height: 34px;
+}
+.mc-preview__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.mc-thumbs {
+  flex: none;
+  width: 176px;
+  overflow-y: auto;
+  padding: 16px 0;
+  background: var(--mc-bg-surface);
+  border-right: 1px solid var(--mc-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.mc-thumb {
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.mc-thumb__page {
+  box-shadow: 0 0 0 1px var(--mc-border-input);
+  pointer-events: none;
+}
+.mc-thumb[aria-current='page'] .mc-thumb__page {
+  box-shadow: 0 0 0 3px var(--mc-primary);
+}
+.mc-thumb__no {
+  font-size: 11px;
+  color: var(--mc-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mc-thumb[aria-current='page'] .mc-thumb__no {
+  color: var(--mc-primary-strong);
+  font-weight: 600;
+}
+.mc-preview__pages {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 24px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  outline: none;
+}
+.mc-preview__frame {
+  flex: none;
+  scroll-margin-top: 24px;
+}
+.mc-fixedpage {
+  flex: none;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow:
+    0 1px 3px rgba(16, 24, 40, 0.1),
+    0 8px 24px rgba(16, 24, 40, 0.1);
+}
+@media (max-width: 900px) {
+  .mc-thumbs {
+    display: none;
+  }
+}
+
+/* ═════════════ PDF export ═════════════ */
+.mc-exportdialog {
+  width: min(480px, calc(100vw - 32px));
+}
+.mc-exportform {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mc-checks {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.mc-checks legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.mc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.mc-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mc-primary);
+}
+.mc-inputwrap__suffix--end {
+  right: 10px;
+}
+.mc-exportprogress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+.mc-exportprogress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--mc-primary);
+}
+.mc-exportprogress p,
+.mc-exportresult p {
+  margin: 0;
+}
+.mc-exportresult {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-exportresult__path {
+  overflow-wrap: anywhere;
+}
+.mc-exportresult__error {
+  color: var(--mc-danger);
+  font-weight: 600;
+}
+
+/* Print view (hidden export window): pages back to back, nothing else. */
+.mc-print {
+  background: #ffffff;
+}
+@media print {
+  .mc-measurer {
+    display: none;
+  }
+}
+
+/* ═════════════ Issues & Publish ═════════════ */
+.mc-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mc-issues__summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mc-muted);
+}
+.mc-issues__ok {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--mc-radius);
+  background: var(--mc-success-bg);
+  color: var(--mc-success-text);
+}
+.mc-issues__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-issue {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--mc-radius);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mc-issue > svg {
+  flex: none;
+  margin-top: 1px;
+}
+.mc-issue--warning {
+  border: 1px solid #f3d9a4;
+  background: #fffbf2;
+  color: var(--mc-warning-text);
+}
+.mc-issue .mc-linkbtn {
+  font-size: 12px;
+}
+.mc-row__issue {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.mc-row__issue--warning {
+  background: #e8a20c;
+}
+.mc-exportissues {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--mc-radius);
+  background: var(--mc-warning-bg);
+  color: var(--mc-warning-text);
+  font-size: 12px;
+}
+
+/* ═════════════ Inside InkDesk (Manuals mode) ═════════════ */
+.mc-backtodraw {
+  border-color: var(--mc-primary);
+  color: var(--mc-primary);
+  font-weight: 600;
+}
+
+/* ═════════════ Screenshot drawings (Static editor) ═════════════ */
+/* Click a screenshot on the page to draw on it. */
+.mc-shotedit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4pt;
+}
+.mc-shotedit:hover {
+  box-shadow: inset 0 0 0 calc(2 * var(--mc-ui)) var(--mc-primary);
+}
+.mc-shotbar__btn--primary {
+  border-color: var(--mc-primary);
+  background: var(--mc-primary);
+  color: #ffffff;
+}
+.mc-shotbar__btn--primary:hover {
+  color: #ffffff;
+  background: var(--mc-primary-strong);
+}
+.mc-toolbtn--edit {
+  border-color: var(--mc-primary);
+  color: var(--mc-primary);
+  font-weight: 600;
+}
+.mc-toolbtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* The Static editor covers the CMS while a screenshot is edited. */
+.mc-imageeditor {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+/* ═════════════ Icon-only buttons (Lucide icons via shared/ui/Icon.jsx) ═════════════ */
+.mc-btn--lg {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+.mc-toolbtn--icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.mc-shotbar__btn--icon {
+  width: calc(28 * var(--mc-ui));
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mc-shotbar__btn svg,
+.mc-itemtools svg {
+  width: calc(16 * var(--mc-ui));
+  height: calc(16 * var(--mc-ui));
+}
+.mc-dropzone__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--mc-ui));
+}
+.mc-dropzone__btn svg {
+  width: calc(16 * var(--mc-ui));
+  height: calc(16 * var(--mc-ui));
+}
+.mc-addinline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(28 * var(--mc-ui));
+  height: calc(28 * var(--mc-ui));
+  padding: 0;
+  border-radius: 50%;
+}
+.mc-addinline svg {
+  width: calc(14 * var(--mc-ui));
+  height: calc(14 * var(--mc-ui));
+}
+.mc-itemtools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mc-addpage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.mc-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mc-iconlink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  vertical-align: middle;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--mc-primary);
+  cursor: pointer;
+}
+.mc-iconlink:hover {
+  background: var(--mc-primary);
+  color: #ffffff;
+}
+.mc-btn svg {
+  flex: none;
 }

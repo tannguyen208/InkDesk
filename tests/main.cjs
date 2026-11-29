@@ -66,6 +66,9 @@ const assert = require('node:assert/strict');
     setAlwaysOnTop(value) {
       this.topmost = value;
     }
+    setSkipTaskbar(value) {
+      this.skipTaskbar = value;
+    }
     setIgnoreMouseEvents(value) {
       this.ignored = value;
     }
@@ -332,35 +335,39 @@ const assert = require('node:assert/strict');
       (await fs.readFile(path.join(output, 'saved.excalidraw'), 'utf8')) ===
         '{"type":"excalidraw"}',
   );
-  // Manual CMS window and IPC.
+  // Manual CMS: a mode of the overlay window (no second window).
   check(
     'Manual CMS asset scheme is registered before ready and served',
     schemes?.[0]?.scheme === 'inkdesk-asset' && assetProtocol?.scheme === 'inkdesk-asset',
   );
   const manualsItem = tray.menu.find((item) => item.label === 'Tài liệu hướng dẫn');
   check('Tray menu opens the Manual CMS', !!manualsItem);
-  await assert.rejects(handlers.get('manuals:list')({ sender: window.webContents }), /Not allowed/);
-  check('Overlay window cannot read manuals', true);
+  check(
+    'The overlay window may read manuals; other senders may not',
+    Array.isArray(await handlers.get('manuals:list')({ sender: window.webContents })),
+  );
+  await assert.rejects(handlers.get('manuals:list')({ sender: {} }), /Not allowed/);
   const overlayWindow = window;
-  await handlers.get('manuals:open-window')({ sender: overlayWindow.webContents });
-  const cmsWindow = window;
+  const entered = await handlers.get('manuals:mode')({ sender: window.webContents }, true);
   check(
-    'Manual CMS window is a normal sandboxed window loading manuals.html',
-    cmsWindow !== overlayWindow &&
-      !cmsWindow.opts.transparent &&
-      cmsWindow.opts.frame !== false &&
-      cmsWindow.opts.webPreferences.sandbox &&
-      cmsWindow.opts.webPreferences.contextIsolation &&
-      cmsWindow.loaded.file === 'manuals.html' &&
-      cmsWindow.openHandler().action === 'deny',
+    'Manuals mode keeps one window, drops always-on-top, shows a taskbar button and is never click-through',
+    window === overlayWindow &&
+      entered.manuals === true &&
+      window.topmost === false &&
+      window.skipTaskbar === false &&
+      window.ignored === false &&
+      window.messages.some((m) => m[0] === 'mode:changed' && m[1].manuals === true),
   );
+  manualsItem.click();
   check(
-    'Manual CMS window may read manuals',
-    Array.isArray(await handlers.get('manuals:list')({ sender: cmsWindow.webContents })),
+    'The tray item switches the overlay to Manuals',
+    window.messages.some((m) => m[0] === 'command' && m[1]?.type === 'open-manuals'),
   );
-  await handlers.get('manuals:open-window')({ sender: overlayWindow.webContents });
-  check('Opening the Manual CMS again reuses its window', window === cmsWindow);
-  window = overlayWindow;
+  const left = await handlers.get('manuals:mode')({ sender: window.webContents }, false);
+  check(
+    'Leaving Manuals mode puts the overlay back on top without a taskbar button',
+    left.manuals === false && window.topmost === true && window.skipTaskbar === true,
+  );
   window.close();
   check(
     'Closing waits for renderer to flush autosave',

@@ -1,34 +1,21 @@
 import React, { useEffect, useId, useState } from 'react';
 import { useMt } from '../i18n.js';
-import { ANNOTATION_COLORS } from '../model/schema.js';
 import { activeRichEditor, toggleBold, toggleUiLabel } from './RichEditor.jsx';
-import {
-  PointerIcon,
-  BoxIcon,
-  ArrowIcon,
-  TextIcon,
-  CameraIcon,
-  SparkIcon,
-  LayoutIcon,
-} from '../shared/icons.jsx';
+import Icon from '../../../shared/ui/Icon.jsx';
+import { CameraIcon, SparkIcon, LayoutIcon } from '../shared/icons.jsx';
 
 const LAYOUTS = ['image_top', 'image_left', 'two_images'];
 
 /**
- * Toolbar above the page canvas: annotation tools (V/N/R/A/T) and color for
- * new annotations (also recolors the selected one), text formatting for the
- * focused step or note, layout, note blocks. Capture from InkDesk and AI
- * suggest are placeholders (handoff §6).
+ * Toolbar above the page canvas. Screenshot drawings (arrows, shapes,
+ * numbered Listing markers, text…) are made in InkDesk's own image editor
+ * (Static Capture, manual mode) with the same tools as desktop drawing:
+ * "Edit drawing" opens it (as does clicking a screenshot). Also: text
+ * formatting for the focused step or note, layout, note blocks, Capture from
+ * InkDesk (snip the screen; its drawings stay editable). AI suggest is a
+ * placeholder (handoff §6).
  */
-export default function AnnotationToolbar({
-  page,
-  tool,
-  onTool,
-  color,
-  onColor,
-  onLayout,
-  onAddNote,
-}) {
+export default function AnnotationToolbar({ page, onEditImage, onCapture, onLayout, onAddNote }) {
   const mt = useMt();
   const layoutId = useId();
   const soon = mt('nav.comingSoon');
@@ -51,52 +38,18 @@ export default function AnnotationToolbar({
   }, []);
   // Buttons must not take focus away from the text being formatted.
   const keepFocus = (event) => event.preventDefault();
-  const tools = [
-    ['select', 'V', <PointerIcon key="i" />],
-    [
-      'marker',
-      'N',
-      <span key="i" className="mc-toolmarker">
-        1
-      </span>,
-    ],
-    ['box', 'R', <BoxIcon key="i" />],
-    ['arrow', 'A', <ArrowIcon key="i" />],
-    ['text', 'T', <TextIcon key="i" />],
-  ];
   return (
     <div className="mc-toolbar" role="toolbar" aria-label={mt('toolbar.label')}>
-      <div className="mc-toolgroup" role="group" aria-label={mt('toolbar.tools')}>
-        {tools.map(([name, key, icon]) => (
-          <button
-            key={name}
-            type="button"
-            className="mc-tool"
-            aria-label={`${mt('tool.' + name)} (${key})`}
-            title={`${mt('tool.' + name)} (${key})`}
-            aria-pressed={tool === name}
-            onClick={() => onTool(name)}
-          >
-            {icon}
-            {name === 'marker' && <span className="mc-tool__label">{mt('tool.markerShort')}</span>}
-          </button>
-        ))}
-      </div>
-      <div className="mc-toolsep" />
-      <div className="mc-swatchrow" role="group" aria-label={mt('toolbar.color')}>
-        {Object.entries(ANNOTATION_COLORS).map(([name, value]) => (
-          <button
-            key={name}
-            type="button"
-            className="mc-colorbtn"
-            style={{ background: value, color: value }}
-            aria-label={mt('color.' + name)}
-            title={mt('color.' + name)}
-            aria-pressed={color === value}
-            onClick={() => onColor(value)}
-          />
-        ))}
-      </div>
+      <button
+        type="button"
+        className="mc-toolbtn mc-toolbtn--icon mc-toolbtn--edit"
+        disabled={!onEditImage}
+        aria-label={mt('page.editDrawing')}
+        title={onEditImage ? mt('page.editDrawingTitle') : mt('toolbar.editNeedsImage')}
+        onClick={onEditImage ?? undefined}
+      >
+        <Icon type="pen" size={16} strokeWidth={2} />
+      </button>
       <div className="mc-toolsep" />
       <div
         className="mc-toolgroup mc-toolgroup--plain"
@@ -113,7 +66,7 @@ export default function AnnotationToolbar({
           onMouseDown={keepFocus}
           onClick={toggleBold}
         >
-          <b>B</b>
+          <Icon type="bold" size={16} strokeWidth={2.2} />
         </button>
         <button
           type="button"
@@ -125,7 +78,7 @@ export default function AnnotationToolbar({
           onMouseDown={keepFocus}
           onClick={() => toggleUiLabel()}
         >
-          [ ]
+          <Icon type="brackets" size={16} strokeWidth={2} />
         </button>
       </div>
       <div className="mc-toolsep" />
@@ -144,17 +97,34 @@ export default function AnnotationToolbar({
           ))}
         </select>
       </label>
-      <button type="button" className="mc-toolbtn" onClick={onAddNote}>
-        + {mt('toolbar.addNote')}
+      <button
+        type="button"
+        className="mc-toolbtn mc-toolbtn--icon"
+        aria-label={mt('toolbar.addNote')}
+        title={mt('toolbar.addNote')}
+        onClick={onAddNote}
+      >
+        <Icon type="sticky-note" size={16} strokeWidth={2} />
       </button>
       <div className="mc-spacer" />
-      <button type="button" className="mc-toolbtn mc-toolbtn--future" disabled title={soon}>
-        <CameraIcon />
-        {mt('toolbar.capture')}
+      <button
+        type="button"
+        className="mc-toolbtn mc-toolbtn--icon mc-toolbtn--future"
+        disabled={!onCapture}
+        aria-label={mt('toolbar.capture')}
+        title={onCapture ? mt('toolbar.captureTitle') : mt('toolbar.captureNeedsApp')}
+        onClick={onCapture ?? undefined}
+      >
+        <CameraIcon size={16} />
       </button>
-      <button type="button" className="mc-toolbtn mc-toolbtn--future" disabled title={soon}>
-        <SparkIcon />
-        {mt('toolbar.ai')}
+      <button
+        type="button"
+        className="mc-toolbtn mc-toolbtn--icon mc-toolbtn--future"
+        disabled
+        aria-label={mt('toolbar.ai')}
+        title={`${mt('toolbar.ai')} · ${soon}`}
+      >
+        <SparkIcon size={16} />
       </button>
     </div>
   );

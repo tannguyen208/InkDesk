@@ -110,6 +110,8 @@ export default {
   'field.strokeColor': 'Màu nét',
   'field.background': 'Nền',
   'field.backgroundColor': 'Màu nền',
+  'field.text': 'Chữ',
+  'field.textColor': 'Màu chữ',
   'field.fill': 'Kiểu tô',
   'field.fillStyle': 'Kiểu tô',
   'fill.hachure': 'Gạch chéo',

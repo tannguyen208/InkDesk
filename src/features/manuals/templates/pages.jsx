@@ -3,11 +3,12 @@
 // (210×297 mm), so the print view renders at 1:1 and the editor scales down.
 //
 // Every template takes { manual, assetUrl(assetId) → url, mode: 'edit'|'print' }.
-import React from 'react';
+import React, { useId } from 'react';
 import { chapterNo, markerNumbers, pageNumbers } from '../model/numbering.js';
 import { displayTitle, versionLabel } from '../model/format.js';
 import { pageLabels, formatReleaseDate } from './labels.js';
 import inkdeskLogo from '../../../../assets/icon.svg?url';
+import SceneOverlay from './SceneOverlay.jsx';
 
 export function RichText({ value }) {
   return (value || []).map((segment, i) => {
@@ -24,10 +25,10 @@ export function RichText({ value }) {
   });
 }
 
-function Page({ kind, number, children, className = '' }) {
+function Page({ kind, number, children, className = '', measure = false }) {
   return (
     <section
-      className={`pg-page pg-page--${kind} ${className}`}
+      className={`pg-page pg-page--${kind} ${className}${measure ? ' pg-page--measure' : ''}`}
       id={number ? `page-${number}` : undefined}
       data-page={number}
     >
@@ -117,41 +118,66 @@ export function tocGroups(manual, numbers = pageNumbers(manual)) {
   return groups;
 }
 
-export function TocPage({ manual, numbers = pageNumbers(manual) }) {
+/**
+ * Contents page. With `rows` (TOC block keys from pagination) it renders only
+ * those rows (a long TOC continues on further pages; group labels repeat);
+ * the legend box is printed on the last TOC page.
+ */
+export function TocPage({
+  manual,
+  numbers = pageNumbers(manual),
+  number = numbers.toc ?? 2,
+  rows = null,
+  last = true,
+  measure = false,
+}) {
   const l = pageLabels(manual.language);
+  const has = (key) => !rows || rows.includes(key);
   return (
-    <Page kind="toc" number={2}>
+    <Page kind="toc" number={number} measure={measure}>
       <Header
         manual={manual}
         right={<span className="pg-latin">{versionLabel(manual.version)}</span>}
       />
       <h1 className="pg-toc__title">{l.contents}</h1>
       <div className="pg-toc__groups">
-        {tocGroups(manual, numbers).map((group, i) => (
-          <section key={i} className="pg-toc__group">
-            {group.label && <span className="pg-toc__label">{group.label}</span>}
-            {group.items.map((item) => (
-              <a
-                key={item.id}
-                className="pg-toc__row"
-                href={item.page ? `#page-${item.page}` : undefined}
-              >
-                <span className="pg-toc__no">{item.no}</span>
-                <span className="pg-toc__text">{item.title}</span>
-                <span className="pg-toc__leader" />
-                <span className="pg-toc__page">{item.page ?? '–'}</span>
-              </a>
-            ))}
-          </section>
-        ))}
+        {tocGroups(manual, numbers).map((group, gi) => {
+          const items = group.items.filter((item) => has(`i:${item.id}`));
+          if (!items.length && !has(`g:${gi}`)) return null;
+          return (
+            <section key={gi} className="pg-toc__group">
+              {group.label && (
+                <span className="pg-toc__label" data-block={`g:${gi}`}>
+                  {group.label}
+                </span>
+              )}
+              {items.map((item) => (
+                <a
+                  key={item.id}
+                  className="pg-toc__row"
+                  data-block={`i:${item.id}`}
+                  href={item.page ? `#page-${item.page}` : undefined}
+                >
+                  <span className="pg-toc__no">{item.no}</span>
+                  <span className="pg-toc__text">{item.title}</span>
+                  <span className="pg-toc__leader" />
+                  <span className="pg-toc__page">{item.page ?? '–'}</span>
+                </a>
+              ))}
+            </section>
+          );
+        })}
       </div>
       <div className="pg-spacer" />
-      <div className="pg-legend">
-        <b>{l.legendTitle}</b>
-        <br />
-        <span className="pg-marker pg-marker--inline">1</span> {l.legendMarker}　{l.legendBracket}
-      </div>
-      <Footer number={2} center />
+      {(last || measure) && (
+        <div className="pg-legend">
+          <b>{l.legendTitle}</b>
+          <br />
+          <span className="pg-marker pg-marker--inline">1</span> {l.legendMarker}
+          {l.legendBracket}
+        </div>
+      )}
+      <Footer number={number} center />
     </Page>
   );
 }
@@ -197,7 +223,12 @@ export function Shot({
   renderOverlay,
   renderEmpty,
   selectedId,
+  steps = [],
+  overlay = true,
 }) {
+  // Arrowhead <marker> ids must be unique per rendered copy of a page
+  // (editor, thumbnails, preview and the hidden measurer all render it).
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const src = image.assetId ? assetUrl(image.assetId) : '';
   if (!src) {
     if (mode !== 'edit') return null;
@@ -213,7 +244,7 @@ export function Shot({
     h = image.naturalHeight || 10;
   const pct = (v) => `${v * 100}%`;
   const arrows = image.annotations.filter((a) => a.type === 'arrow');
-  const headId = (color) => `ah-${image.id}-${color.replace('#', '')}`;
+  const headId = (color) => `ah-${uid}-${color.replace('#', '')}`;
   const tag = (a) => (edit ? { 'data-annotation': a.id } : {});
   return (
     <div
@@ -225,6 +256,29 @@ export function Shot({
       }}
     >
       <img src={src} alt="" draggable="false" />
+      {image.scene ? (
+        overlay && <SceneOverlay scene={image.scene} steps={steps} />
+      ) : (
+        <LegacyAnnotations
+          image={image}
+          numbers={numbers}
+          selectedId={selectedId}
+          edit={edit}
+          pct={pct}
+          headId={headId}
+          arrows={arrows}
+          tag={tag}
+        />
+      )}
+      {renderOverlay?.(image)}
+    </div>
+  );
+}
+
+/** Pre-scene annotations (shown until the manual is converted on open). */
+function LegacyAnnotations({ image, numbers, selectedId, edit, pct, headId, arrows, tag }) {
+  return (
+    <>
       <svg className="pg-shot__vector" aria-hidden="true">
         {arrows.length > 0 && (
           <defs>
@@ -318,8 +372,7 @@ export function Shot({
             {...tag(a)}
           />
         ))}
-      {renderOverlay?.(image)}
-    </div>
+    </>
   );
 }
 
@@ -331,7 +384,7 @@ export const NOTE_ICONS = {
 
 export function NoteBlock({ note, labels }) {
   return (
-    <div className={`pg-note pg-note--${note.kind}`}>
+    <div className={`pg-note pg-note--${note.kind}`} data-block={`note:${note.id}`}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={NOTE_ICONS[note.kind]} />
       </svg>
@@ -346,6 +399,12 @@ export function NoteBlock({ note, labels }) {
  * One content page. `chapterIndex`/`page`/`number` place it; `firstOfChapter`
  * makes the chapter heading an <h1> (one PDF bookmark per chapter).
  * `slots` lets the editor replace parts (steps, notes) with editable versions.
+ *
+ * Pagination: every block carries data-block (see model/paginate.js). With
+ * `blocks`, only those blocks are rendered — a page that does not fit on one
+ * A4 sheet continues on the next with the header, a "(continued)" heading
+ * and the footer repeated. `measure` renders the whole page with unlimited
+ * height for the measuring pass.
  */
 export function ContentPage({
   manual,
@@ -359,9 +418,12 @@ export function ContentPage({
   slots = {},
   renderOverlay,
   selectedAnnotationId,
+  blocks = null,
+  measure = false,
 }) {
   const labels = pageLabels(manual.language);
   const numbers = markerNumbers(page);
+  const has = (key) => !blocks || blocks.includes(key);
   const ChapterHeading = firstOfChapter ? 'h1' : 'div';
   const images = page.layout === 'two_images' ? page.images.slice(0, 2) : page.images.slice(0, 1);
   const shots = images.map((image) => (
@@ -375,51 +437,84 @@ export function ContentPage({
       renderOverlay={renderOverlay}
       renderEmpty={slots.renderEmptyImage}
       selectedId={selectedAnnotationId}
+      steps={page.steps}
+      overlay={!measure}
     />
   ));
-  const steps = slots.steps ?? (
-    <ol className="pg-steps">
-      {page.steps.map((step, i) => (
-        <li key={step.id}>
-          <span className="pg-marker pg-marker--step">{i + 1}</span>
-          <span>
-            <RichText value={step.richText} />
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
+  const shownSteps = page.steps
+    .map((step, i) => ({ step, n: i + 1 }))
+    .filter(({ step }) => has(`step:${step.id}`));
+  const steps =
+    slots.steps ??
+    (shownSteps.length > 0 && (
+      <ol className="pg-steps">
+        {shownSteps.map(({ step, n }) => (
+          <li key={step.id} data-block={`step:${step.id}`}>
+            <span className="pg-marker pg-marker--step">{n}</span>
+            <span>
+              <RichText value={step.richText} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    ));
   const notes =
     slots.notes ??
-    page.notes.map((note) => <NoteBlock key={note.id} note={note} labels={labels} />);
-  return (
-    <Page kind="content" number={number} className={`pg-layout--${page.layout}`}>
-      <Header manual={manual} right={chapter.sectionGroup} />
-      <div className="pg-heading">
-        <span className="pg-heading__no">{chapterNo(chapterIndex)}</span>
-        <ChapterHeading className="pg-heading__title">{chapter.title}</ChapterHeading>
+    page.notes
+      .filter((note) => has(`note:${note.id}`))
+      .map((note) => <NoteBlock key={note.id} note={note} labels={labels} />);
+  const continued = (
+    <div className="pg-heading pg-heading--cont">
+      <span className="pg-heading__no">{chapterNo(chapterIndex)}</span>
+      <div className="pg-heading__title">
+        {chapter.title}
+        {labels.continued}
       </div>
-      {slots.title ?? (page.title && <h2 className="pg-pagetitle">{page.title}</h2>)}
-      {slots.intro ?? (page.intro && <p className="pg-intro">{page.intro}</p>)}
-      {page.layout === 'image_left' ? (
-        <div className="pg-split">
-          <div className="pg-shots">{shots}</div>
-          <div className="pg-split__text">
-            {steps}
-            {notes}
+    </div>
+  );
+  return (
+    <Page kind="content" number={number} className={`pg-layout--${page.layout}`} measure={measure}>
+      <Header manual={manual} right={chapter.sectionGroup} />
+      {has('head') ? (
+        <div className="pg-head" data-block="head">
+          <div className="pg-heading">
+            <span className="pg-heading__no">{chapterNo(chapterIndex)}</span>
+            <ChapterHeading className="pg-heading__title">{chapter.title}</ChapterHeading>
           </div>
+          {slots.title ?? (page.title && <h2 className="pg-pagetitle">{page.title}</h2>)}
+          {slots.intro ?? (page.intro && <p className="pg-intro">{page.intro}</p>)}
         </div>
       ) : (
+        continued
+      )}
+      {page.layout === 'image_left'
+        ? has('split') && (
+            <div className="pg-split" data-block="split">
+              <div className="pg-shots">{shots}</div>
+              <div className="pg-split__text">
+                {steps}
+                {notes}
+              </div>
+            </div>
+          )
+        : has('shots') &&
+          (mode === 'edit' || images.some((image) => image.assetId)) && (
+            <div
+              className={`pg-shots${page.layout === 'two_images' ? ' pg-shots--two' : ''}`}
+              data-block="shots"
+            >
+              {shots}
+            </div>
+          )}
+      {page.layout !== 'image_left' && (
         <>
-          <div className={`pg-shots${page.layout === 'two_images' ? ' pg-shots--two' : ''}`}>
-            {shots}
-          </div>
           {steps}
           {notes}
         </>
       )}
       <div className="pg-spacer" />
       <Footer manual={manual} number={number} />
+      {measure && <div data-measure="cont">{continued}</div>}
     </Page>
   );
 }

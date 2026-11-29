@@ -4,10 +4,23 @@ import { displayTitle, versionLabel } from '../model/format.js';
 import { hrefFor } from '../router.js';
 import { UndoIcon, RedoIcon, CheckIcon, EyeIcon, DownloadIcon } from '../shared/icons.jsx';
 import logoUrl from '../../../../assets/icon.svg?url';
+import BackToDrawing from '../shared/BackToDrawing.jsx';
+import Icon from '../../../shared/ui/Icon.jsx';
 
-export default function TopBar({ manual, saveState, onRetrySave, undo, redo, canUndo, canRedo }) {
+export default function TopBar({
+  manual,
+  saveState,
+  onRetrySave,
+  undo,
+  redo,
+  canUndo,
+  canRedo,
+  onPreview,
+  onExport,
+  onPublish,
+  onUnpublish,
+}) {
   const mt = useMt();
-  const soon = mt('nav.comingSoon');
   return (
     <header className="mc-editorbar">
       <nav className="mc-crumbs" aria-label={mt('editor.breadcrumb')}>
@@ -33,6 +46,7 @@ export default function TopBar({ manual, saveState, onRetrySave, undo, redo, can
         </span>
       </nav>
       <div className="mc-spacer" />
+      <BackToDrawing />
       <SaveStatus state={saveState} onRetry={onRetrySave} />
       <div className="mc-btngroup">
         <button
@@ -56,17 +70,35 @@ export default function TopBar({ manual, saveState, onRetrySave, undo, redo, can
           <RedoIcon />
         </button>
       </div>
-      <button type="button" className="mc-btn mc-btn--sm" disabled title={soon}>
-        <EyeIcon />
-        {mt('editor.preview')}
+      <button
+        type="button"
+        className="mc-btn mc-btn--icon"
+        aria-label={mt('editor.preview')}
+        title={mt('editor.preview')}
+        onClick={onPreview}
+      >
+        <EyeIcon size={16} />
       </button>
-      <button type="button" className="mc-btn mc-btn--sm mc-btn--outline" disabled title={soon}>
-        <DownloadIcon />
-        {mt('list.exportPdf')}
+      <button
+        type="button"
+        className="mc-btn mc-btn--icon mc-btn--outline"
+        aria-label={mt('list.exportPdf')}
+        title={mt('list.exportPdf')}
+        onClick={onExport}
+      >
+        <DownloadIcon size={16} />
       </button>
-      <button type="button" className="mc-btn mc-btn--sm mc-btn--primary" disabled title={soon}>
-        {mt('editor.publish')}
-      </button>
+      {manual.status === 'published' ? (
+        <button type="button" className="mc-btn mc-btn--sm" onClick={onUnpublish}>
+          <Icon type="eye-off" size={15} strokeWidth={2} />
+          {mt('publish.unpublish')}
+        </button>
+      ) : (
+        <button type="button" className="mc-btn mc-btn--sm mc-btn--primary" onClick={onPublish}>
+          <Icon type="send" size={15} strokeWidth={2} />
+          {mt('editor.publish')}
+        </button>
+      )}
     </header>
   );
 }

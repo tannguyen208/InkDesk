@@ -2,11 +2,43 @@ import React, { useId } from 'react';
 import { resolveListingStyle } from './listing.js';
 import { listingFontName } from './listingFonts.js';
 import { strokeRenderFactor } from '../drawing/strokeZoom.js';
+import ListingShape from './smart/ListingShape.jsx';
+import { resolveConfig } from './smart/presets.js';
+import { isClassic, styleFrom } from './smart/scene.js';
 
 // A cursor overlay only: never enters the saved scene or annotation history.
 export default function ListingPreview({ listing }) {
   const patternId = 'listing-preview-' + useId().replaceAll(':', '');
   if (!listing.preview) return null;
+  const config = listing.smart ? resolveConfig(listing.smart.group, {}) : null;
+  if (config && (!isClassic(config) || listing.preview.insert)) {
+    config.style = styleFrom(listing.settings, config.style);
+    const creation = window.__INKDESK_STROKE_ZOOM_ACTIVE
+      ? Math.max(1, Number(window.__INKDESK_STROKE_CREATION_ZOOM) || 1)
+      : 1;
+    return (
+      <>
+        <ListingShape
+          className="listing-hover-preview listing-hover-preview--smart"
+          config={config}
+          labels={[listing.next]}
+          node={{ status: listing.smart.status }}
+          fontFamily={listing.settings.fontFamily}
+          scale={listing.preview.scale / creation}
+          at={listing.preview}
+          style={{ opacity: 0.45, transform: 'none' }}
+        />
+        {listing.preview.insert && (
+          <span
+            className="listing-insert-hint"
+            style={{ left: listing.preview.x + 14, top: listing.preview.y + 14 }}
+          >
+            {listing.insertHint}
+          </span>
+        )}
+      </>
+    );
+  }
   const style = resolveListingStyle(listing.settings, listing.sourceColor, listing.next),
     // Markers placed while zoomed keep their 100% screen size, so the preview
     // only scales by the zoom relative to the creation zoom (1 during Live Zoom).
@@ -82,7 +114,7 @@ export default function ListingPreview({ listing }) {
           fontFamily={listingFontName(style.fontFamily)}
           fontSize={style.labelFontSize}
           fontWeight="700"
-          fill="#ffffff"
+          fill={style.textColor}
         >
           {listing.next}
         </text>

@@ -10,6 +10,8 @@ import { PlusIcon, SearchIcon } from '../shared/icons.jsx';
 import RowMenu from './RowMenu.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
 import { useToast, Toast } from '../shared/Toast.jsx';
+import ExportDialog from '../export/ExportDialog.jsx';
+import Icon from '../../../shared/ui/Icon.jsx';
 
 const STATUSES = ['draft', 'in_review', 'published'];
 const LANGS = ['ja', 'en', 'vi'];
@@ -26,6 +28,7 @@ export default function ManualList({ user }) {
   const [lang, setLang] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [exportManual, setExportManual] = useState(null);
   const [toast, showToast] = useToast();
 
   const load = useCallback(async () => {
@@ -113,8 +116,14 @@ export default function ManualList({ user }) {
             <p className="mc-muted">{mt('list.subtitle')}</p>
           </div>
           <div className="mc-spacer" />
-          <button type="button" className="mc-btn" disabled title={mt('nav.comingSoon')}>
-            {mt('list.import')}
+          <button
+            type="button"
+            className="mc-btn mc-btn--icon mc-btn--lg"
+            disabled
+            aria-label={mt('list.import')}
+            title={`${mt('list.import')} · ${mt('nav.comingSoon')}`}
+          >
+            <Icon type="import" size={17} strokeWidth={2} />
           </button>
           <button
             type="button"
@@ -219,7 +228,7 @@ export default function ManualList({ user }) {
                     language={language}
                     onDuplicate={() => duplicate(m)}
                     onDelete={() => setPendingDelete(m)}
-                    onExport={() => showToast(mt('list.exportLater'))}
+                    onExport={() => setExportManual(m)}
                   />
                 ))}
               </tbody>
@@ -250,6 +259,7 @@ export default function ManualList({ user }) {
         </ConfirmDialog>
       )}
       <Toast toast={toast} />
+      {exportManual && <ExportDialog manual={exportManual} onClose={() => setExportManual(null)} />}
     </>
   );
 }
@@ -280,7 +290,7 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
         <td className="mc-table__actions">
           <RowMenu
             label={mt('list.more', { title: manual.id })}
-            items={[{ label: mt('list.delete'), danger: true, onSelect: onDelete }]}
+            items={[{ label: mt('list.delete'), icon: 'trash', danger: true, onSelect: onDelete }]}
           />
         </td>
       </tr>
@@ -313,10 +323,14 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
         <RowMenu
           label={mt('list.more', { title })}
           items={[
-            { label: mt('list.open'), onSelect: () => navigate({ name: 'editor', id: manual.id }) },
-            { label: mt('list.duplicate'), onSelect: onDuplicate },
-            { label: mt('list.exportPdf'), onSelect: onExport },
-            { label: mt('list.delete'), danger: true, onSelect: onDelete },
+            {
+              label: mt('list.open'),
+              icon: 'arrow-right',
+              onSelect: () => navigate({ name: 'editor', id: manual.id }),
+            },
+            { label: mt('list.duplicate'), icon: 'copy', onSelect: onDuplicate },
+            { label: mt('list.exportPdf'), icon: 'download', onSelect: onExport },
+            { label: mt('list.delete'), icon: 'trash', danger: true, onSelect: onDelete },
           ]}
         />
       </td>

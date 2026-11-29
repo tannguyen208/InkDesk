@@ -1,6 +1,7 @@
 import { ListingNotes } from '../listing/ListingNotes.jsx';
-import { activateListing, listingExport, useListing } from '../listing/listing.js';
+import { activateListing, useListing } from '../listing/listing.js';
 import ListingPreview from '../listing/ListingPreview.jsx';
+import SmartListingPanel from '../listing/smart/SmartListingPanel.jsx';
 import ListingInspector from '../tool-settings/ToolSettingsInspector.jsx';
 import { exportToBlob } from '../drawing/export.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ import { t, useLanguage } from '../../shared/i18n/index.js';
 import Icon from '../../shared/ui/Icon.jsx';
 import { tools, extraTools, toolForKeyEvent } from '../toolbar/toolbarConfig.js';
 import { blobToBase64 } from './snip.js';
+import { readDrawingStyles } from '../drawing/drawingStyle.js';
 
 // Canvas behind the frozen image: the blueprint tint of the main UI.
 const EDITOR_BACKGROUND = '#e8eef9';
@@ -28,6 +30,11 @@ export default function StaticCapture({
   controlsAvailable = true,
   onToggleProperties,
   onApiChange,
+  // Manual CMS screenshot editing: { title, elements, files, onDone, onCancel,
+  // doneLabel, cancelLabel }. The capture is the screenshot, `elements` its
+  // drawings (scene units = image.width × image.height). Done returns the
+  // edited drawings; crop/copy/save are not offered.
+  manual = null,
 }) {
   useLanguage();
   const [initial, setInitial] = useState(null),
@@ -58,23 +65,6 @@ export default function StaticCapture({
     enabled: !pan && controlsAvailable,
     onPlace: () => setListingPanel(false),
   });
-  const exportListing = async () => {
-    try {
-      await desktop.save(
-        listingExport(api, {
-          coordinateSpace: 'capture',
-          width: image.width,
-          height: image.height,
-          pixelWidth: image.pixelWidth,
-          pixelHeight: image.pixelHeight,
-        }),
-        'InkDesk-capture-listing',
-        'json',
-      );
-    } catch (error) {
-      setError(error.message);
-    }
-  };
   useEffect(() => {
     if (!controlsAvailable)
       api?.updateScene({ appState: { openPopup: null }, captureUpdate: CaptureUpdateAction.NEVER });
@@ -158,8 +148,11 @@ export default function StaticCapture({
       );
       if (!cancelled)
         setInitial({
-          elements,
-          files: { [id]: { id, dataURL, mimeType: 'image/png', created: Date.now() } },
+          elements: manual ? [...elements, ...(manual.elements || [])] : elements,
+          files: {
+            ...(manual?.files || {}),
+            [id]: { id, dataURL, mimeType: 'image/png', created: Date.now() },
+          },
           appState: {
             viewBackgroundColor: EDITOR_BACKGROUND,
             currentItemFontSize: 14,
@@ -167,7 +160,11 @@ export default function StaticCapture({
             currentItemStrokeColor: '#e03131',
             currentItemStrokeWidthKey: 'medium',
             currentItemOpacity: 100,
-            activeTool: { type: 'freedraw', locked: true },
+            // Manual screenshots use the same current style as desktop drawing.
+            ...(manual ? readDrawingStyles() : {}),
+            activeTool: manual
+              ? { type: 'selection', locked: false }
+              : { type: 'freedraw', locked: true },
           },
         });
     })().catch((error) => !cancelled && setError(error.message));
@@ -325,7 +322,16 @@ export default function StaticCapture({
       );
     return { left: a.x - host.left, top: a.y - host.top, width: b.x - a.x, height: b.y - a.y };
   };
+  // Manual mode: the drawings (without the locked screenshot) and the image
+  // files they use go back to the manual page.
+  const done = () => {
+    if (!api || !manual) return;
+    const elements = api.getSceneElements().filter((e) => e.id !== 'capture-background');
+    const { 'frozen-desktop': _background, ...files } = api.getFiles();
+    manual.onDone({ elements, files });
+  };
   const save = async () => {
+    if (manual) return done();
     if (!api) return;
     setSaving(true);
     setError('');
@@ -346,6 +352,7 @@ export default function StaticCapture({
       aria-label="Static Capture"
       onKeyDownCapture={(event) => {
         if (event.target.closest('input,textarea,[contenteditable=true]')) return;
+        if (listing.handleKey(event, { activate: startListing })) return;
         // Same tool shortcuts as the main dock, even when focus is on the dock.
         const shortcutTool = toolForKeyEvent(event);
         if (shortcutTool) {
@@ -380,7 +387,8 @@ export default function StaticCapture({
             setCropDrag(null);
             return;
           }
-          desktop?.hide?.().catch((error) => setError(error.message));
+          if (manual) done();
+          else desktop?.hide?.().catch((error) => setError(error.message));
         }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
           event.preventDefault();
@@ -394,6 +402,7 @@ export default function StaticCapture({
           !event.shiftKey &&
           !event.altKey &&
           event.key.toLowerCase() === 'c' &&
+          !manual &&
           api &&
           !Object.keys(api.getAppState().selectedElementIds || {}).length
         ) {
@@ -423,7 +432,7 @@ export default function StaticCapture({
               </span>
               <strong>InkDesk</strong>
               <span className="live-dot" />
-              <span className="mode-label">{t('capture.title')}</span>
+              <span className="mode-label">{manual ? manual.title : t('capture.title')}</span>
             </div>
             <div className="header-actions">
               <button
@@ -474,32 +483,36 @@ export default function StaticCapture({
                   <Icon type="sidebar" />
                 </button>
               )}
-              <button
-                className={`icon-button ${cropping ? 'active' : ''}`}
-                title={t('capture.crop') + ' — ' + t('capture.cropHint')}
-                aria-label={t('capture.crop')}
-                aria-pressed={cropping}
-                disabled={!api}
-                onClick={() => {
-                  setPan(false);
-                  setCropDrag(null);
-                  setCropping((value) => !value);
-                }}
-              >
-                <Icon type="crop" />
-              </button>
+              {!manual && (
+                <button
+                  className={`icon-button ${cropping ? 'active' : ''}`}
+                  title={t('capture.crop') + ' — ' + t('capture.cropHint')}
+                  aria-label={t('capture.crop')}
+                  aria-pressed={cropping}
+                  disabled={!api}
+                  onClick={() => {
+                    setPan(false);
+                    setCropDrag(null);
+                    setCropping((value) => !value);
+                  }}
+                >
+                  <Icon type="crop" />
+                </button>
+              )}
               {crop && (
                 <button
-                  className="desktop-toggle"
+                  className="icon-button"
+                  title={t('capture.uncrop')}
+                  aria-label={t('capture.uncrop')}
                   onClick={() => {
                     setCrop(null);
                     setCropping(false);
                   }}
                 >
-                  <span>{t('capture.uncrop')}</span>
+                  <Icon type="maximize" />
                 </button>
               )}
-              {desktop?.snipOutput && (
+              {!manual && desktop?.snipOutput && (
                 <button
                   className="icon-button"
                   title={t('capture.copy') + ' · Ctrl+C'}
@@ -510,24 +523,49 @@ export default function StaticCapture({
                   <Icon type="copy" />
                 </button>
               )}
-              <button
-                className="icon-button"
-                title={(saving ? t('capture.saving') : t('capture.save')) + ' · Ctrl+S'}
-                aria-label={t('capture.save')}
-                disabled={!api || saving}
-                onClick={save}
-              >
-                <Icon type="save" />
-              </button>
-              <span className="separator" />
-              <button
-                className="icon-button close-button"
-                title={t('capture.close')}
-                aria-label={t('capture.close')}
-                onClick={onClose}
-              >
-                <Icon type="close" />
-              </button>
+              {manual ? (
+                <>
+                  <button
+                    className="icon-button close-button"
+                    title={manual.cancelLabel}
+                    aria-label={manual.cancelLabel}
+                    onClick={manual.onCancel}
+                  >
+                    <Icon type="close" />
+                  </button>
+                  <span className="separator" />
+                  <button
+                    className="icon-button capture-done"
+                    title={manual.doneLabel + ' · Esc'}
+                    aria-label={manual.doneLabel}
+                    disabled={!api}
+                    onClick={done}
+                  >
+                    <Icon type="check" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className="icon-button"
+                    title={(saving ? t('capture.saving') : t('capture.save')) + ' · Ctrl+S'}
+                    aria-label={t('capture.save')}
+                    disabled={!api || saving}
+                    onClick={save}
+                  >
+                    <Icon type="save" />
+                  </button>
+                  <span className="separator" />
+                  <button
+                    className="icon-button close-button"
+                    title={t('capture.close')}
+                    aria-label={t('capture.close')}
+                    onClick={onClose}
+                  >
+                    <Icon type="close" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
           <div className="tool-row">
@@ -540,7 +578,7 @@ export default function StaticCapture({
                     {type === 'eraser' && (
                       <button
                         className={`tool-button has-shortcut listing-tool ${listing.active ? 'active' : ''}`}
-                        title={t('tool.listing') + ' · Shift+L'}
+                        title={t('tool.listing') + ' · N / Shift+L'}
                         aria-label={t('tool.listing')}
                         aria-pressed={listing.active}
                         disabled={!api}
@@ -580,7 +618,7 @@ export default function StaticCapture({
             </button>
             <span className="separator" aria-hidden="true" />
             <button
-              className={`tool-button has-shortcut ${pan ? 'active' : ''}`}
+              className={`tool-button ${pan ? 'active' : ''}`}
               title={t('capture.pan') + ' · Space'}
               aria-label={t('capture.pan')}
               aria-pressed={pan}
@@ -590,30 +628,23 @@ export default function StaticCapture({
               }}
             >
               <Icon type="pan" />
-              <kbd className="tool-shortcut" aria-hidden="true">
-                Space
-              </kbd>
             </button>
             <span className="separator" />
             <button
-              className="icon-button history-button has-shortcut"
+              className="icon-button history-button"
               title={t('dock.undo') + ' · Ctrl+Z'}
+              aria-label={t('dock.undo')}
               onClick={() => history(false)}
             >
               <Icon type="undo" />
-              <kbd className="tool-shortcut" aria-hidden="true">
-                Ctrl Z
-              </kbd>
             </button>
             <button
-              className="icon-button history-button has-shortcut"
+              className="icon-button history-button"
               title={t('dock.redo') + ' · Ctrl+Shift+Z'}
+              aria-label={t('dock.redo')}
               onClick={() => history(true)}
             >
               <Icon type="redo" />
-              <kbd className="tool-shortcut" aria-hidden="true">
-                Ctrl ⇧ Z
-              </kbd>
             </button>
           </div>
         </nav>
@@ -739,7 +770,7 @@ export default function StaticCapture({
               sourceColor={listing.sourceColor}
               onSettingsChange={listing.updateSettings}
               onNotes={() => setListingPanel((value) => !value)}
-              onExport={exportListing}
+              smart={<SmartListingPanel listing={listing} />}
             />
           </aside>
         )}

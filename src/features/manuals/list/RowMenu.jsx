@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { MoreIcon } from '../shared/icons.jsx';
+import Icon from '../../../shared/ui/Icon.jsx';
 
 /**
  * "•••" button with a popup menu. Keyboard: Enter/Space/ArrowDown opens and
@@ -74,6 +75,7 @@ export default function RowMenu({ label, items, buttonRef, className = 'mc-iconb
                   item.onSelect();
                 }}
               >
+                {item.icon && <Icon type={item.icon} size={15} strokeWidth={2} />}
                 {item.label}
               </button>
             </li>

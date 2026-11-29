@@ -18,6 +18,7 @@ export default function PageCanvas({
   apply,
   showToast,
   annotations,
+  overflow,
 }) {
   if (selection.kind === 'page') {
     const found = findPage(manual, selection.id);
@@ -32,6 +33,7 @@ export default function PageCanvas({
         apply={apply}
         showToast={showToast}
         annotations={annotations}
+        overflow={overflow?.get(found.page.id)}
       />
     );
   }

@@ -15,6 +15,7 @@ const load = (file) =>
   const outline = await load('model/outline.js');
   const labels = await load('templates/labels.js');
   const geo = await load('model/geometry.js');
+  const pag = await load('model/paginate.js');
   const checks = [];
   const check = (label, value) => {
     assert.ok(value, label);
@@ -441,6 +442,46 @@ const load = (file) =>
     );
   }
 
+  // ── Pagination ──
+  {
+    const b = (key, top, bottom) => ({ key, top, bottom });
+    const fits = pag.splitBlocks(
+      [b('head', 60, 160), b('shots', 180, 600), b('step:a', 620, 660)],
+      { contTop: 120, limit: 1000 },
+    );
+    check(
+      'a page that fits stays one sheet',
+      fits.parts.length === 1 && fits.parts[0].length === 3 && !fits.tooTall.length,
+    );
+    const over = pag.splitBlocks(
+      [
+        b('head', 60, 160),
+        b('shots', 180, 700),
+        b('step:a', 720, 900),
+        b('step:b', 912, 1100),
+        b('note:n', 1114, 1300),
+      ],
+      { contTop: 120, limit: 1000 },
+    );
+    check(
+      'overflowing blocks move to a continuation sheet in order, shifted to its top',
+      JSON.stringify(over.parts) ===
+        JSON.stringify([
+          ['head', 'shots', 'step:a'],
+          ['step:b', 'note:n'],
+        ]),
+    );
+    const tall = pag.splitBlocks(
+      [b('head', 60, 160), b('shots', 180, 1400), b('step:a', 1420, 1460)],
+      { contTop: 120, limit: 1000 },
+    );
+    check(
+      'a block taller than a sheet gets a sheet of its own and is reported',
+      JSON.stringify(tall.parts) === JSON.stringify([['head'], ['shots'], ['step:a']]) &&
+        tall.tooTall.join() === 'shots',
+    );
+  }
+
   // ── Page labels ──
   check(
     'release dates print per manual language',
@@ -501,6 +542,102 @@ const load = (file) =>
       Object.keys(sample.assets).length === assets.length &&
       assets[0].mime === 'image/svg+xml',
   );
+
+  // ── Pagination of the sample manual ──
+  {
+    const keysOk =
+      JSON.stringify(pag.contentBlockKeys(selectPage)) ===
+        JSON.stringify([
+          'head',
+          'shots',
+          ...selectPage.steps.map((st) => `step:${st.id}`),
+          ...selectPage.notes.map((n) => `note:${n.id}`),
+        ]) &&
+      pag.tocBlockKeys(sample).join(',') ===
+        [
+          'g:0',
+          `i:${sample.chapters[0].id}`,
+          `i:${sample.chapters[1].id}`,
+          'g:1',
+          `i:${sample.chapters[2].id}`,
+          `i:${sample.chapters[3].id}`,
+          `i:${sample.chapters[4].id}`,
+          'g:2',
+          'i:support',
+        ].join(',');
+    check('block keys follow the page and TOC structure', keysOk);
+    const unmeasured = pag.planDocument(sample);
+    check(
+      'without measurements every page is one sheet (cover, TOC, 7 pages, support = 10)',
+      unmeasured.pages.length === 10 && unmeasured.numbers.support === 10 && !unmeasured.complete,
+    );
+    const measure = (keys, overflowAfter = Infinity) =>
+      keys.map((key, i) => ({
+        key,
+        top: 100 + i * 100,
+        bottom: 180 + i * 100 + (i >= overflowAfter ? 2000 : 0),
+      }));
+    const pages = new Map();
+    for (const chapter of sample.chapters)
+      for (const page of chapter.pages)
+        pages.set(page.id, {
+          blocks: measure(pag.contentBlockKeys(page)),
+          contTop: 150,
+          limit: 1000,
+        });
+    const longPage = sample.chapters[2].pages[0];
+    // Make chapter 03's first page overflow after its first step.
+    pages.set(longPage.id, {
+      blocks: pag
+        .contentBlockKeys(longPage)
+        .map((key, i) => ({ key, top: 100 + i * 300, bottom: 380 + i * 300 })),
+      contTop: 150,
+      limit: 1100,
+    });
+    const toc = { blocks: measure(pag.tocBlockKeys(sample)), contTop: 200, limit: 1100 };
+    const plan = pag.planDocument(sample, { toc, pages });
+    const content = plan.pages.filter((pg) => pg.pageId === longPage.id);
+    check(
+      'an overflowing page takes two sheets and later page numbers shift',
+      plan.complete &&
+        content.length === 2 &&
+        content[1].part === 1 &&
+        !content[1].firstOfChapter &&
+        plan.numbers.pages.get(sample.chapters[2].pages[1].id) === 7 &&
+        plan.numbers.support === 11 &&
+        plan.overflow.get(longPage.id).parts === 2,
+    );
+    check(
+      'every block of the page is on exactly one of its sheets',
+      JSON.stringify(content.flatMap((pg) => pg.blocks)) ===
+        JSON.stringify(pag.contentBlockKeys(longPage)),
+    );
+    const longToc = {
+      blocks: pag
+        .tocBlockKeys(sample)
+        .map((key, i) => ({ key, top: 200 + i * 150, bottom: 260 + i * 150 })),
+      contTop: 200,
+      limit: 1100,
+    };
+    const tocPlan = pag.planDocument(sample, { toc: longToc, pages });
+    const tocPages = tocPlan.pages.filter((pg) => pg.kind === 'toc');
+    check(
+      'a long contents list continues on a second TOC page and shifts the content numbers',
+      tocPages.length === 2 &&
+        tocPages[1].last &&
+        !tocPages[0].last &&
+        tocPlan.numbers.pages.get(sample.chapters[0].pages[0].id) === 4,
+    );
+    // A measurement taken before a step was added is not used for that page.
+    const added = ops.addStep(sample, longPage.id).manual;
+    const stalePlan = pag.planDocument(added, { toc, pages });
+    check(
+      'a stale measurement is ignored (no step can be dropped) and the plan is marked incomplete',
+      !stalePlan.complete &&
+        stalePlan.pages.filter((pg) => pg.pageId === longPage.id).length === 1 &&
+        stalePlan.pages.find((pg) => pg.pageId === longPage.id).blocks === null,
+    );
+  }
 
   console.log(`\nmanuals-model: ${checks.length} checks passed`);
 })().catch((error) => {

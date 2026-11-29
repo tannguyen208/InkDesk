@@ -2,6 +2,7 @@
 // mutates its input (the editor keeps old documents on the undo stack).
 // Ops that create something return { manual, id }.
 import { createChapter, createPage, createImage, newId, LAYOUTS } from './schema.js';
+import { withoutMarker } from './sceneSync.js';
 
 const clone = (value) => structuredClone(value);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -140,7 +141,9 @@ function copyPage(page) {
   }
   for (const step of copy.steps) {
     step.id = newId('st');
-    if (step.markerId) step.markerId = markerIds.get(step.markerId) ?? null;
+    // Legacy annotation markers get new ids; scene (Listing) markers keep
+    // theirs (ids only need to be unique within one image's scene).
+    if (step.markerId) step.markerId = markerIds.get(step.markerId) ?? step.markerId;
   }
   for (const note of copy.notes) note.id = newId('nt');
   return copy;
@@ -210,7 +213,24 @@ export function setImageAsset(manual, pageId, imageId, asset) {
   });
 }
 
-// ── Annotations and steps ────────────────────────────────────────────────
+// ── Screenshot drawings (scene) ──────────────────────────────────────────
+
+/**
+ * Stores what the Static editor produced for one image: its drawing scene
+ * and the page's steps synced with its Listing markers (one undo step).
+ */
+export function setImageScene(manual, pageId, imageId, { scene, steps }) {
+  return produce(manual, (draft) => {
+    const page = requirePage(draft, pageId);
+    const image = page.images.find((i) => i.id === imageId);
+    if (!image) throw new Error(`Image ${imageId} not found`);
+    image.scene = scene;
+    image.annotations = [];
+    if (steps) page.steps = steps;
+  });
+}
+
+// ── Steps; legacy annotations (pre-scene format, kept for conversion) ───
 
 /**
  * Places a numbered marker. It is linked to `linkStepId` when that step has
@@ -323,8 +343,14 @@ export function deleteStep(manual, pageId, stepId, { keepMarker = false } = {}) 
     if (keepMarker)
       page.steps.splice(index, 0, { id: newId('st'), markerId: step.markerId, richText: [] });
     else
-      for (const image of page.images)
+      for (const image of page.images) {
         image.annotations = image.annotations.filter((a) => a.id !== step.markerId);
+        if (image.scene)
+          image.scene = {
+            ...image.scene,
+            elements: withoutMarker(image.scene.elements, step.markerId),
+          };
+      }
   });
 }
 

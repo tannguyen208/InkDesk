@@ -20,7 +20,8 @@ function reducer(state, action) {
         ...state,
         status: 'ready',
         history: history.createHistory(action.manual),
-        version: 0,
+        // A converted document (old annotations → drawings) is saved at once.
+        version: action.converted ? 1 : 0,
         savedVersion: 0,
       };
     case 'failed':
@@ -82,10 +83,17 @@ export function useManualEditor(id) {
 
   useEffect(() => {
     let live = true;
-    api.get(id).then(
-      (manual) => live && dispatch({ type: 'loaded', manual }),
-      (error) => live && dispatch({ type: 'failed', error }),
-    );
+    api
+      .get(id)
+      .then(async (manual) => {
+        // Screenshots with pre-scene annotations become drawing scenes.
+        const { migrateManual } = await import('../drawing/scene.js');
+        return migrateManual(manual);
+      })
+      .then(
+        ({ manual, changed }) => live && dispatch({ type: 'loaded', manual, converted: changed }),
+        (error) => live && dispatch({ type: 'failed', error }),
+      );
     return () => {
       live = false;
     };

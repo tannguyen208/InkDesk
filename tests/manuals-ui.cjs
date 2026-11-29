@@ -152,11 +152,11 @@ async function startPreview() {
     // New manual → editor route
     await page.locator('.mc-empty').getByRole('button', { name: 'New manual' }).click();
     await page.waitForURL(/#\/manuals\/mn-/);
-    await page.locator('.pg-page--cover').waitFor();
+    await page.locator('.mc-canvas .pg-page--cover').waitFor();
     check(
       'New manual opens the editor on its cover',
       (await page.locator('.mc-crumbs__current').innerText()) === 'Untitled manual' &&
-        (await page.locator('.pg-cover__title').innerText()) === 'Untitled manual',
+        (await page.locator('.mc-canvas .pg-cover__title').innerText()) === 'Untitled manual',
     );
     await page.getByRole('link', { name: 'Manuals', exact: true }).first().click();
     await rows.first().waitFor();
@@ -185,7 +185,7 @@ async function startPreview() {
     ed.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     await ed.goto(url);
     await ed.getByRole('link', { name: /3Dイラスト/ }).click();
-    await ed.locator('.pg-page--content').waitFor();
+    await ed.locator('.mc-canvas .pg-page--content').waitFor();
     const outlineRows = () =>
       ed
         .locator('.mc-outline [data-row]')
@@ -208,15 +208,15 @@ async function startPreview() {
     check(
       'the first content page is selected and rendered with its chapter number',
       (await ed.locator('.mc-row.is-selected').innerText()).includes('起動と配置') &&
-        (await ed.locator('.pg-heading').innerText()).replace(/\s+/g, ' ') ===
+        (await ed.locator('.mc-canvas .pg-heading').innerText()).replace(/\s+/g, ' ') ===
           '01 施工計画書での利用',
     );
     check(
-      'the canvas shows a scaled A4 page (595×842pt) with three numbered markers',
+      'the canvas shows a scaled A4 page (210×297mm) with three numbered markers',
       (await ed
-        .locator('.pg-page')
-        .evaluate((el) => [el.offsetWidth, el.offsetHeight].join('x'))) === '793x1123' &&
-        (await ed.locator('.pg-shot .pg-marker').count()) === 3,
+        .locator('.mc-canvas .pg-page')
+        .evaluate((el) => [el.offsetWidth, el.offsetHeight].join('x'))) === '794x1123' &&
+        (await ed.locator('.mc-canvas .pg-shot .pg-marker').count()) === 3,
     );
 
     // Drag & drop: シーンの保存 (p.8) onto chapter 01's header → first page of 01.
@@ -292,7 +292,7 @@ async function startPreview() {
     check(
       'F2 renames a chapter; the page heading follows',
       (await chapterRow('施工計画書で使う').count()) === 1 &&
-        (await ed.locator('.pg-heading').innerText()).includes('施工計画書で使う'),
+        (await ed.locator('.mc-canvas .pg-heading').innerText()).includes('施工計画書で使う'),
     );
 
     // Add page after the selected one; it starts in rename mode.
@@ -342,13 +342,13 @@ async function startPreview() {
     await ed.getByRole('radio', { name: 'Image left, text right' }).click();
     check(
       'the layout picker changes the page layout',
-      (await ed.locator('.pg-page.pg-layout--image_left').count()) === 1,
+      (await ed.locator('.mc-canvas .pg-page.pg-layout--image_left').count()) === 1,
     );
     const titleField = ed.locator('.mc-props').getByLabel('Page title', { exact: true });
     await titleField.fill('イラスト選択画面（改）');
     check(
       'page title edits show on the canvas and in the outline',
-      (await ed.locator('.pg-pagetitle').innerText()) === 'イラスト選択画面（改）' &&
+      (await ed.locator('.mc-canvas .pg-pagetitle').innerText()) === 'イラスト選択画面（改）' &&
         (await pageRow('（改）').count()) === 1,
     );
     await titleField.press('Control+z');
@@ -368,24 +368,24 @@ async function startPreview() {
     await ed.getByLabel('Manual title').fill('3Dイラスト PRO');
     check(
       'editing the cover title updates the A4 cover live',
-      (await ed.locator('.pg-cover__title').innerText()) === '3Dイラスト PRO',
+      (await ed.locator('.mc-canvas .pg-cover__title').innerText()) === '3Dイラスト PRO',
     );
     await ed.getByRole('radio', { name: '#0F766E' }).click();
     check(
       'the accent color recolors the cover bar',
       (await ed
-        .locator('.pg-cover__bar')
+        .locator('.mc-canvas .pg-cover__bar')
         .evaluate((el) => getComputedStyle(el).backgroundColor)) === 'rgb(15, 118, 110)',
     );
     await ed.getByLabel('Release date').fill('2027-01-15');
     check(
       'the release date prints in the manual language',
-      (await ed.locator('.pg-cover__meta').innerText()).includes('2027.01.15'),
+      (await ed.locator('.mc-canvas .pg-cover__meta').innerText()).includes('2027.01.15'),
     );
     await ed.getByLabel('Manual language').selectOption('en');
     check(
       'switching the manual language switches printed labels',
-      (await ed.locator('.pg-cover__meta').innerText()).includes('Release date'),
+      (await ed.locator('.mc-canvas .pg-cover__meta').innerText()).includes('Release date'),
     );
     await ed.getByLabel('Manual language').selectOption('ja');
     await ed.screenshot({ path: path.join(output, 'editor-cover.png') });
@@ -393,7 +393,7 @@ async function startPreview() {
 
     // Reload: everything persisted.
     await ed.reload();
-    await ed.locator('.pg-page').waitFor();
+    await ed.locator('.mc-canvas .pg-page').waitFor();
     check(
       'after reload the edits are still there',
       (await chapterRow('施工計画書で使う').count()) === 1 &&
@@ -409,7 +409,7 @@ async function startPreview() {
 
     // Narrow window: panes stack without page-level horizontal overflow.
     await ed.goBack();
-    await ed.locator('.pg-page').waitFor();
+    await ed.locator('.mc-canvas .pg-page').waitFor();
     await ed.setViewportSize({ width: 1000, height: 800 });
     await ed.waitForTimeout(200);
     check(
@@ -433,9 +433,9 @@ async function startPreview() {
     await pe.goto(url);
     await pe.getByRole('link', { name: /3Dイラスト/ }).click();
     await pe.locator('.mc-row--page', { hasText: 'イラスト選択画面' }).click();
-    await pe.locator('.pg-heading', { hasText: 'イラストの選択' }).waitFor();
+    await pe.locator('.mc-canvas .pg-heading', { hasText: 'イラストの選択' }).waitFor();
     const stepTexts = () => pe.locator('.mc-step__text').allInnerTexts();
-    const markerNumbers = () => pe.locator('.pg-shot .pg-marker').allInnerTexts();
+    const markerNumbers = () => pe.locator('.mc-canvas .pg-shot .pg-marker').allInnerTexts();
     const stepEditor = (n) => pe.getByRole('textbox', { name: `Step ${n}`, exact: true });
     const caretToEnd = async (locator) => {
       await locator.click();
@@ -455,7 +455,7 @@ async function startPreview() {
       (await pe.locator('.mc-step').nth(3).locator('.pg-marker--step.is-unlinked').count()) === 1,
     );
     await pe.keyboard.type('最後に [保存] をクリックします。');
-    await pe.locator('.pg-pagetitle').click();
+    await pe.locator('.mc-canvas .pg-pagetitle').click();
     const typed = {
       label: await stepEditor(4).locator('.pg-ui').allInnerTexts(),
       text: await stepEditor(4).evaluate((el) => el.textContent),
@@ -542,7 +542,7 @@ async function startPreview() {
     check('Ctrl+Z restores the step and its marker', (await markerNumbers()).join() === '1,2,3');
 
     // Page title in place.
-    await pe.locator('.pg-pagetitle').click();
+    await pe.locator('.mc-canvas .pg-pagetitle').click();
     await pe.keyboard.press('Control+a');
     await pe.keyboard.type('イラストを選ぶ');
     check(
@@ -552,7 +552,7 @@ async function startPreview() {
     await pe.keyboard.press('Enter');
     check(
       'Enter in the title does not add a line',
-      (await pe.locator('.pg-pagetitle').innerText()) === 'イラストを選ぶ',
+      (await pe.locator('.mc-canvas .pg-pagetitle').innerText()) === 'イラストを選ぶ',
     );
 
     // Notes
@@ -566,7 +566,10 @@ async function startPreview() {
         (await notes.nth(1).innerText()).includes('ヒントの本文'),
     );
     await notes.nth(1).getByLabel('Note type').selectOption('note');
-    check('the note type can be changed', (await pe.locator('.pg-note--note').count()) === 1);
+    check(
+      'the note type can be changed',
+      (await pe.locator('.mc-canvas .pg-note--note').count()) === 1,
+    );
     await notes.nth(1).getByRole('button', { name: 'Move up (Alt+↑)' }).click();
     check('notes can be reordered', (await notes.nth(0).innerText()).includes('ヒントの本文'));
     await notes.nth(0).hover();
@@ -592,15 +595,17 @@ async function startPreview() {
       mimeType: 'image/png',
       buffer: Buffer.from(pngBase64, 'base64'),
     });
-    await pe.locator('.pg-shot img').waitFor();
+    await pe.locator('.mc-canvas .pg-shot img').waitFor();
     check(
       'choosing a file fills the screenshot slot with the right proportions',
-      (await pe.locator('.pg-shot img').evaluate((img) => img.naturalWidth)) === 320 &&
+      (await pe.locator('.mc-canvas .pg-shot img').evaluate((img) => img.naturalWidth)) === 320 &&
         Math.abs(
-          (await pe.locator('.pg-shot').evaluate((el) => el.offsetWidth / el.offsetHeight)) - 1.6,
+          (await pe
+            .locator('.mc-canvas .pg-shot')
+            .evaluate((el) => el.offsetWidth / el.offsetHeight)) - 1.6,
         ) < 0.02,
     );
-    await pe.locator('.pg-shot').hover();
+    await pe.locator('.mc-canvas .pg-shot').hover();
     await pe.getByRole('button', { name: 'Remove' }).click();
     check('Remove empties the slot again', (await pe.locator('.mc-dropzone').count()) === 1);
     await pe.evaluate((b64) => {
@@ -611,7 +616,7 @@ async function startPreview() {
         new ClipboardEvent('paste', { clipboardData: data, bubbles: true }),
       );
     }, pngBase64);
-    await pe.locator('.pg-shot img').waitFor();
+    await pe.locator('.mc-canvas .pg-shot img').waitFor();
     check(
       'Ctrl+V pastes a screenshot into the empty slot',
       (await pe.locator('.mc-dropzone').count()) === 0,
@@ -627,7 +632,9 @@ async function startPreview() {
           new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }),
         );
     }, pngBase64);
-    await pe.waitForFunction(() => document.querySelectorAll('.pg-shot img').length === 2);
+    await pe.waitForFunction(
+      () => document.querySelectorAll('.mc-canvas .pg-shot img').length === 2,
+    );
     check(
       'the two-image layout has a second slot that accepts a dropped file',
       (await pe.locator('.mc-dropzone').count()) === 0,
@@ -645,7 +652,9 @@ async function startPreview() {
         (await stepEditor(4).locator('b').innerText()) === '最後に',
     );
     await pe.locator('.mc-row--page', { hasText: '画像テスト' }).click();
-    await pe.waitForFunction(() => document.querySelectorAll('.pg-shot img').length === 2);
+    await pe.waitForFunction(
+      () => document.querySelectorAll('.mc-canvas .pg-shot img').length === 2,
+    );
     check('after reload both screenshots are there', true);
     await peContext.close();
 
@@ -658,8 +667,8 @@ async function startPreview() {
     await an.goto(url);
     await an.getByRole('link', { name: /3Dイラスト/ }).click();
     await an.locator('.mc-row--page', { hasText: '角度・移動量の設定' }).click();
-    await an.locator('.pg-heading', { hasText: '可動部の編集' }).waitFor();
-    const shot = an.locator('.pg-shot').first();
+    await an.locator('.mc-canvas .pg-heading', { hasText: '可動部の編集' }).waitFor();
+    const shot = an.locator('.mc-canvas .pg-shot').first();
     const at = async (rx, ry) => {
       const b = await shot.boundingBox();
       return { x: b.x + rx * b.width, y: b.y + ry * b.height };
@@ -681,7 +690,7 @@ async function startPreview() {
     const markerAt = (n) => shot.locator('.pg-marker', { hasText: new RegExp(`^${n}$`) });
     const steps = () => an.locator('.mc-step__text').allInnerTexts();
     const tool = (name) => an.getByRole('button', { name, exact: true });
-    const body = () => an.locator('.pg-header').click();
+    const body = () => an.locator('.mc-canvas .pg-header').click();
 
     // Marker tool: click places the next number and a linked step (focused).
     await body();
@@ -886,6 +895,158 @@ async function startPreview() {
         (await shot.locator('.pg-textlabel').innerText()) === '保存ボタン',
     );
     await anContext.close();
+
+    // ═════ Preview and pagination (fresh profile) ═════
+    const pvContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await pvContext.addInitScript(() => localStorage.setItem('inkdesk.language', 'en'));
+    const pv = await pvContext.newPage();
+    pv.on('pageerror', (error) => errors.push(error.message));
+    pv.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    await pv.goto(url);
+    await pv.getByRole('link', { name: /3Dイラスト/ }).click();
+    await pv.locator('.mc-canvas .pg-page').waitFor();
+    const pageLabel = () => pv.locator('.mc-previewbar__page').innerText();
+    const previewPages = pv.locator('.mc-preview__pages .pg-page');
+
+    await pv.getByRole('button', { name: 'Preview' }).click();
+    await pv.locator('.mc-preview').waitFor();
+    await pv.waitForFunction(
+      () => document.querySelector('.mc-previewbar__page')?.textContent === 'Page 3 of 10',
+    );
+    check(
+      'Preview opens on the selected page and shows all 10 pages with thumbnails',
+      /#\/manuals\/[^/]+\/preview$/.test(pv.url()) &&
+        (await previewPages.count()) === 10 &&
+        (await pv.locator('.mc-thumb').count()) === 10 &&
+        (await pv.locator('.mc-thumb[aria-current="page"] .mc-thumb__no').innerText()) === '3',
+    );
+    check(
+      'Preview pages are the print templates (no editing chrome)',
+      (await pv.locator('.mc-preview__pages [contenteditable]').count()) === 0 &&
+        (await pv.locator('.mc-preview__pages .mc-edit-only').count()) === 0 &&
+        (await pv.locator('.mc-preview__pages [data-annotation]').count()) === 0,
+    );
+    check(
+      'markers and arrowheads render in Preview',
+      (await pv.locator('.mc-preview__pages .pg-shot .pg-marker').count()) >= 21,
+    );
+    await pv.keyboard.press('PageDown');
+    await pv.waitForFunction(
+      () => document.querySelector('.mc-previewbar__page')?.textContent === 'Page 4 of 10',
+    );
+    await pv.keyboard.press('End');
+    await pv.waitForFunction(
+      () => document.querySelector('.mc-previewbar__page')?.textContent === 'Page 10 of 10',
+    );
+    check('PgDn and End move through the pages', (await pageLabel()) === 'Page 10 of 10');
+    await pv.locator('.mc-thumb[data-thumb="2"]').click();
+    await pv.waitForFunction(
+      () => document.querySelector('.mc-previewbar__page')?.textContent === 'Page 2 of 10',
+    );
+    await pv.locator('.mc-preview__pages .pg-toc__row', { hasText: '可動部の編集' }).click();
+    await pv.waitForFunction(
+      () => document.querySelector('.mc-previewbar__page')?.textContent === 'Page 7 of 10',
+    );
+    check(
+      'a TOC row jumps to its page inside Preview',
+      /#\/manuals\/[^/]+\/preview$/.test(pv.url()),
+    );
+    await pv.getByLabel('Zoom level', { exact: true }).selectOption('0.5');
+    const width50 = await previewPages.first().evaluate((el) => el.getBoundingClientRect().width);
+    await pv.getByRole('button', { name: 'Zoom in (Ctrl++)' }).click();
+    const width75 = await previewPages.first().evaluate((el) => el.getBoundingClientRect().width);
+    check(
+      'zoom sets the page size (50 % → 75 %)',
+      Math.abs(width50 - 396.7) < 2 && Math.abs(width75 - 595) < 2,
+    );
+    await pv.screenshot({ path: path.join(output, 'preview.png') });
+    await pv.keyboard.press('Escape');
+    await pv.locator('.mc-editor').waitFor();
+    check('Esc returns to the editor', !/preview$/.test(pv.url()));
+
+    // Overflow: make シーンの保存 too long for one sheet.
+    await pv.locator('.mc-row--page', { hasText: 'シーンの保存' }).click();
+    await pv.getByRole('textbox', { name: 'Step 3', exact: true }).click();
+    await pv.keyboard.press('Control+End');
+    for (let i = 4; i <= 16; i++) {
+      await pv.keyboard.press('Enter');
+      await pv.keyboard.type(
+        `手順 ${i}：設定内容を確認し、必要に応じて値を変更してから [OK] をクリックして画面を閉じます。`,
+      );
+    }
+    await pv.locator('.mc-overflow').waitFor();
+    check(
+      'the editor warns that the page continues on the next sheet',
+      (await pv.locator('.mc-overflow').innerText()).includes('p.8–9'),
+    );
+    check(
+      'outline page numbers follow the real layout',
+      (await pv
+        .locator('.mc-row--page', { hasText: '看板画像の差し替え' })
+        .locator('.mc-row__page')
+        .innerText()) === 'p.10' &&
+        (await pv.locator('[data-row="support"] .mc-row__page').innerText()) === 'p.11',
+    );
+    await pv.getByRole('button', { name: 'Preview' }).click();
+    await pv.waitForFunction(
+      () => document.querySelector('.mc-previewbar__page')?.textContent === 'Page 8 of 11',
+    );
+    const sheets = pv
+      .locator('.mc-preview__pages .pg-page--content')
+      .filter({ hasText: 'シーンの保存' });
+    const continued = pv
+      .locator('.mc-preview__pages .pg-page--content')
+      .filter({ hasText: '可動部の編集（続き）' });
+    const stepsOnSheets = await pv
+      .locator('.mc-preview__pages .pg-page')
+      .evaluateAll((pages) =>
+        pages
+          .filter((pg) => pg.dataset.page === '8' || pg.dataset.page === '9')
+          .map((pg) =>
+            [...pg.querySelectorAll('.pg-steps li .pg-marker--step')].map((m) => m.textContent),
+          ),
+      );
+    check(
+      'the long page prints on two sheets: header, “（続き）” heading and footer repeat',
+      (await sheets.count()) === 1 &&
+        (await continued.count()) === 1 &&
+        (await continued.locator('.pg-header').count()) === 1 &&
+        (await continued.locator('.pg-footer').innerText()).includes('— 9 —'),
+    );
+    check(
+      'all 16 steps are printed once, in order, across the two sheets',
+      stepsOnSheets.flat().join() === Array.from({ length: 16 }, (_, i) => i + 1).join() &&
+        stepsOnSheets[1].length > 0,
+    );
+    check(
+      'no sheet content runs past the bottom of the page',
+      await pv.locator('.mc-preview__pages .pg-page').evaluateAll((pages) =>
+        pages.every((pg) => {
+          const footer = pg.querySelector('.pg-footer, .pg-cover__copyright');
+          const limit = pg.getBoundingClientRect().bottom + 0.5;
+          return (
+            [...pg.children].every((child) => child.getBoundingClientRect().bottom <= limit) &&
+            (!footer || footer.getBoundingClientRect().bottom <= limit)
+          );
+        }),
+      ),
+    );
+    await pv.locator('.mc-thumb[data-thumb="2"]').click();
+    check(
+      'the TOC uses the real page numbers (05 → p.10, Support → p.11)',
+      (await pv
+        .locator('.mc-preview__pages .pg-toc__row', { hasText: '画像の変更' })
+        .locator('.pg-toc__page')
+        .innerText()) === '10' &&
+        (await pv
+          .locator('.mc-preview__pages .pg-toc__row', { hasText: 'サポート' })
+          .locator('.pg-toc__page')
+          .innerText()) === '11',
+    );
+    await pv.locator('.mc-thumb[data-thumb="9"]').click();
+    await pv.waitForTimeout(400);
+    await pv.screenshot({ path: path.join(output, 'preview-continued.png') });
+    await pvContext.close();
 
     // Vietnamese UI
     await page.evaluate(() => localStorage.setItem('inkdesk.language', 'vi'));

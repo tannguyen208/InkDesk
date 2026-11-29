@@ -4,23 +4,30 @@ Planned InkDesk module for authoring software operation manuals (screenshots,
 numbered callouts, step text) and exporting them as A4 PDF in the style of
 Japanese enterprise manuals.
 
-**Status (2026-11-29):** milestones 1–5 of [implementation-plan.md](implementation-plan.md)
-are implemented (source changed, built and tested locally; not packaged or
-installed): data model, storage + IPC, sample manual, the Manual CMS window
-(tray menu / dock right-click → Manuals), the Manual List, the editor shell
-(outline with drag & drop and automatic numbering, undo/redo, autosave, cover
-settings with a live A4 preview), the page editor (text, steps and notes edited
-in place, screenshots by picker, drop or Ctrl+V) and the annotation engine
-(numbered markers linked to steps, highlight boxes, arrows, text labels;
-drag, resize, nudge, delete, selection sync and the Selection tab). Preview,
-PDF export and the Issues panel (milestones 6–8) are not built yet; their
-buttons are disabled.
+**Status (2026-11-29):** all 8 milestones of [implementation-plan.md](implementation-plan.md)
+are implemented in source, and the CMS is now part of the InkDesk overlay
+window (one window, two modes) instead of a second window. Milestones 1–6 were
+built and tested locally before that change; milestones 7 (PDF export), 8
+(Issues, Publish) and the single-window merge are built but **not run or
+tested yet**. Nothing is packaged or installed.
+
+Inside InkDesk: tray menu or dock right-click → Manuals switches the overlay
+window to **Manuals mode** (the CMS covers the window, the window leaves
+always-on-top and gets a taskbar button, Esc belongs to the CMS);
+**Drawing** in the CMS header switches back (the drawing overlay returns on
+top; the CMS reopens where it was). Screenshot drawings are InkDesk drawing
+elements edited in the Static Capture image editor (click a screenshot or
+**Edit drawing**): all desktop drawing tools, numbered markers are Listing
+markers and their notes are the step texts (synced both ways).
+**Capture from InkDesk** snips the screen into the current page; the drawings
+inside the snip stay editable and Listing markers become steps. `manuals.html`
+remains as the standalone page for the browser preview and the hidden PDF print window.
 
 How to run and test:
 
 ```powershell
 npm run build
-npm start                         # tray icon → Manuals
+npm start                         # tray icon or dock right-click → Manuals
 npm run dev:web                   # then open http://127.0.0.1:5173/manuals.html (in-browser store)
 node tests/manuals-model.cjs      # model, renumbering, sample manual
 node tests/manuals-store.cjs      # storage, IPC guard, asset protocol

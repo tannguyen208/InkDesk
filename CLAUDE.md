@@ -45,7 +45,11 @@ The pinned SDK is modified via Rolldown/Vite plugins in `scripts/*.mjs` (`pinned
 
 ### Modes and invariants
 
+Manuals mode (Manual CMS, `docs/manual-cms/`): the same overlay window shows the CMS as a full-window layer (`setManualsMode` in `electron/main.cjs`: not always-on-top, taskbar button, Esc released; App blocks key/clipboard events from the drawing editor). Screenshot drawings in manuals are drawing (Excalidraw) elements edited in Static Capture's manual mode; numbered markers are Listing markers whose notes are the step texts (`src/features/manuals/model/sceneSync.js`, `drawing/scene.js`).
+
 From `docs/live-zoom-architecture.md` / `docs/unscaled-live-zoom.md`: NORMAL (canvas fixed at viewport (0,0), scale 1 — wheel/pan gestures are blocked so ink stays aligned with the desktop), LIVE_ZOOM_INTERACT / DRAW / PAN, and STATIC_CAPTURE (separate Excalidraw instance over an immutable captured bitmap). Never fake live zoom by enlarging a screenshot; never globally intercept Space or Ctrl+wheel. Per-item details (arrowheads, roundness, dash, stroke width) are fixed by the zoom level at creation time (`features/drawing/strokeZoom.js`).
+
+Smart Listing (`src/features/listing/smart/`, `docs/smart-listing.md`): the Listing tool with 36 presets (format × shape × connector × rich layout), numbering groups and an element sync engine; classic circle markers stay ellipse + label. While Listing is active, N / Shift+N / R / [ ] / Esc are Listing keys (R is Rectangle otherwise), and the global Esc exits the tool instead of hiding.
 
 Current shortcuts (supersede older docs mentioning F1/Ctrl+F1): Esc saves the scene to `last-removed.json` then clears and hides; F11 shows; Shift+F11 shows and restores; Ctrl+F11 clears all. Ctrl+Alt+D shows and enables drawing; the Ctrl+Alt+T draw/desktop toggle was removed in 1.1.0. Autosave lives at `%APPDATA%\inkdesk\recovery.excalidraw`. See `docs/current-update.md` and `docs/modes-and-shortcuts.md`.
 

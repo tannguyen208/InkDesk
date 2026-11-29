@@ -23,10 +23,17 @@ app.whenReady().then(async () => {
     await fs.mkdir(work, { recursive: true });
     const trashed = [];
     const root = path.join(app.getPath('userData'), 'manuals');
-    const manualWindow = require('../electron/manual-window.cjs')({
-      BrowserWindow,
-      t: () => 'InkDesk · Manuals',
-      distDir: path.resolve(__dirname, '../dist'),
+    // The standalone CMS page (manuals.html, the same page the PDF print view
+    // uses); in the app the CMS is a mode of the overlay window.
+    const win = new BrowserWindow({
+      width: 1360,
+      height: 860,
+      show: false,
+      webPreferences: {
+        preload: path.resolve(__dirname, '../electron/preload.cjs'),
+        contextIsolation: true,
+        sandbox: true,
+      },
     });
     manuals.registerManualIpc({
       ipcMain,
@@ -36,11 +43,10 @@ app.whenReady().then(async () => {
         user: 'electron-test',
         trash: async (folder) => trashed.push(folder),
       }),
-      isTrusted: (event) => manualWindow.owns(event.sender),
-      openWindow: () => manualWindow.open(),
+      isTrusted: (event) => event.sender === win.webContents,
+      openWindow: () => {},
     });
-    await manualWindow.open();
-    const win = manualWindow.window;
+    await win.loadFile(path.resolve(__dirname, '../dist/manuals.html'), { hash: '/manuals' });
     const run = (code) => win.webContents.executeJavaScript(code);
     const waitFor = async (code, ms = 15000) => {
       const end = Date.now() + ms;
@@ -92,7 +98,7 @@ app.whenReady().then(async () => {
     check(
       'the editor renders the screenshot from inkdesk-asset:// on the A4 canvas',
       await waitFor(
-        "(() => { const img = document.querySelector('.pg-shot img'); return !!img && img.complete && img.naturalWidth === 640; })()",
+        "(() => { const img = document.querySelector('.mc-canvas .pg-shot img'); return !!img && img.complete && img.naturalWidth === 640; })()",
       ),
     );
     await run(`(() => {
@@ -104,7 +110,7 @@ app.whenReady().then(async () => {
     check(
       'the edit shows on the canvas',
       await waitFor(
-        "document.querySelector('.pg-pagetitle')?.textContent === '起動と配置 (Electron)'",
+        "document.querySelector('.mc-canvas .pg-pagetitle')?.textContent === '起動と配置 (Electron)'",
       ),
     );
     check(
@@ -135,7 +141,7 @@ app.whenReady().then(async () => {
     })()`);
     check(
       'a pasted screenshot replaces the page image',
-      await waitFor("document.querySelector('.pg-shot img')?.naturalWidth === 300"),
+      await waitFor("document.querySelector('.mc-canvas .pg-shot img')?.naturalWidth === 300"),
     );
     check(
       'autosave reports Saved after the paste',

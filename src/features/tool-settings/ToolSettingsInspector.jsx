@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  Options,
-  Palette,
-  NumericField,
-  DimensionControl,
-  Field,
-} from './components/SettingsFields.jsx';
+import { Options, Palette, NumericField, Field } from './components/SettingsFields.jsx';
 import ToolSettingsPanel from './ToolSettingsPanel.jsx';
 import CompactOptions from '../../shared/ui/CompactOptions.jsx';
 import SettingsIcon from '../../shared/ui/SettingsIcon.jsx';
@@ -14,6 +8,7 @@ import { resolveListingStyle } from '../listing/listing.js';
 import { t, useLanguage } from '../../shared/i18n/index.js';
 const STROKES = ['#1e1e1e', '#e03131', '#1971c2', '#2f9e44', '#f08c00'];
 const BACKGROUNDS = ['transparent', '#e03131', '#a5d8ff', '#b2f2bb', '#ffec99'];
+const TEXT_COLORS = ['#ffffff', '#1e1e1e', '#e03131', '#1971c2', '#ffec99'];
 const Glyph = ({ path }) => (
   <svg
     width="20"
@@ -37,17 +32,20 @@ export default function ListingInspector({
   sourceColor,
   onSettingsChange,
   onNotes,
-  onExport,
   native = false,
   tool = 'listing',
   features = {},
   onLayer,
   extraControls,
+  smart,
 }) {
   useLanguage();
   const style = native ? settings : resolveListingStyle(settings, sourceColor, next);
   const change = onSettingsChange;
-  const show = (key) => !native || Boolean(features[key]);
+  // The Listing inspector only edits colours (stroke, background, text); the
+  // rest of a marker's look is fixed or comes from the Smart Listing preset.
+  const LISTING_FIELDS = ['strokeColor', 'backgroundColor', 'textColor'];
+  const show = (key) => (native ? Boolean(features[key]) : LISTING_FIELDS.includes(key));
   const layers = (key, shift) => {
     if (onLayer) {
       onLayer(key, shift);
@@ -79,32 +77,27 @@ export default function ListingInspector({
     <ToolSettingsPanel
       tool={tool}
       native={native}
-      badge={native ? null : '#' + next}
       selected={hasSelection}
       footer={
         !native && (
           <div className="listing-inspector-footer">
             <button
+              type="button"
+              className="listing-notes-button"
               title={actionLabel('notes')}
               aria-label={actionLabel('notes')}
               onClick={onNotes}
             >
               <SettingsIcon name="notes" />
-              <span>{items.length}</span>
-            </button>
-            <button
-              title={actionLabel('export')}
-              aria-label={actionLabel('export')}
-              onClick={onExport}
-              disabled={!api}
-            >
-              <SettingsIcon name="export" />
+              <span className="listing-notes-button__label">{actionLabel('notes')}</span>
+              <span className="listing-notes-button__count">{items.length}</span>
             </button>
           </div>
         )
       }
     >
       <div className="listing-inspector-fields">
+        {!native && smart}
         {show('strokeColor') && (
           <Field label={t('field.stroke')}>
             <Palette
@@ -131,6 +124,16 @@ export default function ListingInspector({
                       },
                 )
               }
+            />
+          </Field>
+        )}
+        {show('textColor') && (
+          <Field label={t('field.text')}>
+            <Palette
+              name={t('field.textColor')}
+              colors={TEXT_COLORS}
+              value={style.textColor}
+              onChange={(textColor) => change({ textColor })}
             />
           </Field>
         )}
@@ -247,7 +250,7 @@ export default function ListingInspector({
             />
           </Field>
         )}
-        {show('text') && (
+        {(native ? show('text') : show('fontFamily')) && (
           <Field label={t('field.fontFamily')}>
             <Options
               name={t('field.fontFamily')}
@@ -276,22 +279,6 @@ export default function ListingInspector({
               onChange={(fontSize) => change({ fontSize })}
             />
           </Field>
-        )}
-        {!native && (
-          <div className="listing-dimension-ranges">
-            <DimensionControl
-              label={t('field.width')}
-              name={t('field.width')}
-              value={settings.width}
-              onChange={(width) => change({ width })}
-            />
-            <DimensionControl
-              label={t('field.height')}
-              name={t('field.height')}
-              value={settings.height}
-              onChange={(height) => change({ height })}
-            />
-          </div>
         )}
         {show('text') && (
           <div className="listing-inspector-sizes listing-single-size">
@@ -353,11 +340,6 @@ export default function ListingInspector({
               onChange={(verticalAlign) => change({ verticalAlign })}
             />
           </Field>
-        )}
-        {!native && (
-          <div className="listing-inspector-weight">
-            {t('listing.fontWeight')} <span>{t('listing.bold')}</span>
-          </div>
         )}
         {extraControls}
         {show('opacity') && (

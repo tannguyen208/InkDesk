@@ -4,8 +4,13 @@ const path = require('node:path');
   const root = path.resolve(__dirname, '..');
   const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'));
   let text =
-    'INKDESK — THIRD-PARTY NOTICES\n\nThis application embeds Excalidraw 0.18.1 (MIT), React and React DOM (MIT), and the Electron runtime (MIT).\nElectron and Chromium licenses are shipped separately in LICENSE and LICENSES.chromium.html in the portable runtime.\nFont files distributed with Excalidraw retain their original licenses; see each font attribution below.\n\n';
+    'INKDESK — THIRD-PARTY NOTICES\n\nThis application embeds Excalidraw 0.18.1 (MIT), React and React DOM (MIT), the Electron runtime (MIT), and icon geometry from Lucide (ISC). The Manual CMS bundles the Inter and Noto Sans JP fonts (SIL OFL 1.1).\nElectron and Chromium licenses are shipped separately in LICENSE and LICENSES.chromium.html in the portable runtime.\nFont files distributed with Excalidraw retain their original licenses; see each font attribution below.\n\n';
   text += await fs.readFile(path.join(root, 'assets/EXCALIDRAW-LICENSE.txt'), 'utf8');
+  text +=
+    '\n\n' +
+    '='.repeat(72) +
+    '\n' +
+    (await fs.readFile(path.join(root, 'assets/LUCIDE-LICENSE.txt'), 'utf8'));
   for (const [directory, pkg] of Object.entries(lock.packages)) {
     if (!directory || pkg.dev) continue;
     const location = path.join(root, directory);

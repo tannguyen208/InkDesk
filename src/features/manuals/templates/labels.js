@@ -4,6 +4,7 @@
 const LABELS = {
   ja: {
     contents: '目次',
+    continued: '（続き）',
     legendTitle: '本書の表記について',
     legendMarker: '画面上の番号は手順の番号に対応しています。',
     legendBracket: '[ ] はボタン・メニュー名を表します。',
@@ -21,6 +22,7 @@ const LABELS = {
   },
   en: {
     contents: 'Contents',
+    continued: ' (continued)',
     legendTitle: 'About this manual',
     legendMarker: 'Numbers on the screens correspond to the step numbers.',
     legendBracket: '[ ] indicates a button or menu name.',
@@ -38,6 +40,7 @@ const LABELS = {
   },
   vi: {
     contents: 'Mục lục',
+    continued: ' (tiếp theo)',
     legendTitle: 'Quy ước trong tài liệu',
     legendMarker: 'Số trên màn hình tương ứng với số thứ tự của bước.',
     legendBracket: '[ ] là tên nút hoặc menu.',

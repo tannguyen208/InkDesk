@@ -161,8 +161,36 @@ export const api = {
   duplicate: (id, options) => backend.duplicate(id, options),
   remove: (id) => backend.remove(id),
   addAsset: (id, asset) => backend.addAsset(id, asset),
+  /**
+   * The image data of an Asset as a Blob (the screenshot editor needs the
+   * bytes). In the app it is read by the main process over IPC: fetch() of
+   * the inkdesk-asset: scheme is not allowed by the page's CSP.
+   */
+  assetBlob: async (manualId, asset) => {
+    if (!asset) throw new Error('Missing image');
+    if (bridge?.readAsset) {
+      const bytes = await bridge.readAsset(manualId, asset.file);
+      return new Blob([bytes], { type: asset.mime || 'image/png' });
+    }
+    return (await fetch(backend.assetUrl(manualId, asset.file))).blob();
+  },
   /** URL for an Asset of a manual (inkdesk-asset:// in Electron). */
   assetUrl: (manualId, asset) => (asset ? backend.assetUrl(manualId, asset.file) : ''),
+  /** PDF export runs in the desktop app only (Chromium printToPDF in the main process). */
+  canExport: !!bridge?.exportPdf,
+  exportPdf: (request) => {
+    if (!bridge?.exportPdf) {
+      const error = new Error('PDF export needs the InkDesk desktop app');
+      error.code = 'unsupported';
+      return Promise.reject(error);
+    }
+    return bridge.exportPdf(request);
+  },
+  onExportProgress: (callback) => bridge?.onExportProgress?.(callback) ?? (() => {}),
+  openExported: (filePath, reveal) => bridge.openExported(filePath, reveal),
+  printJob: (jobId) => bridge.printJob(jobId),
+  printReady: (jobId, info) => bridge.printReady(jobId, info),
+  printFailed: (jobId, message) => bridge.printFailed(jobId, message),
 };
 
 /**

@@ -3,6 +3,7 @@ import { useMt } from '../i18n.js';
 import * as ops from '../model/ops.js';
 import { TextField, TextArea, SelectField, Section } from './fields.jsx';
 import { importImage, IMAGE_ACCEPT } from './importImage.js';
+import Icon from '../../../shared/ui/Icon.jsx';
 
 const ACCENTS = ['#2457D6', '#0F766E', '#B45309', '#1B1F24'];
 
@@ -79,18 +80,23 @@ export default function CoverSettings({ manual, apply, assetUrl }) {
             </div>
             <button
               type="button"
-              className="mc-btn mc-btn--sm"
+              className={logo ? 'mc-btn mc-btn--icon' : 'mc-btn mc-btn--sm'}
+              aria-label={logo ? mt('cover.replaceLogo') : undefined}
+              title={logo ? mt('cover.replaceLogo') : undefined}
               onClick={() => file.current?.click()}
             >
-              {logo ? mt('cover.replaceLogo') : mt('cover.uploadLogo')}
+              <Icon type={logo ? 'replace' : 'image-plus'} size={16} strokeWidth={2} />
+              {!logo && mt('cover.uploadLogo')}
             </button>
             {logo && (
               <button
                 type="button"
-                className="mc-btn mc-btn--sm"
+                className="mc-btn mc-btn--icon"
+                aria-label={mt('cover.removeLogo')}
+                title={mt('cover.removeLogo')}
                 onClick={() => apply((m) => ops.updateManual(m, { logoAssetId: null }))}
               >
-                {mt('cover.removeLogo')}
+                <Icon type="trash" size={16} strokeWidth={2} />
               </button>
             )}
             <input

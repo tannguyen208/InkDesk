@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('inkdesk', {
   setInteractionLock: (value) => ipcRenderer.send('overlay:lock', value),
   captureRegion: (rect) => ipcRenderer.invoke('zoom:capture', rect),
   setSnipActive: (value) => ipcRenderer.send('snip:active', value === true),
+  setListingActive: (value) => ipcRenderer.send('listing:active', value === true),
   listSnipWindows: () => ipcRenderer.invoke('snip:windows'),
   snipOutput: (content, save = true) => ipcRenderer.invoke('snip:output', { content, save }),
   hide: () => ipcRenderer.invoke('window:hide'),
@@ -73,6 +74,8 @@ contextBridge.exposeInMainWorld('inkdesk', {
   // CMS window, except openWindow (used by the overlay's dock menu).
   manuals: {
     openWindow: () => ipcRenderer.invoke('manuals:open-window'),
+    // Manual CMS mode of the overlay window (true = Manuals, false = drawing).
+    setMode: (value) => ipcRenderer.invoke('manuals:mode', value === true),
     user: () => ipcRenderer.invoke('manuals:user'),
     list: () => ipcRenderer.invoke('manuals:list'),
     get: (id) => ipcRenderer.invoke('manuals:get', String(id)),
@@ -81,8 +84,22 @@ contextBridge.exposeInMainWorld('inkdesk', {
     duplicate: (id, options) => ipcRenderer.invoke('manuals:duplicate', String(id), options),
     remove: (id) => ipcRenderer.invoke('manuals:remove', String(id)),
     addAsset: (id, asset) => ipcRenderer.invoke('manuals:asset-add', String(id), asset),
+    readAsset: (id, file) => ipcRenderer.invoke('manuals:asset-read', String(id), String(file)),
     isSeeded: () => ipcRenderer.invoke('manuals:seeded'),
     markSeeded: () => ipcRenderer.invoke('manuals:mark-seeded'),
+    // PDF export (CMS window) and the hidden print window's job protocol.
+    exportPdf: (request) => ipcRenderer.invoke('manuals:export', request),
+    onExportProgress: (callback) => {
+      const fn = (_event, progress) => callback(progress);
+      ipcRenderer.on('manuals:export-progress', fn);
+      return () => ipcRenderer.removeListener('manuals:export-progress', fn);
+    },
+    openExported: (filePath, reveal = false) =>
+      ipcRenderer.invoke('manuals:export-open', String(filePath), reveal === true),
+    printJob: (jobId) => ipcRenderer.invoke('manuals:print-job', String(jobId)),
+    printReady: (jobId, info) => ipcRenderer.invoke('manuals:print-ready', String(jobId), info),
+    printFailed: (jobId, message) =>
+      ipcRenderer.invoke('manuals:print-failed', String(jobId), String(message)),
   },
   onCommand: (callback) => {
     commandListeners.add(callback);

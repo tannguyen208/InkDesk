@@ -1,37 +1,37 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useMt } from '../i18n.js';
 import * as ops from '../model/ops.js';
 import { fromMarkup, toMarkup } from '../model/richText.js';
 import { TextField, TextArea, Section } from './fields.jsx';
 import CoverSettings from './CoverSettings.jsx';
-import SelectionProps from './SelectionProps.jsx';
+import IssuesPanel from './IssuesPanel.jsx';
 
 const LAYOUTS = ['image_top', 'image_left', 'two_images'];
 
-/** Right pane: Selection / Page / Issues tabs. */
+/**
+ * Right pane: Page / Issues tabs. (Drawings on screenshots, including the
+ * numbered markers, are edited in the screenshot editor, which has its own
+ * properties inspector.)
+ */
 export default function PropertiesPanel({
   manual,
   selection,
   apply,
   assetUrl,
-  annotationSelection,
-  requestDeleteAnnotation,
+  tab,
+  setTab,
+  issues,
+  onGoToIssue,
 }) {
   const mt = useMt();
-  const [tab, setTab] = useState('page');
-  // Selecting another outline item shows its page settings; selecting an
-  // annotation on the canvas shows its properties.
-  useEffect(() => setTab('page'), [selection.kind, selection.id]);
-  const selectedAnnotation = annotationSelection?.annotationId;
-  const fromCanvas = annotationSelection?.source === 'canvas';
+  // Selecting another outline item shows its page settings (except when the
+  // Issues panel itself navigated there).
   useEffect(() => {
-    if (selectedAnnotation && fromCanvas) setTab('selection');
-  }, [selectedAnnotation, fromCanvas]);
-  const page = selection.kind === 'page' ? ops.findPage(manual, selection.id)?.page : null;
+    if (selection.via !== 'issue') setTab('page');
+  }, [selection.kind, selection.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs = [
-    ['selection', mt('props.selection')],
     ['page', mt('props.page')],
-    ['issues', mt('props.issues', { count: 0 })],
+    ['issues', mt('props.issues', { count: issues.length })],
   ];
   return (
     <aside className="mc-props" aria-label={mt('props.title')}>
@@ -57,15 +57,7 @@ export default function PropertiesPanel({
         id={`mc-tabpanel-${tab}`}
         aria-labelledby={`mc-tab-${tab}`}
       >
-        {tab === 'selection' && (
-          <SelectionProps
-            page={page}
-            annotationId={selectedAnnotation}
-            apply={apply}
-            onDelete={requestDeleteAnnotation}
-          />
-        )}
-        {tab === 'issues' && <p className="mc-muted">{mt('props.noIssues')}</p>}
+        {tab === 'issues' && <IssuesPanel issues={issues} onGoTo={onGoToIssue} />}
         {tab === 'page' && (
           <PageTab manual={manual} selection={selection} apply={apply} assetUrl={assetUrl} />
         )}

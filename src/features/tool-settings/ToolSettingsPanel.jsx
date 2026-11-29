@@ -26,10 +26,14 @@ export default function ToolSettingsPanel({
           <Icon type={iconPaths[tool] ? tool : 'sliders'} size={18} />
         </span>
         <div>
-          <small>{t('tools.header')}</small>
-          <strong>{title}</strong>
+          <small title={t('tools.header')}>{t('tools.header')}</small>
+          <strong title={title}>{title}</strong>
         </div>
-        {badge && <span className="tool-settings-badge">{badge}</span>}
+        {badge && (
+          <span className="tool-settings-badge" title={badge}>
+            {badge}
+          </span>
+        )}
       </header>
       <div className="tool-settings-content">{children}</div>
       <footer className="tool-settings-footer">

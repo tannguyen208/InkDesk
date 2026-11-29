@@ -3,6 +3,7 @@ import { useMt } from '../i18n.js';
 import { initials } from '../model/format.js';
 import { hrefFor } from '../router.js';
 import logoUrl from '../../../../assets/icon.svg?url';
+import BackToDrawing from './BackToDrawing.jsx';
 
 /** App header: logo, nav (only Manuals exists today), user avatar. */
 export default function TopNav({ user, children }) {
@@ -31,6 +32,7 @@ export default function TopNav({ user, children }) {
         </nav>
       )}
       <div className="mc-spacer" />
+      <BackToDrawing />
       <div className="mc-avatar" title={user} aria-label={user}>
         {initials(user)}
       </div>

@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useMt } from '../i18n.js';
+import { api } from '../api.js';
 import * as ops from '../model/ops.js';
 import { ContentPage, NOTE_ICONS } from '../templates/pages.jsx';
 import { pageLabels } from '../templates/labels.js';
@@ -8,9 +9,28 @@ import RichEditor from './RichEditor.jsx';
 import AnnotationToolbar from './AnnotationToolbar.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
 import { importImage, IMAGE_ACCEPT } from './importImage.js';
-import { useAnnotationEngine } from './annotationEngine.jsx';
+import { newId } from '../model/schema.js';
+import {
+  listingMarkers,
+  sceneFrame,
+  syncStepsWithScene,
+  usedFiles,
+  withStepNotes,
+} from '../model/sceneSync.js';
+import { keyTarget, useManualsHost } from '../host.js';
+import Icon from '../../../shared/ui/Icon.jsx';
 
 const NOTE_KINDS = ['hint', 'warning', 'note'];
+// The Static Capture editor (InkDesk's image editor), in manual mode.
+const StaticCapture = lazy(() => import('../../capture/StaticCapture.jsx'));
+
+const blobToDataUrl = (blob) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 
 /**
  * Center pane for a content page: toolbar + the A4 ContentPage template with
@@ -25,6 +45,7 @@ export default function PageEditor({
   apply,
   showToast,
   annotations,
+  overflow,
 }) {
   const mt = useMt();
   const { chapter, chapterIndex, page, pageIndex } = found;
@@ -35,28 +56,12 @@ export default function PageEditor({
   const [focusId, setFocusId] = useState(null);
   const editors = useRef(new Map());
   const host = useRef(null);
-  const { tool, setTool, color, setColor, selection, setSelection, requestDelete } = annotations;
-  const engine = useAnnotationEngine({
-    page,
-    apply,
-    tool,
-    setTool,
-    color,
-    selection,
-    setSelection,
-    defaultText: mt('marker.defaultText'),
-    onMarkerPlaced: (stepId) => {
-      const step = page.steps.find((s) => s.id === stepId);
-      // A new (empty) step gets the caret so its text can be typed right away.
-      if (!step || !step.richText.length) setFocusId(stepId);
-    },
-    onDeleteMarker: (marker) => requestDelete(marker.id),
-  });
-  const onColor = (next) => {
-    setColor(next);
-    if (selection?.annotationId)
-      apply((m) => ops.updateAnnotation(m, page.id, selection.annotationId, { color: next }));
-  };
+  // Step highlighted by the Issues panel ("Go to page").
+  const { selection } = annotations;
+  const manualsHost = useManualsHost();
+  // The screenshot being edited in the Static editor.
+  const [editing, setEditing] = useState(null);
+  const [editorProperties, setEditorProperties] = useState(true);
   const visibleImages =
     page.layout === 'two_images' ? page.images.slice(0, 2) : page.images.slice(0, 1);
 
@@ -93,6 +98,98 @@ export default function PageEditor({
       showToast(mt('page.imageFailed', { message: error.message }), 'error');
     }
   };
+  /**
+   * Drawings of one screenshot after editing (or a capture): the page's steps
+   * follow its Listing markers (notes ⇄ step text, new markers → new steps)
+   * and the markers are numbered by step order.
+   */
+  const commitScene = async (image, { frame, elements, files }) => {
+    const before = new Set(listingMarkers(image.scene?.elements || []).map((m) => m.id));
+    const steps = syncStepsWithScene(page.steps, before, elements, newId);
+    const { relabelScene } = await import('../drawing/scene.js');
+    const relabeled = relabelScene(elements, steps);
+    return {
+      scene: { frame, elements: relabeled, files: usedFiles(relabeled, files) },
+      steps,
+    };
+  };
+  // Opens the screenshot in the Static editor with its drawings; the step
+  // texts are written into the Listing notes first.
+  const openEditor = async (imageId) => {
+    const image = page.images.find((i) => i.id === imageId);
+    if (!image?.assetId || !manualsHost.embedded) return;
+    try {
+      const blob = await api.assetBlob(manual.id, manual.assets[image.assetId]);
+      const dataUrl = await blobToDataUrl(blob);
+      const { relabelScene } = await import('../drawing/scene.js');
+      const frame = sceneFrame(image);
+      setEditing({
+        imageId,
+        frame,
+        image: {
+          dataUrl,
+          width: frame.width,
+          height: frame.height,
+          pixelWidth: image.naturalWidth || frame.width,
+          pixelHeight: image.naturalHeight || frame.height,
+        },
+        elements: withStepNotes(relabelScene(image.scene?.elements || [], page.steps), page.steps),
+        files: image.scene?.files || {},
+      });
+    } catch (error) {
+      showToast(mt('page.editFailed', { message: error.message }), 'error');
+    }
+  };
+  const finishEditing = async ({ elements, files }) => {
+    const target = editing;
+    const image = page.images.find((i) => i.id === target.imageId);
+    setEditing(null);
+    if (!image) return;
+    const result = await commitScene(image, { frame: target.frame, elements, files });
+    apply((m) => ops.setImageScene(m, page.id, image.id, result));
+  };
+  // Capture from InkDesk: the snipped desktop becomes the screenshot and the
+  // drawings inside the snip stay editable drawings (Listing → steps).
+  const placeCapture = async ({ blob, elements = [], files = {}, frame }) => {
+    const imageId = pasteTarget();
+    const image = page.images.find((i) => i.id === imageId);
+    if (!image) return;
+    try {
+      const asset = await importImage(
+        manual.id,
+        new File([blob], 'capture.png', { type: 'image/png' }),
+      );
+      const result = await commitScene(image, {
+        frame: frame || { width: asset.width, height: asset.height },
+        elements,
+        files,
+      });
+      apply((m) =>
+        ops.setImageScene(
+          ops.setImageAsset(ops.addAsset(m, asset), page.id, image.id, asset),
+          page.id,
+          image.id,
+          result,
+        ),
+      );
+      setTargetImage(image.id);
+    } catch (error) {
+      showToast(mt('page.imageFailed', { message: error.message }), 'error');
+    }
+  };
+  const captureFromInkDesk = manualsHost.capture
+    ? async () => {
+        const result = await manualsHost.capture();
+        if (result?.blob) placeCapture(result);
+      }
+    : null;
+  // Image to edit from the toolbar: the last clicked one, else the first one.
+  const editTarget = () =>
+    (
+      visibleImages.find((i) => i.id === targetImage && i.assetId) ||
+      visibleImages.find((i) => i.assetId)
+    )?.id;
+
   // Paste goes to the first empty slot, else the last clicked image, else slot 0.
   const pasteTarget = () =>
     (
@@ -113,8 +210,8 @@ export default function PageEditor({
       event.preventDefault();
       pasteImage(file);
     };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
+    keyTarget().addEventListener('paste', onPaste);
+    return () => keyTarget().removeEventListener('paste', onPaste);
   });
   const imageAt = (target) => target.closest?.('[data-image]')?.dataset.image;
   const dropHandlers = {
@@ -150,7 +247,16 @@ export default function PageEditor({
   );
   const renderOverlay = (image) => (
     <>
-      <div className="mc-annoverlay mc-edit-only">{engine.renderSelection(image)}</div>
+      {manualsHost.embedded && (
+        <button
+          type="button"
+          className="mc-shotedit mc-edit-only"
+          aria-label={mt('page.editDrawing')}
+          title={mt('page.editDrawingTitle')}
+          onPointerDown={() => setTargetImage(image.id)}
+          onClick={() => openEditor(image.id)}
+        />
+      )}
       {renderShotBar(image)}
     </>
   );
@@ -159,16 +265,31 @@ export default function PageEditor({
       className={`mc-shotbar mc-edit-only${dropImage === image.id ? ' is-drop' : ''}`}
       onPointerDown={() => setTargetImage(image.id)}
     >
+      {manualsHost.embedded && (
+        <button
+          type="button"
+          className="mc-shotbar__btn mc-shotbar__btn--icon mc-shotbar__btn--primary"
+          aria-label={mt('page.editDrawing')}
+          title={mt('page.editDrawingTitle')}
+          onClick={() => openEditor(image.id)}
+        >
+          <Icon type="pen" size={16} strokeWidth={2} />
+        </button>
+      )}
       <FilePickButton
         label={mt('page.replaceImage')}
+        icon="replace"
+        className="mc-shotbar__btn mc-shotbar__btn--icon"
         onPick={(file) => importInto(image.id, file)}
       />
       <button
         type="button"
-        className="mc-shotbar__btn"
+        className="mc-shotbar__btn mc-shotbar__btn--icon"
+        aria-label={mt('page.removeImage')}
+        title={mt('page.removeImage')}
         onClick={() => apply((m) => ops.setImageAsset(m, page.id, image.id, null))}
       >
-        {mt('page.removeImage')}
+        <Icon type="trash" size={16} strokeWidth={2} />
       </button>
     </div>
   );
@@ -232,13 +353,6 @@ export default function PageEditor({
               }
               onEnter={() => addStep(index + 1)}
               onBackspaceEmpty={() => removeStep(step, index)}
-              onFocus={() =>
-                setSelection({
-                  annotationId: step.markerId,
-                  stepId: step.id,
-                  source: 'step',
-                })
-              }
               onPasteImage={pasteImage}
               onKeyDown={(event) => {
                 if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
@@ -257,8 +371,14 @@ export default function PageEditor({
           </li>
         ))}
       </ol>
-      <button type="button" className="mc-addinline mc-edit-only" onClick={() => addStep()}>
-        + {mt('page.addStep')}
+      <button
+        type="button"
+        className="mc-addinline mc-edit-only"
+        aria-label={mt('page.addStep')}
+        title={mt('page.addStep')}
+        onClick={() => addStep()}
+      >
+        <Icon type="plus" size={14} strokeWidth={2.2} />
       </button>
     </div>
   );
@@ -315,32 +435,60 @@ export default function PageEditor({
     </div>
   ));
 
+  const editor = editing && (
+    <div className="mc-imageeditor">
+      <Suspense fallback={null}>
+        <StaticCapture
+          image={editing.image}
+          desktop={window.inkdesk}
+          propertiesVisible={editorProperties}
+          onToggleProperties={() => setEditorProperties((value) => !value)}
+          controlsAvailable
+          onClose={() => setEditing(null)}
+          manual={{
+            title: page.title || mt('editor.untitledPage'),
+            elements: editing.elements,
+            files: editing.files,
+            doneLabel: mt('page.editDone'),
+            cancelLabel: mt('list.cancel'),
+            onCancel: () => setEditing(null),
+            onDone: finishEditing,
+          }}
+        />
+      </Suspense>
+    </div>
+  );
+
   return (
     <>
+      {editor}
       <AnnotationToolbar
         page={page}
-        tool={tool}
-        onTool={setTool}
-        color={color}
-        onColor={onColor}
+        onEditImage={
+          manualsHost.embedded && visibleImages.some((i) => i.assetId)
+            ? () => openEditor(editTarget())
+            : null
+        }
+        onCapture={captureFromInkDesk}
         onLayout={(layout) => apply((m) => ops.updatePage(m, page.id, { layout }))}
         onAddNote={() => addNote('hint')}
       />
-      <div
-        className={`mc-canvas mc-canvas--tool-${tool}${engine.dragging ? ' is-dragging' : ''}`}
-        ref={host}
-        onPointerDown={engine.onPointerDown}
-        {...dropHandlers}
-      >
+      {overflow && (
+        <div className="mc-overflow" role="status">
+          {overflow.parts > 1
+            ? mt('page.overflow', { from: number, to: number + overflow.parts - 1 })
+            : mt('page.tooTall')}
+        </div>
+      )}
+      <div className="mc-canvas" ref={host} {...dropHandlers}>
         <ScaledPage>
           <ContentPage
             manual={manual}
             chapter={chapter}
             chapterIndex={chapterIndex}
-            page={engine.renderPage}
+            page={page}
             number={number}
             firstOfChapter={pageIndex === 0}
-            selectedAnnotationId={selection?.annotationId}
             assetUrl={assetUrl}
             mode="edit"
             renderOverlay={renderOverlay}
@@ -401,12 +549,20 @@ export default function PageEditor({
   );
 }
 
-function FilePickButton({ label, onPick, className = 'mc-shotbar__btn' }) {
+/** File picker button; with `icon` it is icon-only (label as tooltip). */
+function FilePickButton({ label, onPick, icon, showLabel = !icon, className = 'mc-shotbar__btn' }) {
   const input = useRef(null);
   return (
     <>
-      <button type="button" className={className} onClick={() => input.current?.click()}>
-        {label}
+      <button
+        type="button"
+        className={className}
+        aria-label={showLabel ? undefined : label}
+        title={showLabel ? undefined : label}
+        onClick={() => input.current?.click()}
+      >
+        {icon && <Icon type={icon} size={16} strokeWidth={2} />}
+        {showLabel && label}
       </button>
       <input
         ref={input}
@@ -433,7 +589,13 @@ function ImageDropzone({ image, active, label, onPick, onFocusSlot }) {
       onPointerDown={onFocusSlot}
     >
       <span>{label}</span>
-      <FilePickButton label={mt('page.chooseImage')} onPick={onPick} className="mc-dropzone__btn" />
+      <FilePickButton
+        label={mt('page.chooseImage')}
+        icon="image-plus"
+        showLabel
+        onPick={onPick}
+        className="mc-dropzone__btn"
+      />
       <span className="mc-dropzone__hint">{mt('page.pasteHint')}</span>
     </div>
   );
@@ -464,7 +626,7 @@ function ItemTools({ mt, label, kind, onUp, onDown, onDelete }) {
         disabled={!onUp}
         onClick={onUp ?? undefined}
       >
-        ↑
+        <Icon type="chevron-up" size={16} strokeWidth={2} />
       </button>
       <button
         type="button"
@@ -473,7 +635,7 @@ function ItemTools({ mt, label, kind, onUp, onDown, onDelete }) {
         disabled={!onDown}
         onClick={onDown ?? undefined}
       >
-        ↓
+        <Icon type="chevron-down" size={16} strokeWidth={2} />
       </button>
       <button
         type="button"
@@ -481,7 +643,7 @@ function ItemTools({ mt, label, kind, onUp, onDown, onDelete }) {
         title={mt('page.delete')}
         onClick={onDelete}
       >
-        ×
+        <Icon type="trash" size={15} strokeWidth={2} />
       </button>
     </div>
   );

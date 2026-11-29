@@ -11,7 +11,10 @@
 //   strokeWidth?: number, size?: number, text?: string }} Annotation
 //   Coordinates are relative (0..1) to the image.
 // @typedef {{ id: string, slot: 0|1, assetId: string|null, naturalWidth: number,
-//   naturalHeight: number, annotations: Annotation[] }} ImageBlock
+//   naturalHeight: number, scene: { frame: { width, height }, elements: object[],
+//   files: object } | null, annotations: Annotation[] }} ImageBlock
+//   `scene` holds InkDesk drawing elements (Listing markers are the numbered
+//   markers); `annotations` is the pre-scene format, converted on open.
 // @typedef {{ id: string, markerId: string|null, richText: RichText }} Step
 // @typedef {{ id: string, kind: 'hint'|'warning'|'note', richText: RichText }} NoteBlock
 // @typedef {{ id: string, title: string, intro: string,
@@ -57,6 +60,7 @@ export function createImage(slot = 0) {
     assetId: null,
     naturalWidth: 0,
     naturalHeight: 0,
+    scene: null,
     annotations: [],
   };
 }
@@ -142,6 +146,24 @@ function normalizeAnnotation(a) {
   return out;
 }
 
+/**
+ * Drawing elements of a screenshot (see model/sceneSync.js). Elements are
+ * InkDesk drawing (Excalidraw) elements and are kept as they are.
+ */
+function normalizeScene(scene) {
+  if (!scene || typeof scene !== 'object') return null;
+  const width = num(scene.frame?.width),
+    height = num(scene.frame?.height);
+  if (!(width > 0 && height > 0)) return null;
+  return {
+    frame: { width, height },
+    elements: arr(scene.elements).filter(
+      (e) => e && typeof e === 'object' && typeof e.id === 'string',
+    ),
+    files: scene.files && typeof scene.files === 'object' ? scene.files : {},
+  };
+}
+
 function normalizePage(p) {
   const page = {
     id: id(p?.id, 'pg'),
@@ -155,6 +177,8 @@ function normalizePage(p) {
       assetId: typeof img?.assetId === 'string' ? img.assetId : null,
       naturalWidth: num(img?.naturalWidth),
       naturalHeight: num(img?.naturalHeight),
+      scene: normalizeScene(img?.scene),
+      // Pre-scene annotations (converted to drawing elements on open).
       annotations: arr(img?.annotations).map(normalizeAnnotation),
     })),
     steps: arr(p?.steps).map((s) => ({
@@ -170,10 +194,15 @@ function normalizePage(p) {
   };
   if (!page.images.length) page.images.push(createImage(0));
   // A step may only link to a marker that exists on this page, at most once.
+  // Markers are Listing elements of the image scenes (or, before conversion,
+  // legacy marker annotations).
   const markers = new Set(
-    page.images.flatMap((img) =>
-      img.annotations.filter((a) => a.type === 'marker').map((a) => a.id),
-    ),
+    page.images.flatMap((img) => [
+      ...img.annotations.filter((a) => a.type === 'marker').map((a) => a.id),
+      ...(img.scene?.elements || [])
+        .filter((e) => !e.isDeleted && e.customData?.inkdesk?.kind === 'listing')
+        .map((e) => e.id),
+    ]),
   );
   const used = new Set();
   for (const step of page.steps) {

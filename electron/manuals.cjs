@@ -227,6 +227,12 @@ function createManualStore({ root, user = '', trash, now = () => new Date() }) {
       if (!ID.test(manualId || '') || !ASSET_FILE.test(file || '')) return null;
       return path.join(root, manualId, 'assets', file);
     },
+    /** Bytes of an asset (the screenshot editor needs the image data). */
+    async readAsset(manualId, file) {
+      const target = this.assetPath(manualId, file);
+      if (!target) throw new Error('Invalid asset');
+      return fs.readFile(target);
+    },
     async isSeeded() {
       try {
         return JSON.parse(await fs.readFile(statePath, 'utf8')).seeded === true;
@@ -245,7 +251,10 @@ function createManualStore({ root, user = '', trash, now = () => new Date() }) {
 /** Must run before app 'ready'. */
 function registerAssetScheme(protocol) {
   protocol.registerSchemesAsPrivileged([
-    { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+    {
+      scheme: SCHEME,
+      privileges: { standard: true, secure: true, supportFetchAPI: true },
+    },
   ]);
 }
 
@@ -253,7 +262,7 @@ function registerAssetScheme(protocol) {
  * Wires the store to IPC and the asset protocol. `isTrusted(event)` limits
  * the channels to the Manual CMS / print windows.
  */
-function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow }) {
+function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow, exporter }) {
   const handle = (channel, fn) =>
     ipcMain.handle(channel, async (event, ...args) => {
       if (!isTrusted(event)) throw new Error('Not allowed');
@@ -267,10 +276,37 @@ function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow }) 
   handle('manuals:duplicate', (id, options) => store.duplicate(id, options));
   handle('manuals:remove', (id) => store.remove(id));
   handle('manuals:asset-add', (id, asset) => store.addAsset(id, asset));
+  handle('manuals:asset-read', (id, file) => store.readAsset(id, file));
   handle('manuals:seeded', () => store.isSeeded());
   handle('manuals:mark-seeded', () => store.markSeeded());
   // Opening the CMS window is allowed from the overlay too (dock menu).
   ipcMain.handle('manuals:open-window', () => openWindow());
+
+  if (exporter) {
+    // PDF export, requested by the CMS window; progress goes back to it.
+    ipcMain.handle('manuals:export', async (event, request = {}) => {
+      if (!isTrusted(event)) throw new Error('Not allowed');
+      const requestId = String(request.requestId ?? '');
+      return exporter.exportPdf(request, (stage) => {
+        if (!event.sender.isDestroyed?.())
+          event.sender.send('manuals:export-progress', { requestId, stage });
+      });
+    });
+    handle('manuals:export-open', (filePath, reveal) => exporter.open(filePath, reveal === true));
+    // The hidden print window: only it may read its job and report back.
+    const printHandle = (channel, fn) =>
+      ipcMain.handle(channel, async (event, ...args) => {
+        if (!exporter.owns(event.sender)) throw new Error('Not allowed');
+        return fn(event.sender, ...args);
+      });
+    printHandle('manuals:print-job', (sender, jobId) => exporter.printJob(sender, String(jobId)));
+    printHandle('manuals:print-ready', (sender, jobId, info) =>
+      exporter.printReady(sender, String(jobId), info),
+    );
+    printHandle('manuals:print-failed', (sender, jobId, message) =>
+      exporter.printFailed(sender, String(jobId), message),
+    );
+  }
 
   protocol.handle(SCHEME, async (request) => {
     const url = new URL(request.url);

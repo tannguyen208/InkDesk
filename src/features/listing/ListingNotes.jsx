@@ -59,7 +59,7 @@ export function ListingNotes({ api, items, onClose }) {
           {items.map((item) => (
             <li key={item.id}>
               <span className="listing-note-number" style={{ borderColor: item.strokeColor }}>
-                #{item.number}
+                {item.label}
               </span>
               <ListingNote api={api} item={item} />
               <button
