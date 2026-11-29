@@ -26,7 +26,11 @@ import {
 import { createSceneRecovery } from '../features/recovery/sceneRecovery.js';
 import './bootstrap.js';
 import { exportToBlob, exportToSvg } from '../features/drawing/export.js';
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef } from 'react';
+
+// Manual CMS: loaded on first use and shown as a full-window layer above the
+// drawing canvas (Manuals mode of the overlay window).
+const ManualsLayer = lazy(() => import('../features/manuals/embed.jsx'));
 // Excalidraw reads initialData only on mount, so each new capture object
 // (including a Shift+F11 restore) must remount <StaticCapture>.
 const captureKeys = new WeakMap();
@@ -48,13 +52,9 @@ import './styles/index.css';
 import SharpZoomImage from '../features/capture/SharpZoomImage.jsx';
 import StaticCapture from '../features/capture/StaticCapture.jsx';
 import LiveZoomShortcuts from '../features/live-zoom/LiveZoomShortcuts.jsx';
-import {
-  activateListing,
-  fitListingToZoom,
-  listingExport,
-  useListing,
-} from '../features/listing/listing.js';
+import { activateListing, fitListingToZoom, useListing } from '../features/listing/listing.js';
 import ListingPreview from '../features/listing/ListingPreview.jsx';
+import SmartListingPanel from '../features/listing/smart/SmartListingPanel.jsx';
 import ShortcutSettings from '../features/shortcuts/ShortcutSettings.jsx';
 import ScreenshotPanel, {
   MIN_SHOT as MIN_SNIP,
@@ -137,6 +137,103 @@ export default function App() {
     const timer = setTimeout(dismissMenuHint, 10000);
     return () => clearTimeout(timer);
   }, [menuHint]);
+  // ── Manuals mode ──
+  const [manualsOpen, setManualsOpen] = useState(false);
+  // While a "Capture from InkDesk" snip runs, Manuals stays mounted (the
+  // manual page waits for the result) but is hidden and the window is back
+  // in drawing mode.
+  const [manualsAway, setManualsAway] = useState(false);
+  const manualsVisible = manualsOpen && !manualsAway;
+  const manualsOpenRef = useRef(false);
+  manualsOpenRef.current = manualsVisible;
+  // A pending "Capture from InkDesk" request from the manual editor.
+  const manualCapture = useRef(null);
+  const openManuals = () => {
+    if (!location.hash.startsWith('#/manuals')) location.hash = '#/manuals';
+    setPanel(null);
+    setManualsAway(false);
+    setManualsOpen(true);
+    desktop?.manuals?.setMode?.(true)?.catch?.(console.error);
+  };
+  const closeManuals = () => {
+    setManualsOpen(false);
+    desktop?.manuals?.setMode?.(false)?.catch?.(console.error);
+  };
+  // Leaves Manuals for a snip; the result (or null when canceled) goes back to
+  // the manual page and Manuals comes back. The desktop drawings inside the
+  // snip come along as editable drawing elements (see manualInkIn).
+  const captureForManual = () =>
+    new Promise((resolve) => {
+      manualCapture.current?.resolve(null);
+      manualCapture.current = { resolve };
+      // Hide (not unmount) Manuals: the page that asked keeps waiting.
+      setManualsAway(true);
+      desktop?.manuals?.setMode?.(false)?.catch?.(console.error);
+      // Let the desktop repaint without the Manuals layer before freezing it.
+      setTimeout(() => beginScreenshotRef.current?.(true), 250);
+    });
+  // result: { blob, elements?, files?, frame? } or null (canceled/failed).
+  const finishManualCapture = (result) => {
+    const pending = manualCapture.current;
+    if (!pending) return false;
+    manualCapture.current = null;
+    pending.resolve(result);
+    setManualsAway(false);
+    setManualsOpen(true);
+    desktop?.manuals?.setMode?.(true)?.catch?.(console.error);
+    return true;
+  };
+  const beginScreenshotRef = useRef(null);
+  // Desktop drawings inside `rect` (overlay DIP = scene units: the canvas is
+  // fixed at (0,0), zoom 1), moved to the rect's origin. Whole groups, bound
+  // text and Listing labels come along with what the rect touches.
+  const manualInkIn = (rect) => {
+    const drawing = editorRef.current;
+    if (!drawing) return { elements: [], files: {} };
+    const all = drawing.getSceneElements();
+    const hit = new Set();
+    for (const element of all) {
+      const [x1, y1, x2, y2] = getCommonBounds([element]);
+      if (x2 >= rect.x && x1 <= rect.x + rect.width && y2 >= rect.y && y1 <= rect.y + rect.height)
+        hit.add(element.id);
+    }
+    const groups = new Set(
+      all.filter((element) => hit.has(element.id)).flatMap((element) => element.groupIds || []),
+    );
+    const kept = all.filter(
+      (element) =>
+        hit.has(element.id) ||
+        (element.groupIds || []).some((group) => groups.has(group)) ||
+        (element.containerId && hit.has(element.containerId)) ||
+        hit.has(element.customData?.inkdesk?.markerId),
+    );
+    const allFiles = drawing.getFiles();
+    const files = {};
+    for (const element of kept)
+      if (element.fileId && allFiles[element.fileId])
+        files[element.fileId] = allFiles[element.fileId];
+    return {
+      elements: kept.map((element) => ({
+        ...element,
+        x: element.x - rect.x,
+        y: element.y - rect.y,
+      })),
+      files,
+    };
+  };
+  // While Manuals is open the drawing editor must not see keys or clipboard
+  // events (Delete, V/R/A/T, Ctrl+V would act on the hidden drawing). React and
+  // the Manual CMS (listening on <html>) have handled them by then.
+  useEffect(() => {
+    if (!manualsVisible) return;
+    const root = document.documentElement;
+    const block = (e) => e.stopPropagation();
+    const types = ['keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut'];
+    for (const type of types) root.addEventListener(type, block);
+    return () => {
+      for (const type of types) root.removeEventListener(type, block);
+    };
+  }, [manualsVisible]);
   const contextMenuState = useRef(null);
   contextMenuState.current = {
     t,
@@ -146,6 +243,7 @@ export default function App() {
       // Picked on the canvas: Mini folds straight into its corner icon.
       if (view === 'mini') foldMini();
     },
+    openManuals: () => openManuals(),
     openSettings: () => {
       if (mini) setMiniOpen(true);
       setPanel('help');
@@ -319,7 +417,16 @@ export default function App() {
           restoreRemoved().catch((error) => notify(error.message));
         if (command?.type === 'reset-overlay') resetOverlay();
         if (command?.type === 'suspend-overlay') suspendOverlay();
-        if (command?.type === 'cancel-snip') closeZoom();
+        if (command?.type === 'exit-listing')
+          window.dispatchEvent(new Event('inkdesk:exit-listing'));
+        if (command?.type === 'cancel-snip') {
+          closeZoom();
+          finishManualCapture(null);
+        }
+        if (command?.type === 'open-manuals') {
+          if (!location.hash.startsWith('#/manuals')) location.hash = '#/manuals';
+          setManualsOpen(true);
+        }
         // Zoom-mode adapter events. The main process owns the active mode, so
         // its value wins (it can arrive before getZoomMode resolves).
         if (command?.type === 'zoom-mode-show' || command?.type === 'zoom-mode-command') {
@@ -386,6 +493,8 @@ export default function App() {
     enabled: !selecting && !capturing && !zoomImage && !staticImage && !desktopInteracting,
     onPlace: () => setPanel(null),
   });
+  const listingRef = useRef(listing);
+  listingRef.current = listing;
   const fixedViewport = { scrollX: 0, scrollY: 0, zoom: { value: 1 } };
   const suspendOverlay = () => {
     resetEpoch.current++;
@@ -673,6 +782,7 @@ export default function App() {
     }
   };
   const closeZoom = () => {
+    finishManualCapture(null);
     setZoomImage(null);
     setSelecting(false);
     setSelection(null);
@@ -709,13 +819,15 @@ export default function App() {
       const merged = await mergeDesktopInk(image, ink);
       // Esc/reset while capturing cleared the overlay; drop the stale capture.
       if (epoch === resetEpoch.current) {
-        setStaticImage(merged);
+        // A capture for a manual page goes straight back to the manual.
+        if (!manualCapture.current) setStaticImage(merged);
         imageToCanvas(merged)
           .then(deliverSnip)
           .catch((error) => setZoomError(error.message));
       }
     } catch (error) {
-      setZoomError(error.message || t('error.captureFailed'));
+      // A failed capture for a manual returns to Manuals with nothing pasted.
+      if (!finishManualCapture(null)) setZoomError(error.message || t('error.captureFailed'));
     } finally {
       captureBusy.current = false;
       setCapturing(false);
@@ -724,6 +836,11 @@ export default function App() {
   // Like Snipping Tool: every snip is copied to the clipboard and saved to
   // Pictures\Screenshots, then opened in the annotation editor.
   const deliverSnip = async (canvas) => {
+    if (manualCapture.current) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      finishManualCapture(blob ? { blob } : null);
+      return;
+    }
     if (!desktop?.snipOutput) return;
     try {
       const file = await desktop.snipOutput(await canvasToBase64(canvas), true);
@@ -735,6 +852,26 @@ export default function App() {
   const finishFrozenSnip = (rect, points) => {
     if (!frozen) return captureScreenshot(rect);
     if (rect.width < MIN_SNIP || rect.height < MIN_SNIP) return;
+    if (manualCapture.current && frozen.plainCanvas) {
+      try {
+        const { canvas } = cropFrozen({ ...frozen, canvas: frozen.plainCanvas }, rect, points);
+        const ink = manualInkIn(rect);
+        setSelecting(false);
+        setSelection(null);
+        setLasso(null);
+        setFrozen(null);
+        zoomStart.current = null;
+        canvas.toBlob((blob) =>
+          finishManualCapture(
+            blob ? { blob, ...ink, frame: { width: rect.width, height: rect.height } } : null,
+          ),
+        );
+      } catch (error) {
+        finishManualCapture(null);
+        setZoomError(error.message || t('error.captureFailed'));
+      }
+      return;
+    }
     try {
       const { canvas, image } = cropFrozen(frozen, rect, points);
       setSelecting(false);
@@ -742,7 +879,7 @@ export default function App() {
       setLasso(null);
       setFrozen(null);
       zoomStart.current = null;
-      setStaticImage(image);
+      if (!manualCapture.current) setStaticImage(image);
       deliverSnip(canvas);
     } catch (error) {
       setZoomError(error.message || t('error.captureFailed'));
@@ -773,9 +910,15 @@ export default function App() {
       const image = await grabScreen(full);
       const merged = await mergeDesktopInk(image, ink);
       const canvas = await imageToCanvas(merged);
+      // For a manual: the desktop without ink (the ink stays editable),
+      // unless a zoomed snapshot no longer lines up with the drawings.
+      const zoomedSnapshot = desktopSnapshotRef.current && snapshotViewRef.current.zoom !== 1;
+      const plainCanvas =
+        manualCapture.current && !zoomedSnapshot ? await imageToCanvas(image) : null;
       if (epoch !== resetEpoch.current) return;
       setFrozen({
         canvas,
+        plainCanvas,
         width: merged.width,
         height: merged.height,
         pixelWidth: merged.pixelWidth,
@@ -785,7 +928,8 @@ export default function App() {
       });
       setSelecting(true);
     } catch (error) {
-      setZoomError(error.message || t('error.captureFailed'));
+      // A failed freeze for a manual goes back to Manuals with nothing pasted.
+      if (!finishManualCapture(null)) setZoomError(error.message || t('error.captureFailed'));
     } finally {
       captureBusy.current = false;
     }
@@ -901,6 +1045,7 @@ export default function App() {
     host.replaceChildren(frozen.canvas);
     return () => host.replaceChildren();
   }, [frozen, selecting]);
+  beginScreenshotRef.current = (forceNew) => beginScreenshot(forceNew);
   const beginScreenshot = (forceNew = false) => {
     desktop?.startDrawing?.();
     setPassThrough(false);
@@ -1217,6 +1362,7 @@ export default function App() {
     });
     api?.setActiveTool({ type, locked: !['selection', 'text', 'image'].includes(type) });
   };
+  const startListingRef = useRef(null);
   const startListing = () => {
     desktop?.startDrawing?.();
     setPassThrough(false);
@@ -1228,17 +1374,7 @@ export default function App() {
     activateListing(api, canvasHost.current);
     setPanel(null);
   };
-  const exportListing = async () => {
-    try {
-      await desktop.save(
-        listingExport(api, { coordinateSpace: 'desktop', width: innerWidth, height: innerHeight }),
-        'InkDesk-listing',
-        'json',
-      );
-    } catch (error) {
-      setZoomError(t('error.listingExport', { error: error.message }));
-    }
-  };
+  startListingRef.current = startListing;
   const history = (redo) => {
     desktop?.startDrawing?.();
     document.querySelector('.excalidraw')?.focus();
@@ -1328,8 +1464,21 @@ export default function App() {
   };
   useEffect(() => {
     const key = (e) => {
+      if (manualsOpenRef.current) return;
       // The shortcut recorder owns every key while it is open.
       if (window.__inkdeskRecordingShortcut) return;
+      // Listing keys (N, Shift+N; Esc/R/[/]/Delete while Listing is active or
+      // nodes are selected) come before the tool shortcuts. Static Capture
+      // handles its own Listing keys.
+      if (staticImage) {
+        if (e.key === 'Escape' && window.__inkdeskListingActive) return;
+      } else if (
+        !selecting &&
+        !capturing &&
+        !zoomImage &&
+        listingRef.current.handleKey(e, { activate: () => startListingRef.current?.() })
+      )
+        return;
       if (eventMatches(e, appKeysRef.current.clearAll)) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -1710,7 +1859,9 @@ export default function App() {
             theme="light"
             name={name}
             autoFocus
-            handleKeyboardGlobally={!staticImage && liveState?.mode !== 'LIVE_ZOOM_INTERACT'}
+            handleKeyboardGlobally={
+              !staticImage && !manualsVisible && liveState?.mode !== 'LIVE_ZOOM_INTERACT'
+            }
             viewModeEnabled={Boolean(selecting || capturing || zoomImage)}
             aiEnabled={false}
             validateEmbeddable={false}
@@ -1728,7 +1879,7 @@ export default function App() {
             sourceColor={listing.sourceColor}
             onSettingsChange={listing.updateSettings}
             onNotes={() => setPanel(panel === 'listing-notes' ? null : 'listing-notes')}
-            onExport={exportListing}
+            smart={<SmartListingPanel listing={listing} />}
           />
         </aside>
       )}
@@ -1817,7 +1968,7 @@ export default function App() {
                       {type === 'eraser' && showItem('listing') && (
                         <button
                           className={`tool-button has-shortcut listing-tool ${listing.active && !passThrough ? 'active' : ''}`}
-                          title={t('tool.listing') + ' · Shift+L'}
+                          title={t('tool.listing') + ' · N / Shift+L'}
                           aria-label={t('tool.listing')}
                           aria-pressed={listing.active && !passThrough}
                           onClick={startListing}
@@ -2369,6 +2520,11 @@ export default function App() {
             desktop?.startDrawing?.();
           }}
         />
+      )}
+      {manualsOpen && (
+        <Suspense fallback={null}>
+          <ManualsLayer hidden={manualsAway} onClose={closeManuals} onCapture={captureForManual} />
+        </Suspense>
       )}
       {zoomError && (
         <div className="zoom-error" role="alert">

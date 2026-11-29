@@ -12,10 +12,15 @@ const {
   shell,
   clipboard,
   ClipboardItem,
+  protocol,
 } = require('electron');
 const captureRegion = require('./capture.cjs');
 const { LIVE_ZOOM_ENABLED } = require('./zoom-modes.cjs');
 const i18n = require('./i18n.cjs');
+const manuals = require('./manuals.cjs');
+// Manual CMS image assets (inkdesk-asset://); privileged schemes must be
+// registered before the app is ready.
+if (protocol) manuals.registerAssetScheme(protocol);
 const { t } = i18n;
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -84,6 +89,9 @@ let win,
   removedQueue = Promise.resolve(),
   interactionLock = false,
   capturing = false,
+  // Manual CMS mode: the overlay window shows the Manual CMS (opaque, normal
+  // z-order, taskbar button) instead of the transparent drawing overlay.
+  manualsMode = false,
   regions = [],
   hoverTimer,
   recoveryQueue = Promise.resolve(),
@@ -111,6 +119,7 @@ const recoveryPath = () =>
   );
 const mode = () => ({
   overlay: true,
+  manuals: manualsMode,
   passThrough,
   hidden: visibility?.isHidden() || false,
   live: liveBridge?.state(),
@@ -121,6 +130,10 @@ function publishMode() {
 }
 function updateMouseTarget() {
   if (!win || win.isDestroyed() || capturing || visibility?.isHidden()) return;
+  if (manualsMode) {
+    win.setIgnoreMouseEvents(false);
+    return;
+  }
   const liveMode = liveBridge?.state().mode;
   if (liveMode === 'LIVE_ZOOM_INTERACT') {
     win.setIgnoreMouseEvents(true, { forward: true });
@@ -141,7 +154,47 @@ function updateMouseTarget() {
 }
 // The configurable "hide" key (default Esc) is only held while the overlay is visible.
 function registerOverlayEscape() {
+  // In Manual CMS mode Esc belongs to the app (dialogs, Preview, deselect).
+  if (manualsMode) return true;
   return appShortcuts ? appShortcuts.registerHide() : false;
+}
+/**
+ * Switches the overlay window between the drawing overlay (always on top,
+ * transparent, no taskbar button, Esc = clear and hide) and the Manual CMS
+ * (normal window level so other apps can come in front, taskbar button, Esc
+ * handled in the page, never click-through).
+ */
+function setManualsMode(value) {
+  const next = value === true;
+  if (!win || win.isDestroyed()) return mode();
+  if (next === manualsMode) {
+    if (next) {
+      win.show();
+      win.focus();
+    }
+    return mode();
+  }
+  manualsMode = next;
+  if (manualsMode) {
+    appShortcuts?.unregisterHide();
+    setPassThrough(false);
+    win.setAlwaysOnTop(false);
+    win.setSkipTaskbar(false);
+    win.focus();
+  } else {
+    win.setSkipTaskbar(true);
+    win.setAlwaysOnTop(true, 'screen-saver');
+    if (!visibility?.isHidden()) registerOverlayEscape();
+  }
+  updateMouseTarget();
+  publishMode();
+  return mode();
+}
+/** Tray / dock: show the Manual CMS inside the overlay window. */
+function openManuals() {
+  if (!win || win.isDestroyed()) return;
+  setManualsMode(true);
+  win.webContents.send('command', { type: 'open-manuals' });
 }
 function setPassThrough(value) {
   if (!value) {
@@ -222,6 +275,8 @@ else {
     // While a snip is being selected, the hide key (Esc) cancels the snip
     // instead of clearing and hiding the overlay, like Snipping Tool.
     let snipActive = false;
+    // The Listing tool is active: Esc exits the tool instead of hiding.
+    let listingActive = false;
     Menu.setApplicationMenu(null);
     let display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     win = new BrowserWindow({
@@ -303,6 +358,11 @@ else {
           win.webContents.send('command', { type: 'cancel-snip' });
           return;
         }
+        if (listingActive && !win.isDestroyed() && !visibility.isHidden()) {
+          listingActive = false;
+          win.webContents.send('command', { type: 'exit-listing' });
+          return;
+        }
         return clearAndHide('global hide shortcut').catch(reportError);
       },
     };
@@ -354,6 +414,40 @@ else {
       ),
     );
     win.setIcon(icon);
+    // Manual CMS: shown inside the overlay window (Manuals mode, see
+    // setManualsMode); storage under userData/manuals.
+    if (protocol) {
+      const manualStore = manuals.createManualStore({
+        root: path.join(app.getPath('userData'), testMode ? 'smoke-manuals' : 'manuals'),
+        user: (() => {
+          try {
+            return require('node:os').userInfo().username;
+          } catch {
+            return '';
+          }
+        })(),
+        trash: (folder) => shell.trashItem(folder),
+      });
+      // PDF export renders in hidden print windows (electron/manual-export.cjs).
+      const exporter = require('./manual-export.cjs')({
+        BrowserWindow,
+        dialog,
+        shell,
+        app,
+        store: manualStore,
+        devUrl,
+        distDir: path.join(__dirname, '../dist'),
+        parentWindow: () => win,
+      });
+      manuals.registerManualIpc({
+        ipcMain,
+        protocol,
+        store: manualStore,
+        isTrusted: (event) => event.sender === win.webContents,
+        openWindow: () => openManuals(),
+        exporter,
+      });
+    }
     tray = new Tray(icon);
     const shortLabel = (accelerator) =>
       String(accelerator).replace('CommandOrControl', 'Ctrl').replace('Control', 'Ctrl');
@@ -364,6 +458,10 @@ else {
           {
             label: t('tray.show', { key: shortLabel(appShortcuts.get('show')) }),
             click: showOverlay,
+          },
+          {
+            label: t('tray.manuals'),
+            click: openManuals,
           },
           { type: 'separator' },
           { label: t('tray.quit'), click: () => app.quit() },
@@ -468,6 +566,10 @@ else {
       return liveBridge?.state();
     });
     ipcMain.handle('mode:get', () => mode());
+    ipcMain.handle('manuals:mode', (event, value) => {
+      if (event.sender !== win.webContents) throw new Error('Not allowed');
+      return setManualsMode(value === true);
+    });
     ipcMain.handle('pass:toggle', () => setPassThrough(!passThrough));
     ipcMain.handle('pass:draw', () => setPassThrough(false));
     ipcMain.on('overlay:lock', (_event, value) => {
@@ -497,6 +599,9 @@ else {
     });
     ipcMain.on('snip:active', (_event, value) => {
       snipActive = value === true;
+    });
+    ipcMain.on('listing:active', (_event, value) => {
+      listingActive = value === true;
     });
     // Window snip targets in overlay DIP coordinates, topmost first.
     ipcMain.handle('snip:windows', () => {

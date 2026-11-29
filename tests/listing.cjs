@@ -128,19 +128,16 @@ const { chromium } = require('@playwright/test'),
         .some((e) => e.customData?.inkdesk?.note === 'Kiểm tra cửa sổ'),
     );
     check('Note edits save into scene while typing', true);
-    await inspector.getByRole('button', { name: 'Xuất JSON', exact: true }).click();
-    let saved = await p.evaluate(() => window.__listingSaved);
-    let data = JSON.parse(saved.content);
+    const centre = (e) => ({ x: e.x + e.width / 2, y: e.y + e.height / 2 });
     check(
-      'JSON includes numbered positions, colors, notes and full scene',
-      saved.extension === 'json' &&
-        data.inkdesk.listing.length === 3 &&
-        data.inkdesk.listing[1].note === 'Kiểm tra cửa sổ' &&
-        data.inkdesk.listing[0].x === 400 &&
-        data.elements.length === 6,
+      'Scene keeps numbered positions, notes and all elements',
+      (await markers()).length === 3 &&
+        (await markers())[1].customData.inkdesk.note === 'Kiểm tra cửa sổ' &&
+        Math.abs(centre((await markers())[0]).x - 400) < 0.5 &&
+        (await p.evaluate(() => window.__inkdeskAPI.getSceneElements().length)) === 6,
     );
+    // Autosave writes the recovery file; a reload restores from it.
     await p.waitForTimeout(800);
-    await p.evaluate((content) => localStorage.setItem('test.recovery', content), saved.content);
     await p.reload();
     await p.waitForFunction(() => window.__inkdeskAPI?.getSceneElements().length === 6);
     await p.getByRole('button', { name: 'Listing', exact: true }).click();
@@ -164,12 +161,10 @@ const { chromium } = require('@playwright/test'),
     await p.mouse.move(450, 380, { steps: 6 });
     await p.mouse.up();
     await p.getByRole('button', { name: 'Listing', exact: true }).click();
-    await inspector.getByRole('button', { name: 'Xuất JSON', exact: true }).click();
-    data = JSON.parse((await p.evaluate(() => window.__listingSaved)).content);
+    const moved = centre((await markers()).find((e) => e.customData.inkdesk.number === 1));
     check(
-      'Export follows moved circle position',
-      Math.abs(data.inkdesk.listing[0].x - 450) < 2 &&
-        Math.abs(data.inkdesk.listing[0].y - 380) < 2,
+      'Moved circle keeps its new position',
+      Math.abs(moved.x - 450) < 2 && Math.abs(moved.y - 380) < 2,
     );
     await p.getByRole('button', { name: 'Xóa hết', exact: true }).click();
     await p.getByRole('button', { name: 'Listing', exact: true }).click();
@@ -202,15 +197,21 @@ const { chromium } = require('@playwright/test'),
     const captureInspector = p.locator('.capture-listing-inspector');
     await captureInspector.getByRole('button', { name: 'Ghi chú', exact: true }).click();
     await p.getByRole('textbox', { name: 'Ghi chú #1', exact: true }).fill('Ảnh chụp');
-    await captureInspector.getByRole('button', { name: 'Xuất JSON', exact: true }).click();
-    data = JSON.parse((await p.evaluate(() => window.__listingSaved)).content);
+    const captured = await p.evaluate(() => {
+      const marker = window.__inkdeskStaticAPI
+        .getSceneElements()
+        .find((e) => e.customData?.inkdesk?.kind === 'listing');
+      return {
+        x: marker.x + marker.width / 2,
+        y: marker.y + marker.height / 2,
+        note: marker.customData.inkdesk.note,
+      };
+    });
     check(
-      'Capture listing uses unzoomed image coordinates and embeds screenshot',
-      data.inkdesk.coordinateSpace === 'capture' &&
-        Math.abs(data.inkdesk.listing[0].x - 250) < 1 &&
-        Math.abs(data.inkdesk.listing[0].y - 200) < 1 &&
-        data.inkdesk.listing[0].note === 'Ảnh chụp' &&
-        Object.keys(data.files).length === 1,
+      'Capture listing uses unzoomed image coordinates and keeps its note',
+      Math.abs(captured.x - 250) < 1 &&
+        Math.abs(captured.y - 200) < 1 &&
+        captured.note === 'Ảnh chụp',
     );
     await p
       .locator('.capture-toolbar')

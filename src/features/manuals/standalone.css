@@ -1,0 +1,7 @@
+/* Standalone manuals.html only (browser preview, PDF print view). Never
+   loaded by the overlay window, whose page must stay transparent. */
+html,
+body {
+  margin: 0;
+  background: #f4f5f7;
+}

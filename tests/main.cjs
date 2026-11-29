@@ -66,6 +66,9 @@ const assert = require('node:assert/strict');
     setAlwaysOnTop(value) {
       this.topmost = value;
     }
+    setSkipTaskbar(value) {
+      this.skipTaskbar = value;
+    }
     setIgnoreMouseEvents(value) {
       this.ignored = value;
     }
@@ -86,11 +89,15 @@ const assert = require('node:assert/strict');
     isDestroyed() {
       return !!this.closed;
     }
-    async loadFile(file) {
+    async loadFile(file, options) {
       assert.ok(
-        path.basename(file) === 'index.html' && path.basename(path.dirname(file)) === 'dist',
+        ['index.html', 'manuals.html'].includes(path.basename(file)) &&
+          path.basename(path.dirname(file)) === 'dist',
       );
+      this.loaded = { file: path.basename(file), options };
     }
+    setMenu() {}
+    restore() {}
     close() {
       let prevented = false;
       this.emit('close', {
@@ -105,7 +112,9 @@ const assert = require('node:assert/strict');
     constructor() {
       tray = this;
     }
-    setContextMenu() {}
+    setContextMenu(menu) {
+      this.menu = menu;
+    }
     setToolTip() {}
     on() {}
     destroy() {}
@@ -126,7 +135,14 @@ const assert = require('node:assert/strict');
     { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 },
     { id: 2, bounds: { x: -1600, y: 0, width: 1600, height: 900 }, scaleFactor: 1.5 },
   ];
+  let schemes, assetProtocol;
+  const protocol = {
+    registerSchemesAsPrivileged: (list) => (schemes = list),
+    handle: (scheme, fn) => (assetProtocol = { scheme, fn }),
+  };
   const electron = {
+    protocol,
+    shell: { trashItem: async () => {} },
     app,
     ipcMain,
     BrowserWindow: Window,
@@ -318,6 +334,39 @@ const assert = require('node:assert/strict');
       null &&
       (await fs.readFile(path.join(output, 'saved.excalidraw'), 'utf8')) ===
         '{"type":"excalidraw"}',
+  );
+  // Manual CMS: a mode of the overlay window (no second window).
+  check(
+    'Manual CMS asset scheme is registered before ready and served',
+    schemes?.[0]?.scheme === 'inkdesk-asset' && assetProtocol?.scheme === 'inkdesk-asset',
+  );
+  const manualsItem = tray.menu.find((item) => item.label === 'Tài liệu hướng dẫn');
+  check('Tray menu opens the Manual CMS', !!manualsItem);
+  check(
+    'The overlay window may read manuals; other senders may not',
+    Array.isArray(await handlers.get('manuals:list')({ sender: window.webContents })),
+  );
+  await assert.rejects(handlers.get('manuals:list')({ sender: {} }), /Not allowed/);
+  const overlayWindow = window;
+  const entered = await handlers.get('manuals:mode')({ sender: window.webContents }, true);
+  check(
+    'Manuals mode keeps one window, drops always-on-top, shows a taskbar button and is never click-through',
+    window === overlayWindow &&
+      entered.manuals === true &&
+      window.topmost === false &&
+      window.skipTaskbar === false &&
+      window.ignored === false &&
+      window.messages.some((m) => m[0] === 'mode:changed' && m[1].manuals === true),
+  );
+  manualsItem.click();
+  check(
+    'The tray item switches the overlay to Manuals',
+    window.messages.some((m) => m[0] === 'command' && m[1]?.type === 'open-manuals'),
+  );
+  const left = await handlers.get('manuals:mode')({ sender: window.webContents }, false);
+  check(
+    'Leaving Manuals mode puts the overlay back on top without a taskbar button',
+    left.manuals === false && window.topmost === true && window.skipTaskbar === true,
   );
   window.close();
   check(

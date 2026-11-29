@@ -2,7 +2,8 @@ import React from 'react';
 import { DOCK_VIEWS } from './dockView.js';
 
 // InkDesk rows in the main canvas's right-click menu (SDK hook:
-// scripts/context-menu.mjs). From the bottom up: Quit (red), Settings, then
+// scripts/context-menu.mjs). From the bottom up: Quit (red), Settings, Manuals
+// (opens the Manual CMS window), then
 // "Toolbar" with one icon per view (Full / Mini / Custom) on its right.
 // The SDK's own grid toggle is dropped: Grid lines live in Settings.
 const SEPARATOR = 'separator';
@@ -54,7 +55,7 @@ const isMainCanvasMenu = (items, app) =>
 // ctx() returns the current { t, view, chooseView, openSettings, quit, onOpen }.
 export function buildDockContextItems(items, app, ctx) {
   if (!Array.isArray(items) || !isMainCanvasMenu(items, app)) return items;
-  const { t, view, chooseView, openSettings, quit, onOpen } = ctx();
+  const { t, view, chooseView, openSettings, openManuals, quit, onOpen } = ctx();
   onOpen?.();
   const action = (name, label, run, className = '') => ({
     name,
@@ -100,6 +101,7 @@ export function buildDockContextItems(items, app, ctx) {
     ...items.filter((item) => item?.name !== 'gridMode'),
     SEPARATOR,
     toolbar,
+    ...(openManuals ? [action('inkdeskManuals', t('dock.manuals'), openManuals)] : []),
     action('inkdeskSettings', t('dock.settings'), openSettings),
     SEPARATOR,
     action('inkdeskQuit', t('dock.quit'), quit, 'dangerous'),
