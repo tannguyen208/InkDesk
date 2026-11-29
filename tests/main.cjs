@@ -86,11 +86,15 @@ const assert = require('node:assert/strict');
     isDestroyed() {
       return !!this.closed;
     }
-    async loadFile(file) {
+    async loadFile(file, options) {
       assert.ok(
-        path.basename(file) === 'index.html' && path.basename(path.dirname(file)) === 'dist',
+        ['index.html', 'manuals.html'].includes(path.basename(file)) &&
+          path.basename(path.dirname(file)) === 'dist',
       );
+      this.loaded = { file: path.basename(file), options };
     }
+    setMenu() {}
+    restore() {}
     close() {
       let prevented = false;
       this.emit('close', {
@@ -105,7 +109,9 @@ const assert = require('node:assert/strict');
     constructor() {
       tray = this;
     }
-    setContextMenu() {}
+    setContextMenu(menu) {
+      this.menu = menu;
+    }
     setToolTip() {}
     on() {}
     destroy() {}
@@ -126,7 +132,14 @@ const assert = require('node:assert/strict');
     { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 },
     { id: 2, bounds: { x: -1600, y: 0, width: 1600, height: 900 }, scaleFactor: 1.5 },
   ];
+  let schemes, assetProtocol;
+  const protocol = {
+    registerSchemesAsPrivileged: (list) => (schemes = list),
+    handle: (scheme, fn) => (assetProtocol = { scheme, fn }),
+  };
   const electron = {
+    protocol,
+    shell: { trashItem: async () => {} },
     app,
     ipcMain,
     BrowserWindow: Window,
@@ -319,6 +332,35 @@ const assert = require('node:assert/strict');
       (await fs.readFile(path.join(output, 'saved.excalidraw'), 'utf8')) ===
         '{"type":"excalidraw"}',
   );
+  // Manual CMS window and IPC.
+  check(
+    'Manual CMS asset scheme is registered before ready and served',
+    schemes?.[0]?.scheme === 'inkdesk-asset' && assetProtocol?.scheme === 'inkdesk-asset',
+  );
+  const manualsItem = tray.menu.find((item) => item.label === 'Tài liệu hướng dẫn');
+  check('Tray menu opens the Manual CMS', !!manualsItem);
+  await assert.rejects(handlers.get('manuals:list')({ sender: window.webContents }), /Not allowed/);
+  check('Overlay window cannot read manuals', true);
+  const overlayWindow = window;
+  await handlers.get('manuals:open-window')({ sender: overlayWindow.webContents });
+  const cmsWindow = window;
+  check(
+    'Manual CMS window is a normal sandboxed window loading manuals.html',
+    cmsWindow !== overlayWindow &&
+      !cmsWindow.opts.transparent &&
+      cmsWindow.opts.frame !== false &&
+      cmsWindow.opts.webPreferences.sandbox &&
+      cmsWindow.opts.webPreferences.contextIsolation &&
+      cmsWindow.loaded.file === 'manuals.html' &&
+      cmsWindow.openHandler().action === 'deny',
+  );
+  check(
+    'Manual CMS window may read manuals',
+    Array.isArray(await handlers.get('manuals:list')({ sender: cmsWindow.webContents })),
+  );
+  await handlers.get('manuals:open-window')({ sender: overlayWindow.webContents });
+  check('Opening the Manual CMS again reuses its window', window === cmsWindow);
+  window = overlayWindow;
   window.close();
   check(
     'Closing waits for renderer to flush autosave',

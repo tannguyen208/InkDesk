@@ -69,6 +69,21 @@ contextBridge.exposeInMainWorld('inkdesk', {
     ipcRenderer.on('mode:changed', fn);
     return () => ipcRenderer.removeListener('mode:changed', fn);
   },
+  // Manual CMS (manuals.html). The main process only answers these from the
+  // CMS window, except openWindow (used by the overlay's dock menu).
+  manuals: {
+    openWindow: () => ipcRenderer.invoke('manuals:open-window'),
+    user: () => ipcRenderer.invoke('manuals:user'),
+    list: () => ipcRenderer.invoke('manuals:list'),
+    get: (id) => ipcRenderer.invoke('manuals:get', String(id)),
+    create: (doc) => ipcRenderer.invoke('manuals:create', doc),
+    save: (doc) => ipcRenderer.invoke('manuals:save', doc),
+    duplicate: (id, options) => ipcRenderer.invoke('manuals:duplicate', String(id), options),
+    remove: (id) => ipcRenderer.invoke('manuals:remove', String(id)),
+    addAsset: (id, asset) => ipcRenderer.invoke('manuals:asset-add', String(id), asset),
+    isSeeded: () => ipcRenderer.invoke('manuals:seeded'),
+    markSeeded: () => ipcRenderer.invoke('manuals:mark-seeded'),
+  },
   onCommand: (callback) => {
     commandListeners.add(callback);
     for (const command of queuedCommands.splice(0)) callback(command);

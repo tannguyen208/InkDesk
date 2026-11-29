@@ -8,6 +8,7 @@ export default {
   'dock.useDesktop': 'デスクトップ操作',
   'dock.clearAll': 'すべて消去',
   'dock.clearAllTitle': 'すべて消去 · {key} · Ctrl+Z で元に戻す',
+  'dock.manuals': 'マニュアル',
   'dock.settings': '設定',
   'dock.collapse': '折りたたむ',
   'dock.expand': '展開',

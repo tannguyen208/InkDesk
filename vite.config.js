@@ -10,6 +10,7 @@ import { gridAnchorPlugin } from './scripts/grid-anchor.mjs';
 import { contextMenuPlugin } from './scripts/context-menu.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 const appVersion = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ).version;
@@ -55,6 +56,16 @@ export default defineConfig(({ command }) => {
     html: command === 'serve' ? { cspNonce: nonce } : undefined,
     plugins: [
       {
+        // Manual CMS fonts (@fontsource Inter / Noto Sans JP): Chromium only
+        // needs the woff2 files, so drop the .woff fallbacks (~16 MB).
+        name: 'manual-fonts-woff2-only',
+        enforce: 'pre',
+        transform(code, id) {
+          if (!/[\\/]@fontsource[\\/].+\.css$/.test(id.split('?')[0])) return;
+          return { code: code.replace(/,\s*url\([^)]+\.woff\) format\('woff'\)/g, ''), map: null };
+        },
+      },
+      {
         name: 'inkdesk-development-csp',
         apply: 'serve',
         transformIndexHtml(html) {
@@ -91,6 +102,16 @@ export default defineConfig(({ command }) => {
     ],
     // App version shown in Settings, from package.json.
     define: { __INKDESK_VERSION__: JSON.stringify(appVersion) },
-    build: { chunkSizeWarningLimit: 6000 },
+    build: {
+      chunkSizeWarningLimit: 6000,
+      // Two pages: the overlay (index.html) and the Manual CMS window
+      // (manuals.html), which never loads the Excalidraw SDK.
+      rolldownOptions: {
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          manuals: fileURLToPath(new URL('./manuals.html', import.meta.url)),
+        },
+      },
+    },
   };
 });

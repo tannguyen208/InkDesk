@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PDF Contents</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 595px; height: 842px; box-sizing: border-box; background: #FFFFFF; font-family: 'Noto Sans JP', Inter, sans-serif; color: #1B1F24; padding: 40px 56px 32px; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; justify-content: space-between; font-size: 9px; color: #5B6470; border-bottom: 1px solid #E3E6EB; padding-bottom: 8px">
+    <span>3Dイラスト 基本操作マニュアル</span><span style="font-family: Inter, sans-serif">Ver. 1.20.00</span>
+  </div>
+  <h1 style="margin: 8px 0 0; font-size: 24px; font-weight: 700">目次</h1>
+
+  <div style="display: flex; flex-direction: column; gap: 22px">
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 11px; font-weight: 700; color: #2457D6; letter-spacing: 0.04em">{{ g.label }}</span>
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+          <div style="display: flex; align-items: baseline; gap: 12px; font-size: 13px">
+            <span style="font-family: Inter, sans-serif; font-weight: 700; color: #2457D6; width: 22px">{{ it.no }}</span>
+            <span style="font-weight: 500">{{ it.title }}</span>
+            <span style="flex: 1; border-bottom: 1px dotted #B9C0CA; transform: translateY(-3px)"></span>
+            <span style="font-family: Inter, sans-serif; color: #3A414A; font-size: 12px">{{ it.page }}</span>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+  </div>
+
+  <div style="flex: 1"></div>
+  <div style="padding: 12px 14px; background: #F4F6FA; border-radius: 6px; font-size: 10px; line-height: 1.8; color: #3A414A">
+    <b style="color: #1B1F24">本書の表記について</b><br>
+    <span style="display: inline-flex; width: 14px; height: 14px; border-radius: 50%; background: #D92D20; color: #FFFFFF; font-family: Inter, sans-serif; font-size: 9px; font-weight: 700; align-items: center; justify-content: center">1</span> 画面上の番号は手順の番号に対応しています。　[ ] はボタン・メニュー名を表します。
+  </div>
+  <div style="text-align: center; font-family: Inter, sans-serif; font-size: 9px; color: #8A929C">— 2 —</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":595,"height":842}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      groups: [
+        { label: '各ソフトウェアでの操作', items: [
+          { no: '01', title: '施工計画書作成支援システムで3Dイラストを使う', page: '3' },
+          { no: '02', title: '安全管理サイガードで3Dイラストを使う', page: '4' }
+        ] },
+        { label: '３Ｄイラストでの操作', items: [
+          { no: '03', title: 'イラストの選択', page: '5' },
+          { no: '04', title: '可動部の編集', page: '7' },
+          { no: '05', title: '画像の変更（看板など）', page: '9' }
+        ] },
+        { label: 'その他', items: [
+          { no: '—', title: 'サポート・商標について', page: '10' }
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

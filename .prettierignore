@@ -8,3 +8,5 @@ native/
 package-lock.json
 THIRD-PARTY-NOTICES.txt
 *.log
+docs/manual-cms/handoff.md
+docs/manual-cms/design/

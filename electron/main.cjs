@@ -12,10 +12,15 @@ const {
   shell,
   clipboard,
   ClipboardItem,
+  protocol,
 } = require('electron');
 const captureRegion = require('./capture.cjs');
 const { LIVE_ZOOM_ENABLED } = require('./zoom-modes.cjs');
 const i18n = require('./i18n.cjs');
+const manuals = require('./manuals.cjs');
+// Manual CMS image assets (inkdesk-asset://); privileged schemes must be
+// registered before the app is ready.
+if (protocol) manuals.registerAssetScheme(protocol);
 const { t } = i18n;
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -354,6 +359,33 @@ else {
       ),
     );
     win.setIcon(icon);
+    // Manual CMS: its own window, storage under userData/manuals, IPC limited
+    // to that window (opening it is allowed from the overlay's dock menu).
+    const manualWindow = require('./manual-window.cjs')({
+      BrowserWindow,
+      icon,
+      devUrl,
+      t,
+      distDir: path.join(__dirname, '../dist'),
+    });
+    if (protocol)
+      manuals.registerManualIpc({
+        ipcMain,
+        protocol,
+        store: manuals.createManualStore({
+          root: path.join(app.getPath('userData'), testMode ? 'smoke-manuals' : 'manuals'),
+          user: (() => {
+            try {
+              return require('node:os').userInfo().username;
+            } catch {
+              return '';
+            }
+          })(),
+          trash: (folder) => shell.trashItem(folder),
+        }),
+        isTrusted: (event) => manualWindow.owns(event.sender),
+        openWindow: () => manualWindow.open(),
+      });
     tray = new Tray(icon);
     const shortLabel = (accelerator) =>
       String(accelerator).replace('CommandOrControl', 'Ctrl').replace('Control', 'Ctrl');
@@ -364,6 +396,10 @@ else {
           {
             label: t('tray.show', { key: shortLabel(appShortcuts.get('show')) }),
             click: showOverlay,
+          },
+          {
+            label: t('tray.manuals'),
+            click: () => manualWindow.open().catch(reportError),
           },
           { type: 'separator' },
           { label: t('tray.quit'), click: () => app.quit() },

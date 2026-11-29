@@ -10,6 +10,7 @@ export default {
   'dock.useDesktop': 'Dùng desktop',
   'dock.clearAll': 'Xóa hết',
   'dock.clearAllTitle': 'Xóa hết · {key} · Ctrl+Z để hoàn tác',
+  'dock.manuals': 'Tài liệu hướng dẫn',
   'dock.settings': 'Cài đặt',
   'dock.collapse': 'Thu gọn',
   'dock.expand': 'Mở rộng',

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manual List</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#2457D6}a:hover{color:#1A43A8}
+button,input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; font-family: Inter, 'Noto Sans JP', sans-serif; color: #1B1F24; background: #F4F5F7; font-size: 13px; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 10px; padding: 10px 24px; background: #FFFFFF; border-bottom: 1px solid #E3E6EB">
+    <div style="width: 28px; height: 28px; border-radius: 7px; background: #2457D6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">Ik</div>
+    <span style="font-weight: 600; font-size: 14px">InkDesk</span>
+    <nav style="display: flex; gap: 4px; margin-left: 20px">
+      <a href="#" style="padding: 6px 10px; border-radius: 6px; color: #5B6470; text-decoration: none">Projects</a>
+      <a href="#" style="padding: 6px 10px; border-radius: 6px; background: #EAF0FD; color: #1A43A8; font-weight: 600; text-decoration: none">Manuals</a>
+      <a href="#" style="padding: 6px 10px; border-radius: 6px; color: #5B6470; text-decoration: none">Templates</a>
+    </nav>
+    <div style="flex: 1"></div>
+    <div style="width: 30px; height: 30px; border-radius: 50%; background: #DCE4F8; color: #1A43A8; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">TN</div>
+  </header>
+
+  <main style="width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 700">Manuals</h1>
+        <p style="margin: 0; color: #5B6470">Create operation manuals and export them as PDF.</p>
+      </div>
+      <div style="flex: 1"></div>
+      <button style="height: 38px; padding: 0 16px; border: 1px solid #D5DAE1; background: #FFFFFF; border-radius: 8px; font-weight: 500; color: #1B1F24">Import</button>
+      <a href="Main.dc.html" style="height: 38px; padding: 0 16px; background: #2457D6; border-radius: 8px; font-weight: 600; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New manual</a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+      <label style="flex: 1 1 280px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #FFFFFF; border: 1px solid #D5DAE1; border-radius: 8px; color: #5B6470">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search manuals</span>
+        <input placeholder="Search by title, product…" style="flex: 1; border: none; outline: none; font-size: 13px; background: transparent; color: #1B1F24">
+      </label>
+      <button style="height: 38px; padding: 0 12px; border: 1px solid #D5DAE1; background: #FFFFFF; border-radius: 8px; color: #3A414A">Product: All ▾</button>
+      <button style="height: 38px; padding: 0 12px; border: 1px solid #D5DAE1; background: #FFFFFF; border-radius: 8px; color: #3A414A">Status: All ▾</button>
+      <button style="height: 38px; padding: 0 12px; border: 1px solid #D5DAE1; background: #FFFFFF; border-radius: 8px; color: #3A414A">Language: All ▾</button>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #E3E6EB; border-radius: 10px; overflow-x: auto">
+      <table style="width: 100%; min-width: 820px; border-collapse: collapse; font-size: 13px">
+        <thead>
+          <tr style="text-align: left; color: #5B6470; font-size: 11px; letter-spacing: 0.04em">
+            <th style="padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #E3E6EB">MANUAL</th>
+            <th style="padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #E3E6EB">VERSION</th>
+            <th style="padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #E3E6EB">PAGES</th>
+            <th style="padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #E3E6EB">LANG</th>
+            <th style="padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #E3E6EB">STATUS</th>
+            <th style="padding: 12px 16px; font-weight: 600; border-bottom: 1px solid #E3E6EB">UPDATED</th>
+            <th style="padding: 12px 16px; border-bottom: 1px solid #E3E6EB"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+            <tr>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <div style="width: 34px; height: 46px; border: 1px solid #D5DAE1; border-radius: 3px; background: #FFFFFF; display: flex; flex-direction: column; padding: 5px 4px; gap: 3px; box-sizing: border-box"><span style="height: 3px; background: #2457D6; width: 60%"></span><span style="height: 2px; background: #D9DEE5"></span><span style="height: 2px; background: #D9DEE5; width: 80%"></span></div>
+                  <div style="display: flex; flex-direction: column; gap: 2px">
+                    <a href="Main.dc.html" style="color: #1B1F24; font-weight: 600; text-decoration: none; font-family: 'Noto Sans JP', Inter, sans-serif">{{ r.title }}</a>
+                    <span style="color: #5B6470; font-size: 12px">{{ r.product }}</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3; color: #3A414A">{{ r.ver }}</td>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3; color: #3A414A">{{ r.pages }}</td>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3; color: #3A414A">{{ r.lang }}</td>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3"><span style="{{ r.badge }}">{{ r.status }}</span></td>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3; color: #5B6470">{{ r.updated }}</td>
+              <td style="padding: 12px 16px; border-bottom: 1px solid #EEF0F3; text-align: right"><button aria-label="More actions" style="width: 32px; height: 32px; border: none; background: transparent; border-radius: 6px; color: #5B6470">•••</button></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;';
+    const badge = { Draft: base + ' background: #FFF4DC; color: #7A4B00;', 'In review': base + ' background: #EAF0FD; color: #1A43A8;', Published: base + ' background: #E6F4EA; color: #24663A;' };
+    const rows = [
+      { title: '3Dイラスト 基本操作マニュアル', product: 'InkDesk · 3D Illustration', ver: '1.20.00', pages: 10, lang: 'JA', status: 'Draft', updated: '2 min ago · TanNA' },
+      { title: 'InkDesk スタートガイド', product: 'InkDesk Core', ver: '2.4.0', pages: 16, lang: 'JA / EN', status: 'In review', updated: 'Yesterday · Minh' },
+      { title: 'Hướng dẫn quản trị người dùng', product: 'InkDesk Admin', ver: '2.4.0', pages: 12, lang: 'VI', status: 'Published', updated: 'Nov 24 · Lan' },
+      { title: '帳票出力 操作マニュアル', product: 'InkDesk Reports', ver: '1.8.2', pages: 22, lang: 'JA', status: 'Published', updated: 'Nov 18 · TanNA' },
+      { title: 'インストール手順書', product: 'InkDesk Core', ver: '2.4.0', pages: 6, lang: 'JA / EN', status: 'Published', updated: 'Nov 10 · Minh' }
+    ];
+    return { rows: rows.map((r) => ({ ...r, badge: badge[r.status] })) };
+  }
+}
+</script>
+</body>
+</html>

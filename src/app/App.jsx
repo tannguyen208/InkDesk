@@ -146,6 +146,7 @@ export default function App() {
       // Picked on the canvas: Mini folds straight into its corner icon.
       if (view === 'mini') foldMini();
     },
+    openManuals: () => window.inkdesk?.manuals?.openWindow?.()?.catch?.(console.error),
     openSettings: () => {
       if (mini) setMiniOpen(true);
       setPanel('help');

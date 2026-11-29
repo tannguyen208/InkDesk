@@ -8,6 +8,7 @@ export default {
   'dock.useDesktop': 'Use desktop',
   'dock.clearAll': 'Clear all',
   'dock.clearAllTitle': 'Clear all · {key} · Ctrl+Z to undo',
+  'dock.manuals': 'Manuals',
   'dock.settings': 'Settings',
   'dock.collapse': 'Collapse',
   'dock.expand': 'Expand',

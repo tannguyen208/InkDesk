@@ -9,6 +9,7 @@ const suites = process.argv.includes('--renderer')
       'desktop-canvas',
       'live-renderer',
       'static-capture',
+      'manuals-ui',
     ]
   : [
       'pinned-properties',
@@ -27,6 +28,8 @@ const suites = process.argv.includes('--renderer')
       'system-magnifier',
       'native-capability',
       'native-helper',
+      'manuals-model',
+      'manuals-store',
     ];
 for (const suite of suites) {
   console.log(`\nTesting ${suite}`);
