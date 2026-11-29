@@ -1,6 +1,14 @@
 import { parseSync, Visitor } from 'rolldown/utils';
 
-export const LASER_DURATION_MS = 1200;
+export const LASER_DURATION_MS = 1000;
+// After release the arrow stays whole for LASER_HOLD_MS. Then its LINE (with
+// any start arrowhead) disappears from the start toward the tip over
+// LASER_LINE_MS: a cut line perpendicular to start -> end sweeps along it and
+// everything behind it is clipped. Only then does the END ARROWHEAD disappear
+// the same way, from its base to its tip, over the rest of LASER_DURATION_MS.
+export const LASER_HOLD_MS = 250;
+export const LASER_LINE_MS = 540;
+export const LASER_HEAD_MS = LASER_DURATION_MS - LASER_HOLD_MS - LASER_LINE_MS;
 // Native arrow geometry, without adding ephemeral laser elements to the scene.
 export function extendLaserDuration(code, filename = 'sdk.js') {
   if (!code.includes('getTrailOptions')) return null;
@@ -96,8 +104,11 @@ if(this.options.inkdeskArrow){
   const first=points[0],last=points[points.length-1],dx=last[0]-first[0],dy=last[1]-first[1];
   if(Math.hypot(dx,dy)*${s}.zoom.value<1)return null;
   const age=${t}.__inkdeskArrowEndedAt===undefined?0:performance.now()-${t}.__inkdeskArrowEndedAt;
-  const fade=Math.max(0,Math.min(1,(${LASER_DURATION_MS}-age)/250));
-  if(!fade)return null;
+  if(age>=${LASER_DURATION_MS})return null;
+  const sweep=Math.max(0,Math.min(1,(age-${LASER_HOLD_MS})/${LASER_LINE_MS}));
+  const eased=sweep<.5?2*sweep*sweep:1-Math.pow(2-2*sweep,2)/2;
+  const headSweep=Math.max(0,Math.min(1,(age-${LASER_HOLD_MS + LASER_LINE_MS})/${LASER_HEAD_MS}));
+  const headEased=headSweep<.5?2*headSweep*headSweep:1-Math.pow(2-2*headSweep,2)/2;
   if(!${t}.__inkdeskArrowStyle){
     ${t}.__inkdeskArrowStrokeZoom=Number(window.__INKDESK_STROKE_CREATION_ZOOM)||1;
     ${t}.__inkdeskArrowStyle={
@@ -120,18 +131,68 @@ if(this.options.inkdeskArrow){
     if(style.elbowed)element={...element,...${names.updateElbowArrowPoints}(element,new Map([[element.id,element]]),{points:[[0,0],[dx,dy]]}),x:0,y:0};
     ${t}.__inkdeskArrowSeed=element.seed;
     const displayElement=window.__INKDESK_RENDER_STROKE_ELEMENT?.(element,{isExporting:false},${s})||element;
-    const shapes=${names.ShapeCache}.generateElementShape(displayElement,{isExporting:true,theme:${s}.theme,canvasBackgroundColor:${s}.viewBackgroundColor,embedsValidationStatus:null});
-    const group=document.createElementNS('http://www.w3.org/2000/svg','g');
+    const shapeOptions={isExporting:true,theme:${s}.theme,canvasBackgroundColor:${s}.viewBackgroundColor,embedsValidationStatus:null};
+    const list=(value)=>(Array.isArray(value)?value:[value]).filter(Boolean);
+    const shapes=list(${names.ShapeCache}.generateElementShape(displayElement,shapeOptions));
+    // The SDK lists the line first, then start, then end arrowhead shapes. The
+    // same element without its end arrowhead tells how many come before it.
+    const lineCount=displayElement.endArrowhead?list(${names.ShapeCache}.generateElementShape({...displayElement,endArrowhead:null},shapeOptions)).length:shapes.length;
+    const ns='http://www.w3.org/2000/svg';
+    const group=document.createElementNS(ns,'g'),line=document.createElementNS(ns,'g'),head=document.createElementNS(ns,'g');
     const renderer=${names.rough}.svg(group);
-    for(const shape of Array.isArray(shapes)?shapes:[shapes])if(shape)group.appendChild(renderer.draw(shape));
+    shapes.forEach((shape,index)=>(index<lineCount?line:head).appendChild(renderer.draw(shape)));
+    group.append(line,head);
     group.setAttribute('stroke-linecap','round');group.setAttribute('stroke-linejoin','round');
-    ${t}.__inkdeskArrowGroup=group;${t}.__inkdeskArrowSignature=signature;
+    ${t}.__inkdeskArrowGroup=group;${t}.__inkdeskArrowLine=line;${t}.__inkdeskArrowHead=head;${t}.__inkdeskArrowSignature=signature;
+    ${t}.__inkdeskArrowHeadRange=null;
   }
   const start=${project}({sceneX:first[0],sceneY:first[1]},${s});
   const group=${t}.__inkdeskArrowGroup;
   group.setAttribute('transform','translate('+start.x+' '+start.y+') scale('+${s}.zoom.value+')');
-  group.setAttribute('opacity',String(style.opacity/100*fade));
-  return group;
+  group.setAttribute('opacity',String(style.opacity/100));
+  // Line first, then the end arrowhead: each layer is clipped (in the arrow's
+  // start-at-0,0 space) to the half-plane beyond its own cut line, which
+  // sweeps start -> tip. Works for straight, round, elbow and sloppy arrows.
+  let wrap=${t}.__inkdeskArrowWrap;
+  if(!wrap){
+    const ns='http://www.w3.org/2000/svg',id='inkdesk-laser-clip-'+(window.__inkdeskLaserClips=(window.__inkdeskLaserClips||0)+1);
+    wrap=document.createElementNS(ns,'g');
+    const cuts=['line','head'].map(part=>{
+      const clip=document.createElementNS(ns,'clipPath'),cut=document.createElementNS(ns,'polygon');
+      clip.setAttribute('id',id+'-'+part);clip.setAttribute('clipPathUnits','userSpaceOnUse');
+      clip.appendChild(cut);wrap.appendChild(clip);
+      return cut;
+    });
+    ${t}.__inkdeskArrowWrap=wrap;${t}.__inkdeskArrowCut=cuts[0];${t}.__inkdeskArrowHeadCut=cuts[1];${t}.__inkdeskArrowClipId=id;
+  }
+  if(group.parentNode!==wrap){
+    for(const child of [...wrap.children])if(child.localName==='g')child.remove();
+    ${t}.__inkdeskArrowLine.setAttribute('clip-path','url(#'+${t}.__inkdeskArrowClipId+'-line)');
+    ${t}.__inkdeskArrowHead.setAttribute('clip-path','url(#'+${t}.__inkdeskArrowClipId+'-head)');
+    wrap.appendChild(group);
+  }
+  const length=Math.hypot(dx,dy),ux=dx/length,uy=dy/length,nx=-uy,ny=ux,width=style.strokeWidth;
+  const margin=width*8+24,far=(length+2*margin)*4;
+  const cutAt=(polygon,at)=>{
+    const ax=ux*at,ay=uy*at;
+    polygon.setAttribute('points',[
+      [ax+nx*far,ay+ny*far],[ax-nx*far,ay-ny*far],
+      [ax-nx*far+ux*far,ay-ny*far+uy*far],[ax+nx*far+ux*far,ay+ny*far+uy*far]
+    ].map(point=>point.join(',')).join(' '));
+  };
+  const line=${t}.__inkdeskArrowLine,head=${t}.__inkdeskArrowHead;
+  line.style.display=sweep>=1?'none':'';
+  head.style.display=headSweep>=1?'none':'';
+  cutAt(${t}.__inkdeskArrowCut,-margin+eased*(length+width+margin));
+  // The arrowhead's extent along the arrow, measured once it is on screen.
+  let range=${t}.__inkdeskArrowHeadRange;
+  if(!range&&headSweep>0&&head.isConnected&&head.childNodes.length){
+    const box=head.getBBox(),along=[[box.x,box.y],[box.x+box.width,box.y],[box.x,box.y+box.height],[box.x+box.width,box.y+box.height]].map(([x,y])=>x*ux+y*uy);
+    range=${t}.__inkdeskArrowHeadRange=[Math.min(...along)-width,Math.max(...along)+width];
+  }
+  const [headFrom,headTo]=range||[length-margin,length+width*2];
+  cutAt(${t}.__inkdeskArrowHeadCut,headSweep>0?headFrom+headEased*(headTo-headFrom):-margin);
+  return wrap;
 }
 `,
         ]);
