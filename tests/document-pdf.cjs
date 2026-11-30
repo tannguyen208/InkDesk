@@ -23,6 +23,36 @@ const BROWSERS = [
 const load = (file) =>
   import(pathToFileURL(path.resolve(__dirname, '../src/features/document/model/', file)).href);
 
+/** A blank document straight in the browser store (no starter pages): the editor adds one A4 page. */
+async function openBlankDocument(page, port, title = 'Untitled document') {
+  const id = await page.evaluate((t) => {
+    const KEY = 'inkdesk.manuals.dev';
+    const st = JSON.parse(localStorage.getItem(KEY)) || { manuals: {}, assets: {}, seeded: true };
+    const docId = 'mn-' + Date.now().toString(36) + 'blank';
+    const at = new Date().toISOString();
+    st.manuals[docId] = {
+      schemaVersion: 1,
+      kind: 'document',
+      id: docId,
+      title: t,
+      language: 'en',
+      status: 'draft',
+      createdBy: 'browser',
+      updatedBy: 'browser',
+      createdAt: at,
+      updatedAt: at,
+      chapters: [],
+      assets: {},
+      document: { version: 1, view: {} },
+      scene: { elements: [], files: {} },
+    };
+    localStorage.setItem(KEY, JSON.stringify(st));
+    return docId;
+  }, title);
+  await page.goto(`http://127.0.0.1:${port}/manuals.html#/documents/${id}`);
+  return id;
+}
+
 async function startPreview() {
   const root = path.resolve(__dirname, '..');
   const server = spawn(
@@ -127,7 +157,8 @@ async function startPreview() {
         errors.push(m.text()),
     );
     await page.goto(`http://127.0.0.1:${PORT}/manuals.html#/manuals`);
-    await page.getByRole('button', { name: 'New document' }).click();
+    await page.locator('.mc-table tbody tr').first().waitFor();
+    await openBlankDocument(page, PORT);
     await page.waitForFunction(() =>
       window.__inkdeskDocumentAPI?.getSceneElements().some((e) => e.type === 'frame'),
     );

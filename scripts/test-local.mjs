@@ -9,11 +9,11 @@ const suites = process.argv.includes('--renderer')
       'desktop-canvas',
       'live-renderer',
       'static-capture',
-      'manuals-ui',
       'smart-listing-ui',
       'smart-listing-presets',
       'document-ui',
       'document-pdf',
+      'document-manual',
     ]
   : [
       'pinned-properties',

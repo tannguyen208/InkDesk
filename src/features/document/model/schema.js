@@ -297,6 +297,7 @@ export function createDocumentRecord({
   user = '',
   language = 'ja',
   elements = [],
+  starter = null,
 }) {
   return {
     schemaVersion: 1,
@@ -320,7 +321,12 @@ export function createDocumentRecord({
     chapters: [],
     support: { richText: [] },
     assets: {},
-    document: { version: DOC_VERSION, view: normalizeView(null), components: [] },
+    document: {
+      version: DOC_VERSION,
+      view: normalizeView(null),
+      components: [],
+      ...(starter ? { starter } : {}),
+    },
     scene: { elements, files: {} },
   };
 }
@@ -343,6 +349,12 @@ export function normalizeDocumentSettings(raw) {
       (c) =>
         c && typeof c.id === 'string' && typeof c.name === 'string' && Array.isArray(c.elements),
     ),
+    // 'manual': the editor builds the operation-manual starter pages on first open.
+    ...(raw?.starter === 'manual' ? { starter: 'manual' } : {}),
+    // A manual converted from the old chapter / page format keeps its source.
+    ...(raw?.legacyManual && typeof raw.legacyManual === 'object'
+      ? { legacyManual: raw.legacyManual }
+      : {}),
   };
 }
 

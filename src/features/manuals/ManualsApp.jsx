@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useRoute } from './router.js';
 import { api } from './api.js';
 import ManualList from './list/ManualList.jsx';
-import ManualEditor from './editor/ManualEditor.jsx';
 import PrintView from './print/PrintView.jsx';
 
 // Document Builder: loaded on demand (it brings the drawing editor).
@@ -29,8 +28,6 @@ export default function ManualsApp() {
         <Suspense fallback={null}>
           <DocumentEditor key={route.id} id={route.id} />
         </Suspense>
-      ) : route.name === 'editor' ? (
-        <ManualEditor key={route.id} id={route.id} view={route.view} user={user} />
       ) : (
         <ManualList user={user} />
       )}

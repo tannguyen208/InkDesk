@@ -1,7 +1,6 @@
 // Hash routes of the Manual CMS window:
 //   #/manuals            Manual List
-//   #/manuals/:id        Manual Editor
-//   #/manuals/:id/preview  Preview (same editor state, no reload)
+//   #/manuals/:id        (old links) → document editor
 //   #/documents/:id      Document Builder (features/document)
 //   #/docprint/:id?o=…   Document Builder print view (browser PDF)
 //   #/print/:jobId       PDF print view (hidden export window only)
@@ -14,17 +13,15 @@ export function parseRoute(hash) {
   const parts = path.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'print' && parts[1]) return { name: 'print', jobId: parts[1] };
   if (parts[0] === 'documents' && parts[1]) return { name: 'document', id: parts[1] };
-  if (parts[0] === 'manuals' && parts[1])
-    return { name: 'editor', id: parts[1], view: parts[2] === 'preview' ? 'preview' : 'edit' };
+  // Old manual links open in the document editor (which converts the manual).
+  if (parts[0] === 'manuals' && parts[1]) return { name: 'document', id: parts[1] };
   return { name: 'list' };
 }
 
 export const hrefFor = (route) =>
-  route.name === 'document'
+  route.name === 'document' || route.name === 'editor'
     ? `#/documents/${encodeURIComponent(route.id)}`
-    : route.name === 'editor'
-      ? `#/manuals/${encodeURIComponent(route.id)}${route.view === 'preview' ? '/preview' : ''}`
-      : '#/manuals';
+    : '#/manuals';
 
 export function navigate(route) {
   location.hash = hrefFor(route);

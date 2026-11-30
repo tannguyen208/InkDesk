@@ -161,6 +161,72 @@ export const PAGE_TEMPLATES = {
   },
   custom: { items: [] },
 };
+
+// ── Japanese operation-manual set (the Manual CMS design) ──
+// Sizes: pt × 4/3 = canvas px; positions in mm on A4 portrait.
+const ACCENT = '#2457D6';
+const MUTED = '#5b6470';
+const pt = (v) => Math.round((v * 4) / 3);
+const jpHeader = [
+  T(20, 10, '{{document.title}}', { fontSize: pt(9), color: MUTED }),
+  T(150, 10, '{{chapter.title}}', { fontSize: pt(9), color: MUTED }),
+  { kind: 'rect', x: 20, y: 15, w: 170, h: 0.3, fill: '#d5dae1' },
+];
+const jpFooter = [T(100, 283, '— {{page.current}} —', { fontSize: pt(9), color: MUTED })];
+Object.assign(PAGE_TEMPLATES, {
+  jpCover: {
+    group: 'manual',
+    items: [
+      { kind: 'rect', x: 0, y: 0, w: 210, h: 3.5, fill: ACCENT },
+      T(20, 17, '{{document.company|InkDesk}}', { fontSize: pt(13) }),
+      T(20, 92, '{{software.name}}', { fontSize: pt(13), color: MUTED }),
+      T(20, 102, '{{document.title|操作マニュアル}}', { fontSize: pt(36) }),
+      { kind: 'rect', x: 20, y: 124, w: 17, h: 1, fill: ACCENT },
+      T(20, 130, '{{document.subtitle}}', { fontSize: pt(20), color: '#3a414a' }),
+      { kind: 'rect', x: 20, y: 238, w: 170, h: 0.3, fill: '#d5dae1' },
+      T(20, 243, 'バージョン\n{{document.version|1.0}}', { fontSize: pt(10) }),
+      T(80, 243, '発行日\n{{document.releaseDate}}', { fontSize: pt(10) }),
+      T(140, 243, '発行元\n{{document.company}}', { fontSize: pt(10) }),
+      T(20, 268, '© {{document.company}} All rights reserved.', { fontSize: pt(9), color: MUTED }),
+    ],
+  },
+  jpToc: {
+    group: 'manual',
+    items: [
+      ...jpHeader,
+      T(20, 24, '目次', { fontSize: pt(24) }),
+      T(20, 42, '{{toc}}', { fontSize: pt(12) }),
+      T(20, 262, '画面上の番号は手順の番号に対応しています。', { fontSize: pt(9), color: MUTED }),
+      ...jpFooter,
+    ],
+  },
+  jpContent: {
+    group: 'manual',
+    structure: 'section',
+    title: 'ページタイトル',
+    items: [
+      ...jpHeader,
+      T(20, 21, '{{chapter.number}}', { fontSize: pt(20), color: ACCENT }),
+      T(32, 22, '{{chapter.title}}', { fontSize: pt(16) }),
+      T(20, 34, '{{section.title}}', { fontSize: pt(14) }),
+      { kind: 'placeholder', x: 20, y: 46, w: 170, h: 100, label: 'screenshot' },
+      T(20, 152, '{{steps}}', { fontSize: pt(11) }),
+      ...jpFooter,
+    ],
+  },
+  jpSupport: {
+    group: 'manual',
+    items: [
+      ...jpHeader,
+      T(20, 24, 'サポート・商標・免責事項', { fontSize: pt(20) }),
+      T(20, 40, 'お問い合わせ先、商標、免責事項を記載します。', { fontSize: pt(11) }),
+      ...jpFooter,
+    ],
+  },
+});
+/** The pages a new manual starts with. */
+export const MANUAL_STARTER = ['jpCover', 'jpToc', 'jpContent', 'jpSupport'];
+
 export const TEMPLATE_IDS = Object.keys(PAGE_TEMPLATES);
 
 /** Items scaled from A4 portrait to a page of widthMm × heightMm. */
@@ -228,6 +294,9 @@ export const STRUCTURE_COMPONENTS = [
   { id: 'createdDate', kind: 'text', text: '{{date.created}}', place: 'content' },
   { id: 'updatedDate', kind: 'text', text: '{{date.updated}}', place: 'content' },
   { id: 'customVariable', kind: 'text', text: '{{my.variable|value}}', place: 'content' },
+  // Manual steps
+  { id: 'screenshotSteps', kind: 'screenshotSteps', place: 'content' },
+  { id: 'stepsList', kind: 'text', text: '{{steps}}', place: 'content' },
   // Page elements
   { id: 'header', kind: 'preset', preset: 'headerFrame', place: 'top' },
   { id: 'footer', kind: 'preset', preset: 'footerFrame', place: 'bottom' },

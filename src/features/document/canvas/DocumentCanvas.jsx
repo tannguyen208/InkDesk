@@ -26,6 +26,7 @@ import {
 } from '../model/schema.js';
 import { syncMasters } from '../model/masters.js';
 import { buildContext, resolveTexts } from '../model/variables.js';
+import { applyStepEdits, assignListingPages } from '../model/steps.js';
 import { documentData } from '../model/structure.js';
 import { pageAt, pageChildren, updatePage } from '../model/pageOps.js';
 import { moveBy, resizeTo } from '../model/transform.js';
@@ -49,6 +50,12 @@ import {
 } from '../model/layout.js';
 import { withChanges } from '../model/pageOps.js';
 import { RULER, camera, drawBack, drawFront, drawRuler, prepare } from './layers.js';
+import EditorDock from '../../capture/EditorDock.jsx';
+import { activateListing, useListing } from '../../listing/listing.js';
+import ListingPreview from '../../listing/ListingPreview.jsx';
+import SmartListingPanel from '../../listing/smart/SmartListingPanel.jsx';
+import ListingInspector from '../../tool-settings/ToolSettingsInspector.jsx';
+import { toolForKeyEvent } from '../../toolbar/toolbarConfig.js';
 
 const RESIZABLE = new Set(['rectangle', 'ellipse', 'diamond', 'image', 'embeddable', 'iframe']);
 const { IMMEDIATELY, NEVER } = CaptureUpdateAction;
@@ -111,8 +118,14 @@ export default function DocumentCanvas({
   pageName,
   onDropPreset,
   docInfo,
+  dockTitle = 'Document',
 }) {
   const area = useRef(null);
+  const editorHost = useRef(null);
+  // The shared editor dock (same as Static Capture) drives the tools.
+  const [dockApi, setDockApi] = useState(null);
+  const [dockState, setDockState] = useState({ tool: 'selection', zoom: 1 });
+  const listing = useListing(dockApi, editorHost, { enabled: true, onPlace: () => {} });
   const backCanvas = useRef(null),
     frontCanvas = useRef(null),
     rulerX = useRef(null),
@@ -371,7 +384,7 @@ export default function DocumentCanvas({
    * elements, so undo / redo simply recompute it.
    */
   function maintain(elements) {
-    let next = syncMasters(elements);
+    let next = applyStepEdits(syncMasters(assignListingPages(elements, surfacesOf(elements))));
     next = applyLayouts(next, PX_PER_MM);
     const pages = pagesOf(next);
     const ctx = buildContext({
@@ -444,6 +457,11 @@ export default function DocumentCanvas({
   // ── Scene changes: snapping, new frames, manual page moves ──
   const handleChange = useCallback((elements, appState) => {
     scene.current = { ...scene.current, elements, appState };
+    {
+      const tool = appState.activeTool?.type || 'selection';
+      const zoom = appState.zoom?.value || 1;
+      setDockState((d) => (d.tool === tool && d.zoom === zoom ? d : { tool, zoom }));
+    }
     const { view, onViewChange, onScene, live, pageName } = props.current;
     const api = apiRef.current;
     const o = overlay.current;
@@ -585,6 +603,7 @@ export default function DocumentCanvas({
   // The scene is loaded once the editor initialises: page operations from now on.
   const handleInitialize = useCallback((api) => {
     apiRef.current = api;
+    setDockApi(api);
     // Renderer tests drive the editor through this handle (like the screenshot editor's).
     window.__inkdeskDocumentAPI = api;
     handleInitializeSnap(api);
@@ -697,7 +716,84 @@ export default function DocumentCanvas({
   };
 
   // Arrow keys move the selection by the configured distance (mm).
+  // ── Dock: tools, Listing, zoom, pan, history ──
+  const focusEditor = () => {
+    const canvas = editorHost.current?.querySelector('.excalidraw');
+    if (canvas && !canvas.contains(document.activeElement)) canvas.focus?.();
+  };
+  const selectTool = (type) => {
+    const api = apiRef.current;
+    if (!api) return;
+    api.setActiveTool({ type, locked: !['selection', 'text', 'image'].includes(type) });
+    focusEditor();
+  };
+  const startListing = () => {
+    activateListing(apiRef.current, editorHost.current);
+  };
+  const history = (redo) => {
+    const target = editorHost.current?.querySelector('.excalidraw');
+    target?.focus();
+    target?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'z',
+        code: 'KeyZ',
+        ctrlKey: true,
+        shiftKey: redo,
+        bubbles: true,
+      }),
+    );
+  };
+  const zoomTo = (scale) => {
+    const api = apiRef.current;
+    if (!api) return;
+    scale = Math.max(0.1, Math.min(30, scale));
+    const state = api.getAppState(),
+      cx = state.width / 2,
+      cy = state.height / 2;
+    api.updateScene({
+      appState: {
+        zoom: { value: scale },
+        scrollX: state.scrollX + cx / scale - cx / state.zoom.value,
+        scrollY: state.scrollY + cy / scale - cy / state.zoom.value,
+      },
+    });
+  };
+  const fitPages = () => {
+    const api = apiRef.current;
+    const page = pagesNow().find((p) => p.id === props.current.activePageId);
+    const frame = page && api?.getSceneElements().find((e) => e.id === page.id);
+    if (frame)
+      api.setViewport({
+        target: frame,
+        fit: 'contain',
+        offsets: { top: 96, right: 32, bottom: 32, left: 32 },
+        animation: true,
+      });
+  };
+
   const onKeyDownCapture = (event) => {
+    if (!event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
+      if (listing.handleKey(event, { activate: startListing })) return;
+      const shortcutTool = toolForKeyEvent(event);
+      if (shortcutTool) {
+        event.preventDefault();
+        event.stopPropagation();
+        selectTool(shortcutTool);
+        return;
+      }
+      if (
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.code === 'KeyL'
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) startListing();
+        return;
+      }
+    }
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
       event.key
     ];
@@ -978,7 +1074,7 @@ export default function DocumentCanvas({
         }}
       >
         <canvas ref={backCanvas} className="doc-layer doc-layer--back" aria-hidden="true" />
-        <div className="doc-editor">
+        <div className={`doc-editor${listing.active ? ' listing-mode' : ''}`} ref={editorHost}>
           <Editor
             initialData={initialData}
             onChange={handleChange}
@@ -986,7 +1082,40 @@ export default function DocumentCanvas({
             onInitialize={handleInitialize}
             onPointerUpdate={handlePointer}
           />
+          <ListingPreview listing={listing} />
+          {listing.active && dockApi && (
+            <aside className="capture-listing-inspector doc-listing-inspector">
+              <ListingInspector
+                api={dockApi}
+                items={listing.items}
+                next={listing.next}
+                settings={listing.settings}
+                sourceColor={listing.sourceColor}
+                onSettingsChange={listing.updateSettings}
+                smart={<SmartListingPanel listing={listing} />}
+              />
+            </aside>
+          )}
         </div>
+        <EditorDock
+          className="doc-dock"
+          title={dockTitle}
+          modeLabel={dockTitle}
+          ready={!!dockApi}
+          zoomLevel={dockState.zoom}
+          onZoomOut={() => zoomTo(dockState.zoom / 1.25)}
+          onZoomReset={() => zoomTo(1)}
+          onZoomIn={() => zoomTo(dockState.zoom * 1.25)}
+          onFit={fitPages}
+          activeTool={dockState.tool}
+          pan={dockState.tool === 'hand'}
+          listingActive={listing.active}
+          onSelectTool={selectTool}
+          onListing={startListing}
+          onPan={() => selectTool(dockState.tool === 'hand' ? 'selection' : 'hand')}
+          onUndo={() => history(false)}
+          onRedo={() => history(true)}
+        />
         <canvas ref={frontCanvas} className="doc-layer doc-layer--front" aria-hidden="true" />
         {strips}
         {columnHandles}

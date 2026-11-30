@@ -983,3 +983,37 @@
 .doc-error {
   color: var(--mc-danger);
 }
+
+/* One toolbar: the shared editor dock (as in Static Capture) replaces the
+   drawing SDK's own shapes toolbar; its properties panel stays. */
+.doc-editor .excalidraw .App-menu_top > .shapes-section,
+.doc-editor .excalidraw .App-menu_top > .layer-ui__wrapper__top-right,
+.doc-editor .excalidraw .App-menu_top__left > :not(.selected-shape-actions),
+.doc-editor .excalidraw .layer-ui__wrapper__footer,
+.doc-editor .excalidraw .layer-ui__wrapper__footer-right,
+.doc-editor .excalidraw .HintViewer,
+.doc-editor .excalidraw .mobile-misc-tools-container,
+.doc-editor .excalidraw .App-bottom-bar {
+  display: none !important;
+}
+.doc-editor .excalidraw .App-menu_top__left {
+  position: absolute;
+  top: 88px;
+  left: 12px;
+  gap: 0;
+  pointer-events: none;
+}
+.doc-editor .excalidraw .selected-shape-actions {
+  pointer-events: auto;
+  margin: 0;
+}
+.doc-editor.listing-mode .excalidraw .App-menu_top__left > .selected-shape-actions-container {
+  display: none !important;
+}
+.doc-area .doc-dock {
+  z-index: 6;
+}
+.doc-root {
+  color: var(--mc-text);
+  font-family: var(--mc-font-ui);
+}

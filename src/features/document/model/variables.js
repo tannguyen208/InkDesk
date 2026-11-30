@@ -14,6 +14,7 @@
 // (document-wide, master page or page level; the page wins).
 import { withChanges } from './pageOps.js';
 import { pageContexts, tocEntries } from './structure.js';
+import { pageMarkers, stepsText } from './steps.js';
 
 export const BUILTIN_VARIABLES = [
   'document.title',
@@ -69,6 +70,7 @@ export function buildContext({
     }
   }
   return {
+    elements,
     pages,
     pageIds,
     pageIndex,
@@ -100,6 +102,8 @@ function valueOf(key, ctx, pageId, elementId, resolving) {
   const total = ctx.pageIds.length;
   if (key === 'page.current') return index === undefined ? undefined : String(index + 1);
   if (key === 'page.total') return String(total);
+  // Numbered steps of the page (Listing markers' notes).
+  if (key === 'steps') return stepsText(pageMarkers(ctx.elements, pageId));
   if (key === 'page.counter') return index === undefined ? undefined : `${index + 1} / ${total}`;
   const sm = key.match(/^(volume|part|chapter|section|subsection|topic|subtopic)\.(number|title)$/);
   if (sm) {

@@ -416,6 +416,118 @@ const load = (file) =>
       sp[3].y > sp[1].y,
   );
 
+  // ── Numbered steps (Listing markers ⇄ {{steps}}) ──
+  const ST = await load('steps.js');
+  const marker = (id, frameId, number, note, x = 10) => ({
+    id,
+    type: 'ellipse',
+    x,
+    y: 10,
+    width: 20,
+    height: 20,
+    version: 1,
+    isDeleted: false,
+    frameId,
+    groupIds: [],
+    customData: { inkdesk: { kind: 'listing', number, order: number, note } },
+  });
+  let st = [
+    {
+      ...makeFrame({ id: 'pg1', x: 0, y: 0, width: 800, height: 1100 }),
+      customData: { inkdesk: { page: { order: 0 } } },
+    },
+    marker('m2', 'pg1', 2, 'Click OK'),
+    marker('m1', 'pg1', 1, 'Open the menu'),
+    marker('mx', 'other', 1, 'elsewhere'),
+    {
+      ...text('steps', 'pg1', '{{steps}}', 0, 200),
+      customData: { inkdesk: { template: '{{steps}}' } },
+    },
+  ];
+  check(
+    'steps list the page markers in order',
+    ST.stepsText(ST.pageMarkers(st, 'pg1')) === '1. Open the menu\n2. Click OK',
+  );
+  check(
+    'step lines parse back (continuation lines join)',
+    JSON.stringify([...ST.parseSteps('1. A\n  more\n2) B')]) ===
+      JSON.stringify([
+        [1, 'A more'],
+        [2, 'B'],
+      ]),
+  );
+  let stCtx = V.buildContext({
+    elements: st,
+    pages: schema.pagesOf(st),
+    data: { structure: [], variables: {} },
+    record: {},
+  });
+  st = V.resolveTexts(st, stCtx, null);
+  check(
+    '{{steps}} shows the steps of its page',
+    st.find((e) => e.id === 'steps').text === '1. Open the menu\n2. Click OK',
+  );
+  st = st.map((e) => (e.id === 'steps' ? { ...e, text: '1. Open the File menu\n2. Click OK' } : e));
+  st = ST.applyStepEdits(st);
+  check(
+    'editing the steps text writes the notes back to the markers',
+    st.find((e) => e.id === 'm1').customData.inkdesk.note === 'Open the File menu' &&
+      st.find((e) => e.id === 'mx').customData.inkdesk.note === 'elsewhere',
+  );
+  stCtx = V.buildContext({
+    elements: st,
+    pages: schema.pagesOf(st),
+    data: { structure: [], variables: {} },
+    record: {},
+  });
+  st = V.resolveTexts(st, stCtx, null);
+  check(
+    'the steps text stays dynamic after an edit',
+    st.find((e) => e.id === 'steps').customData.inkdesk.template === '{{steps}}' &&
+      st.find((e) => e.id === 'steps').text.startsWith('1. Open the File menu'),
+  );
+  const loose = [
+    {
+      id: 'm9',
+      type: 'ellipse',
+      x: 100,
+      y: 100,
+      width: 10,
+      height: 10,
+      version: 1,
+      isDeleted: false,
+      frameId: null,
+      customData: { inkdesk: { kind: 'listing' } },
+    },
+    {
+      id: 'l9',
+      type: 'text',
+      x: 5000,
+      y: 5000,
+      width: 10,
+      height: 10,
+      version: 1,
+      isDeleted: false,
+      frameId: null,
+      customData: { inkdesk: { kind: 'listing-label' } },
+    },
+  ];
+  const placed = ST.assignListingPages(loose, [
+    { id: 'pgA', x: 0, y: 0, width: 800, height: 1100 },
+  ]);
+  check(
+    'Listing parts join the page under them (and only those)',
+    placed[0].frameId === 'pgA' && placed[1].frameId === null,
+  );
+  check(
+    'manual templates and the starter set exist',
+    ['jpCover', 'jpToc', 'jpContent', 'jpSupport'].every(
+      (id) => T.PAGE_TEMPLATES[id]?.group === 'manual',
+    ) &&
+      T.MANUAL_STARTER.length === 4 &&
+      T.templateItems('jpContent').some((it) => it.text === '{{steps}}'),
+  );
+
   console.log(`\n${checks.length} document structure checks passed`);
 })().catch((error) => {
   console.error(error);

@@ -19,6 +19,36 @@ const BROWSERS = [
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
 
+/** A blank document straight in the browser store (no starter pages): the editor adds one A4 page. */
+async function openBlankDocument(page, port, title = 'Untitled document') {
+  const id = await page.evaluate((t) => {
+    const KEY = 'inkdesk.manuals.dev';
+    const st = JSON.parse(localStorage.getItem(KEY)) || { manuals: {}, assets: {}, seeded: true };
+    const docId = 'mn-' + Date.now().toString(36) + 'blank';
+    const at = new Date().toISOString();
+    st.manuals[docId] = {
+      schemaVersion: 1,
+      kind: 'document',
+      id: docId,
+      title: t,
+      language: 'en',
+      status: 'draft',
+      createdBy: 'browser',
+      updatedBy: 'browser',
+      createdAt: at,
+      updatedAt: at,
+      chapters: [],
+      assets: {},
+      document: { version: 1, view: {} },
+      scene: { elements: [], files: {} },
+    };
+    localStorage.setItem(KEY, JSON.stringify(st));
+    return docId;
+  }, title);
+  await page.goto(`http://127.0.0.1:${port}/manuals.html#/documents/${id}`);
+  return id;
+}
+
 async function startPreview() {
   const root = path.resolve(__dirname, '..');
   const server = spawn(
@@ -76,7 +106,8 @@ async function startPreview() {
         errors.push(m.text()),
     );
     await page.goto(`http://127.0.0.1:${PORT}/manuals.html#/manuals`);
-    await page.getByRole('button', { name: 'New document' }).click();
+    await page.locator('.mc-table tbody tr').first().waitFor();
+    await openBlankDocument(page, PORT);
     await page.waitForFunction(() => window.__inkdeskDocumentAPI);
     await page.waitForFunction(() =>
       window.__inkdeskDocumentAPI.getSceneElements().some((e) => e.type === 'frame'),
@@ -324,8 +355,10 @@ async function startPreview() {
     check('dragging a guide back onto the ruler deletes it', frames(s)[1].page.guides.length === 1);
 
     // 11. Undo / redo across page operations.
-    const undo = () => page.locator('.doc-editor').getByRole('button', { name: 'Undo' }).click();
-    const redo = () => page.locator('.doc-editor').getByRole('button', { name: 'Redo' }).click();
+    const undo = () =>
+      page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Undo' }).click();
+    const redo = () =>
+      page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Redo' }).click();
     await undo();
     await page.waitForTimeout(100);
     s = await scene();
@@ -504,7 +537,7 @@ async function startPreview() {
         ),
     );
     // Undo the move: everything returns together.
-    await page.locator('.doc-editor').getByRole('button', { name: 'Undo' }).click();
+    await page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Undo' }).click();
     await page.waitForTimeout(150);
     ls = await sceneL();
     check(
@@ -587,13 +620,13 @@ async function startPreview() {
         tocText.text.trim().endsWith(String(coverNumber)),
     );
     // Undo / redo of a structure change.
-    await page.locator('.doc-editor').getByRole('button', { name: 'Undo' }).click(); // the TOC page
-    await page.locator('.doc-editor').getByRole('button', { name: 'Undo' }).click(); // the title
+    await page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Undo' }).click(); // the TOC page
+    await page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Undo' }).click(); // the title
     await page.waitForTimeout(200);
     data = await docData();
     check('undo reverts a structure change', data.structure[0].title === 'Chapter');
-    await page.locator('.doc-editor').getByRole('button', { name: 'Redo' }).click();
-    await page.locator('.doc-editor').getByRole('button', { name: 'Redo' }).click();
+    await page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Redo' }).click();
+    await page.locator('.doc-area .capture-dock').getByRole('button', { name: 'Redo' }).click();
     await page.waitForTimeout(300);
     data = await docData();
     check('redo restores it', data.structure[0].title === 'Getting started');
@@ -679,7 +712,7 @@ async function startPreview() {
     check(
       'the list shows the document with its page count',
       (await page
-        .locator('.mc-table tbody tr', { hasText: 'Document' })
+        .locator('.mc-table tbody tr', { hasText: 'Untitled document' })
         .locator('td')
         .nth(2)
         .innerText()) === String(frames(s).filter((f) => !f.page?.master).length),

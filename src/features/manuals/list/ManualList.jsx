@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMt } from '../i18n.js';
 import { useLanguage } from '../../../shared/i18n/index.js';
 import { api, ensureSeeded } from '../api.js';
-import { createManual, newId } from '../model/schema.js';
+import { newId } from '../model/schema.js';
 import { displayTitle, relativeTime } from '../model/format.js';
 import { hrefFor, navigate } from '../router.js';
 import TopNav from '../shared/TopNav.jsx';
@@ -10,9 +10,7 @@ import { PlusIcon, SearchIcon } from '../shared/icons.jsx';
 import RowMenu from './RowMenu.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
 import { useToast, Toast } from '../shared/Toast.jsx';
-import ExportDialog from '../export/ExportDialog.jsx';
 import Icon from '../../../shared/ui/Icon.jsx';
-import { dt } from '../../document/i18n.js';
 import { createDocumentRecord } from '../../document/model/schema.js';
 
 const STATUSES = ['draft', 'in_review', 'published'];
@@ -30,7 +28,6 @@ export default function ManualList({ user }) {
   const [lang, setLang] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [exportManual, setExportManual] = useState(null);
   const [toast, showToast] = useToast();
 
   const load = useCallback(async () => {
@@ -81,24 +78,16 @@ export default function ManualList({ user }) {
       setBusy(false);
     }
   };
+  // One kind of document: a new one opens in the document editor and starts
+  // with the operation-manual pages (cover, contents, content, support).
   const createNew = () =>
-    run(async () => {
-      const manual = createManual({
-        title: mt('list.untitled'),
-        language: manualLanguage(language),
-        user,
-      });
-      await api.create(manual);
-      navigate({ name: 'editor', id: manual.id });
-    });
-  // Document Builder: an empty document; its editor adds the first A4 page.
-  const createDocument = () =>
     run(async () => {
       const doc = createDocumentRecord({
         id: newId('mn'),
-        title: dt('doc.untitled'),
+        title: mt('list.untitled'),
         user,
         language: manualLanguage(language),
+        starter: 'manual',
       });
       await api.create(doc);
       navigate({ name: 'document', id: doc.id });
@@ -138,10 +127,6 @@ export default function ManualList({ user }) {
             title={`${mt('list.import')} · ${mt('nav.comingSoon')}`}
           >
             <Icon type="import" size={17} strokeWidth={2} />
-          </button>
-          <button type="button" className="mc-btn" onClick={createDocument} disabled={busy}>
-            <Icon type="file-plus" size={16} strokeWidth={2} />
-            {dt('list.newDocument')}
           </button>
           <button
             type="button"
@@ -246,7 +231,6 @@ export default function ManualList({ user }) {
                     language={language}
                     onDuplicate={() => duplicate(m)}
                     onDelete={() => setPendingDelete(m)}
-                    onExport={() => setExportManual(m)}
                   />
                 ))}
               </tbody>
@@ -277,7 +261,6 @@ export default function ManualList({ user }) {
         </ConfirmDialog>
       )}
       <Toast toast={toast} />
-      {exportManual && <ExportDialog manual={exportManual} onClose={() => setExportManual(null)} />}
     </>
   );
 }
@@ -294,10 +277,10 @@ function Filter({ label, value, onChange, all, children }) {
   );
 }
 
-function Row({ manual, language, onDuplicate, onDelete, onExport }) {
+function Row({ manual, language, onDuplicate, onDelete }) {
   const mt = useMt();
-  const isDocument = manual.kind === 'document';
-  const route = { name: isDocument ? 'document' : 'editor', id: manual.id };
+  // Every row opens in the document editor (older manuals are converted there).
+  const route = { name: 'document', id: manual.id };
   const href = hrefFor(route);
   const title = displayTitle(manual) || mt('list.untitled');
   if (manual.broken)
@@ -324,7 +307,6 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
             <a className="mc-manualcell__title mc-jp" href={href}>
               {title}
             </a>
-            {isDocument && <span className="mc-muted mc-small">{dt('list.documentBadge')}</span>}
             {manual.product && <span className="mc-muted mc-small">{manual.product}</span>}
           </div>
         </div>
@@ -350,10 +332,6 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
               onSelect: () => navigate(route),
             },
             { label: mt('list.duplicate'), icon: 'copy', onSelect: onDuplicate },
-            // PDF export of builder documents is not built yet (Document Builder phase 4).
-            ...(isDocument
-              ? []
-              : [{ label: mt('list.exportPdf'), icon: 'download', onSelect: onExport }]),
             { label: mt('list.delete'), icon: 'trash', danger: true, onSelect: onDelete },
           ]}
         />

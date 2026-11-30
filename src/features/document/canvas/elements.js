@@ -76,6 +76,20 @@ export function specsToElements(specs, frameId, labelOf = (l) => l) {
   }));
 }
 
+/**
+ * A drawing-editor frame element (a page) with a fixed id and exact geometry
+ * (the converter sizes an empty frame around its children, so set it after).
+ */
+export const makeFrame = ({ id, x, y, width, height, name }) => ({
+  ...convertToExcalidrawElements([{ type: 'frame', id, x, y, width, height, name, children: [] }], {
+    regenerateIds: false,
+  })[0],
+  x,
+  y,
+  width,
+  height,
+});
+
 /** A text element (dynamic fields, templates). */
 export function textElement({
   id,

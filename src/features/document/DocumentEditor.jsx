@@ -8,11 +8,15 @@ import {
   convertToExcalidrawElements,
   getCommonBounds,
 } from '@excalidraw/excalidraw';
+// The overlay stylesheet holds the shared editor dock and Listing UI (already
+// loaded inside InkDesk; needed here for the standalone manuals.html).
+import '../../app/styles/index.css';
 import './document.css';
 import { useDt } from './i18n.js';
 import { api } from '../manuals/api.js';
 import { hrefFor } from '../manuals/router.js';
 import BackToDrawing from '../manuals/shared/BackToDrawing.jsx';
+import { useManualsHost } from '../manuals/host.js';
 import logoUrl from '../../../assets/icon.svg?url';
 import Icon from '../../shared/ui/Icon.jsx';
 import { PX_PER_MM, PAPER_NAMES } from './model/units.js';
@@ -63,9 +67,14 @@ import {
   overrideElements,
   resetOverrides,
 } from './model/masters.js';
-import { PAGE_TEMPLATES, STRUCTURE_COMPONENTS, templateItems } from './model/templates.js';
+import {
+  MANUAL_STARTER,
+  PAGE_TEMPLATES,
+  STRUCTURE_COMPONENTS,
+  templateItems,
+} from './model/templates.js';
 import { pageChildren } from './model/pageOps.js';
-import { rectElement, textElement } from './canvas/elements.js';
+import { makeFrame, rectElement, textElement } from './canvas/elements.js';
 import { createStore } from './canvas/store.js';
 import DocumentCanvas from './canvas/DocumentCanvas.jsx';
 import PagesPanel from './panels/PagesPanel.jsx';
@@ -77,19 +86,6 @@ import StatusBar from './panels/StatusBar.jsx';
 
 const { IMMEDIATELY } = CaptureUpdateAction;
 
-/**
- * A drawing-editor frame element (a page) with a fixed id and exact geometry
- * (the converter sizes an empty frame around its children, so set it after).
- */
-const makeFrame = ({ id, x, y, width, height, name }) => ({
-  ...convertToExcalidrawElements([{ type: 'frame', id, x, y, width, height, name, children: [] }], {
-    regenerateIds: false,
-  })[0],
-  x,
-  y,
-  width,
-  height,
-});
 const FIT = { top: 32, right: 32, bottom: 32, left: 32 };
 
 export default function DocumentEditor({ id }) {
@@ -99,7 +95,24 @@ export default function DocumentEditor({ id }) {
     let cancelled = false;
     api
       .getRaw(id)
-      .then((raw) => {
+      .then(async (raw) => {
+        if (raw?.kind !== 'document') {
+          // An older manual: convert it into a document once, then keep that.
+          if (!cancelled) setState({ status: 'converting' });
+          const [{ manualToDocument }, { migrateManual }] = await Promise.all([
+            import('./migrate/fromManual.js'),
+            import('../manuals/drawing/scene.js'),
+          ]);
+          const converted = await manualToDocument(
+            raw,
+            (asset) => blobToDataUrl(api.assetBlob(raw.id, asset)),
+            {
+              migrateScenes: async (m) => migrateManual(m).manual,
+            },
+          );
+          await api.save(converted);
+          raw = converted;
+        }
         if (!cancelled) setState({ status: 'ready', record: normalizeDocumentRecord(raw) });
       })
       .catch((error) => !cancelled && setState({ status: 'error', error }));
@@ -107,7 +120,12 @@ export default function DocumentEditor({ id }) {
       cancelled = true;
     };
   }, [id]);
-  if (state.status === 'loading') return <p className="doc-muted doc-pad">{dt('doc.loading')}</p>;
+  if (state.status === 'loading' || state.status === 'converting')
+    return (
+      <p className="doc-muted doc-pad">
+        {dt(state.status === 'converting' ? 'doc.converting' : 'doc.loading')}
+      </p>
+    );
   if (state.status === 'error')
     return (
       <div className="doc-pad" role="alert">
@@ -214,6 +232,7 @@ function Editor({ record }) {
         version: record.document.version,
         view: viewRef.current,
         components: componentsRef.current,
+        ...(record.document.legacyManual ? { legacyManual: record.document.legacyManual } : {}),
       },
       scene: { elements, files },
     };
@@ -485,6 +504,30 @@ function Editor({ record }) {
       insertPreset(comp.preset, at || undefined);
       return;
     }
+    if (comp.kind === 'screenshotSteps') {
+      // Screenshot area + the page's numbered steps (from Listing markers).
+      const at = point || placeFor(page, 'content');
+      const k = PX_PER_MM;
+      const width = Math.min(170 * k, page.x + page.width - page.margin.right * k - at.x);
+      const [spec] = buildPreset('placeholder', { x: at.x, y: at.y, k });
+      const shot = specsToElements(
+        [{ ...spec, width, height: width * 0.6, label: 'screenshot' }],
+        page.id,
+        (l) => dt('label.' + l),
+      );
+      const steps = textElement({
+        id: elementId('el'),
+        x: at.x,
+        y: at.y + width * 0.6 + 4 * k,
+        text: '{{steps}}',
+        fontSize: 15,
+        frameId: page.id,
+      });
+      run((els) => [...els, ...shot, steps], { arrange: false });
+      apiRef.current.selection.select(shot[0].id);
+      setActivePageId(page.id);
+      return;
+    }
     if (comp.kind === 'slot') {
       const at = point || placeFor(page, 'content');
       const specs = buildPreset('container', { x: at.x, y: at.y, k: PX_PER_MM });
@@ -529,6 +572,77 @@ function Editor({ record }) {
     apiRef.current.selection.select(id);
     setActivePageId(page.id);
   };
+
+  // ── Capture from InkDesk: the snip becomes a screenshot on the current page,
+  // its drawings (Listing markers = steps) stay editable on top. ──
+  const manualsHost = useManualsHost();
+  const placeCapture = async ({ blob, elements = [], files = {}, frame }) => {
+    const page = pages[activeIndex] || pages[0];
+    const editor = apiRef.current;
+    if (!page || !editor) return;
+    const dataURL = await blobToDataUrl(blob);
+    const size =
+      frame ||
+      (await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        img.src = dataURL;
+      }));
+    const fileId = elementId('cap');
+    editor.addFiles([
+      { id: fileId, dataURL, mimeType: blob.type || 'image/png', created: Date.now() },
+      ...Object.values(files),
+    ]);
+    const k = PX_PER_MM;
+    const at = { x: page.x + page.margin.left * k, y: page.y + (page.margin.top + 30) * k };
+    let width = page.width - (page.margin.left + page.margin.right) * k;
+    let height = (width * size.height) / size.width;
+    const maxH = page.height * 0.55;
+    if (height > maxH) {
+      width = (width * maxH) / height;
+      height = maxH;
+    }
+    const { placeScene } = await import('./migrate/fromManual.js');
+    const image = {
+      ...convertToExcalidrawElements(
+        [{ type: 'image', id: elementId('img'), x: at.x, y: at.y, width, height, fileId }],
+        { regenerateIds: false },
+      )[0],
+      x: at.x,
+      y: at.y,
+      width,
+      height,
+      frameId: page.id,
+    };
+    const drawn = placeScene(elements, width / size.width, at.x, at.y, page.id);
+    const hasSteps = snapshot.elements.some(
+      (e) =>
+        e.frameId === page.id &&
+        e.type === 'text' &&
+        e.customData?.inkdesk?.template?.includes('{{steps}}'),
+    );
+    const steps =
+      hasSteps || !drawn.some((e) => e.customData?.inkdesk?.kind === 'listing')
+        ? []
+        : [
+            textElement({
+              id: elementId('el'),
+              x: at.x,
+              y: at.y + height + 4 * k,
+              text: '{{steps}}',
+              fontSize: 15,
+              frameId: page.id,
+            }),
+          ];
+    run((els) => [...els, image, ...drawn, ...steps], { arrange: false });
+    editor.selection.select(image.id);
+  };
+  const captureFromInkDesk = manualsHost.capture
+    ? async () => {
+        const result = await manualsHost.capture();
+        if (result?.blob) placeCapture(result);
+      }
+    : null;
 
   // ── Master pages ──
   const masterActions = {
@@ -630,49 +744,113 @@ function Editor({ record }) {
     }
     return out;
   };
-  const addTemplatePage = (templateId) => {
+  /**
+   * Adds a page made from a template at `index` (structure nodes too: a
+   * section goes under the last chapter). Returns { elements, id }.
+   */
+  const templatePage = (els, templateId, { index, base, name } = {}) => {
     const t = PAGE_TEMPLATES[templateId];
-    const base = pages[activeIndex] || pages[pages.length - 1];
-    const result = run((els) => {
-      const r = addPage(els, {
-        index: activeIndex >= 0 ? activeIndex + 1 : undefined,
-        name: dt('tpl.' + templateId),
-        makeFrame,
-        settings: base
-          ? {
-              paperSize: base.paperSize,
-              orientation: base.orientation,
-              widthMm: base.widthMm,
-              heightMm: base.heightMm,
-              margin: base.margin,
-              grid: base.grid,
-            }
-          : {},
-        position: lastPagePosition(pagesOf(els)),
-      });
-      const page = pagesOf(r.elements).find((p) => p.id === r.id);
-      let next = [
-        ...r.elements,
-        ...itemsToElements(templateItems(templateId, page.widthMm, page.heightMm), page),
-      ];
-      if (t.structure) {
-        const data = documentData(next);
-        const node = {
-          id: nodeId(),
-          type: t.structure,
-          title: t.title || dt('tpl.' + templateId),
-          pageId: r.id,
-          collapsed: false,
-          children: [],
-        };
-        next = setDocumentData(
-          next,
-          { ...data, structure: [...data.structure, node] },
-          makeDataElement,
-        );
-      }
-      return { elements: next, id: r.id };
+    const r = addPage(els, {
+      index,
+      name: name || dt('tpl.' + templateId),
+      makeFrame,
+      settings: base
+        ? {
+            paperSize: base.paperSize,
+            orientation: base.orientation,
+            widthMm: base.widthMm,
+            heightMm: base.heightMm,
+            margin: base.margin,
+            grid: base.grid,
+          }
+        : {},
+      position: lastPagePosition(pagesOf(els)),
     });
+    const page = pagesOf(r.elements).find((p) => p.id === r.id);
+    let next = [
+      ...r.elements,
+      ...itemsToElements(templateItems(templateId, page.widthMm, page.heightMm), page),
+    ];
+    if (t.structure) {
+      const data = documentData(next);
+      const node = {
+        id: nodeId(),
+        type: t.structure,
+        title: t.title || dt('tpl.' + templateId),
+        pageId: r.id,
+        collapsed: false,
+        children: [],
+      };
+      const chapters = data.structure.filter((n) => n.type === 'chapter' || n.type === 'appendix');
+      const structure =
+        t.structure === 'section' && chapters.length
+          ? data.structure.map((n) =>
+              n === chapters[chapters.length - 1] ? { ...n, children: [...n.children, node] } : n,
+            )
+          : [...data.structure, node];
+      next = setDocumentData(next, { ...data, structure }, makeDataElement);
+    }
+    return { elements: next, id: r.id };
+  };
+  const createManualStarter = () => {
+    run((els) => {
+      let next = els;
+      for (const id of MANUAL_STARTER) {
+        if (id === 'jpContent') {
+          // The first chapter starts on the first content page.
+          const data = documentData(next);
+          next = setDocumentData(
+            next,
+            {
+              ...data,
+              structure: [
+                ...data.structure,
+                {
+                  id: nodeId(),
+                  type: 'chapter',
+                  title: dt('starter.chapter'),
+                  pageId: null,
+                  collapsed: false,
+                  children: [],
+                },
+              ],
+            },
+            makeDataElement,
+          );
+        }
+        const r = templatePage(next, id, {});
+        next = r.elements;
+        if (id === 'jpContent') {
+          const data = documentData(next);
+          next = setDocumentData(
+            next,
+            {
+              ...data,
+              structure: data.structure.map((n) =>
+                n.type === 'chapter' && !n.pageId ? { ...n, pageId: r.id } : n,
+              ),
+            },
+            makeDataElement,
+          );
+        }
+      }
+      const data = documentData(next);
+      return setDocumentData(
+        next,
+        { ...data, variables: { 'document.version': '1.0', ...data.variables } },
+        makeDataElement,
+      );
+    });
+    requestAnimationFrame(() => fitAll());
+  };
+  const addTemplatePage = (templateId) => {
+    const base = pages[activeIndex] || pages[pages.length - 1];
+    const result = run((els) =>
+      templatePage(els, templateId, {
+        index: activeIndex >= 0 ? activeIndex + 1 : undefined,
+        base,
+      }),
+    );
     if (result?.id) {
       apiRef.current.selection.clear();
       setActivePageId(result.id);
@@ -1024,6 +1202,18 @@ function Editor({ record }) {
           {toggle('preview', 'eye', dt('toolbar.preview'))}
           {toggle('focus', 'maximize', dt('toolbar.focus'))}
           <span className="doc-toolsep" />
+          {captureFromInkDesk && (
+            <button
+              type="button"
+              className="doc-toolbtn"
+              title={dt('toolbar.capture')}
+              aria-label={dt('toolbar.capture')}
+              disabled={!pages.length}
+              onClick={captureFromInkDesk}
+            >
+              <Icon type="camera" size={16} strokeWidth={2} />
+            </button>
+          )}
           <button
             type="button"
             className="doc-btn"
@@ -1180,8 +1370,13 @@ function Editor({ record }) {
                   captureUpdate: CaptureUpdateAction.NEVER,
                 });
               const first = pagesOf(editor.getSceneElements())[0];
-              if (!first) pageActions.add(0);
-              else editor.setViewport({ target: frameOf(first.id), fit: 'contain', offsets: FIT });
+              if (!first) {
+                // A new document starts as an operation manual: cover,
+                // contents, a content page with screenshot + steps, support.
+                if (record.document.starter === 'manual') createManualStarter();
+                else pageActions.add(0);
+              } else
+                editor.setViewport({ target: frameOf(first.id), fit: 'contain', offsets: FIT });
             }}
             onScene={handleScene}
             live={live}
@@ -1194,6 +1389,7 @@ function Editor({ record }) {
                   : insertPreset(data.preset, point)
             }
             docInfo={docInfo}
+            dockTitle={title || dt('doc.untitled')}
           />
           <StatusBar
             live={live}
@@ -1326,4 +1522,14 @@ function lastPagePosition(pages) {
   if (!pages.length) return { x: 0, y: 0 };
   const right = pages.reduce((a, p) => (p.x + p.width > a.x + a.width ? p : a));
   return { x: right.x + right.width + 20 * PX_PER_MM, y: right.y };
+}
+
+async function blobToDataUrl(blobPromise) {
+  const blob = await blobPromise;
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }

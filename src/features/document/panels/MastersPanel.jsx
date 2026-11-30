@@ -192,21 +192,29 @@ export function TemplatesPanel({
   return (
     <section className="doc-templates" aria-label={dt('side.templates')}>
       <p className="doc-muted doc-pad doc-small">{dt('tpl.hint')}</p>
-      <ul className="doc-presetgrid">
-        {TEMPLATE_IDS.filter((id) => id !== 'custom').map((id) => (
-          <li key={id}>
-            <button
-              type="button"
-              className="doc-preset"
-              onClick={() => onAdd(id)}
-              title={dt('tpl.' + id)}
-            >
-              <TemplateThumb id={id} />
-              <span>{dt('tpl.' + id)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {[
+        ['manual', TEMPLATE_IDS.filter((id) => PAGE_TEMPLATES[id].group === 'manual')],
+        ['general', TEMPLATE_IDS.filter((id) => !PAGE_TEMPLATES[id].group && id !== 'custom')],
+      ].map(([group, ids]) => (
+        <section key={group} className="doc-libgroup">
+          <h3>{dt('tpl.group.' + group)}</h3>
+          <ul className="doc-presetgrid">
+            {ids.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  className="doc-preset"
+                  onClick={() => onAdd(id)}
+                  title={dt('tpl.' + id)}
+                >
+                  <TemplateThumb id={id} />
+                  <span>{dt('tpl.' + id)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <section className="doc-libgroup">
         <h3>{dt('tpl.custom')}</h3>
         <ul className="doc-presetgrid">
