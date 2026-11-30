@@ -371,23 +371,10 @@ export default function PageEditor({
           </li>
         ))}
       </ol>
-      <button
-        type="button"
-        className="mc-addinline mc-edit-only"
-        aria-label={mt('page.addStep')}
-        title={mt('page.addStep')}
-        onClick={() => addStep()}
-      >
-        <Icon type="plus" size={14} strokeWidth={2.2} />
-      </button>
     </div>
   );
 
   // ── Notes ──
-  const addNote = (kind = 'hint') => {
-    const { id } = apply((m) => ops.addNote(m, page.id, { kind }));
-    setFocusId(id);
-  };
   const notes = page.notes.map((note, index) => (
     <div key={note.id} className={`pg-note pg-note--${note.kind} mc-note`}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -463,15 +450,12 @@ export default function PageEditor({
     <>
       {editor}
       <AnnotationToolbar
-        page={page}
         onEditImage={
           manualsHost.embedded && visibleImages.some((i) => i.assetId)
             ? () => openEditor(editTarget())
             : null
         }
         onCapture={captureFromInkDesk}
-        onLayout={(layout) => apply((m) => ops.updatePage(m, page.id, { layout }))}
-        onAddNote={() => addNote('hint')}
       />
       {overflow && (
         <div className="mc-overflow" role="status">

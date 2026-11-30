@@ -1084,57 +1084,6 @@
   opacity: 0;
   cursor: pointer;
 }
-.mc-layouts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.mc-layout {
-  height: 56px;
-  border: 1px solid var(--mc-border-input);
-  background: #ffffff;
-  border-radius: var(--mc-radius);
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  cursor: pointer;
-}
-.mc-layout span {
-  border-radius: 2px;
-  background: #d9dee5;
-}
-.mc-layout span:last-child {
-  background: #eef0f3;
-}
-.mc-layout--image_top span:first-child {
-  flex: 2;
-}
-.mc-layout--image_top span:last-child {
-  flex: 1;
-}
-.mc-layout--image_left {
-  flex-direction: row;
-}
-.mc-layout--image_left span {
-  flex: 1;
-}
-.mc-layout--two_images {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.mc-layout--two_images span:nth-child(-n + 2) {
-  background: #d9dee5;
-}
-.mc-layout[aria-checked='true'] {
-  border: 2px solid var(--mc-primary);
-  background: #f5f8ff;
-  padding: 7px;
-}
-.mc-layout[aria-checked='true'] span:not(:last-child),
-.mc-layout--two_images[aria-checked='true'] span:nth-child(-n + 2) {
-  background: #b9c8f0;
-}
 
 /* ── Page toolbar ── */
 .mc-toolbar {
@@ -1223,7 +1172,6 @@
 .mc-colorbtn[aria-pressed='true'] {
   box-shadow: 0 0 0 2px currentColor;
 }
-.mc-toolselect,
 .mc-toolbtn {
   height: 32px;
   padding: 0 10px;
@@ -1236,20 +1184,6 @@
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
-}
-.mc-toolselect:focus-within {
-  box-shadow: var(--mc-focus);
-}
-.mc-toolselect select {
-  border: none;
-  background: transparent;
-  height: 30px;
-  cursor: pointer;
-  color: var(--mc-text-2);
-}
-.mc-toolselect select:focus-visible {
-  box-shadow: none;
-  outline: none;
 }
 .mc-toolbtn:hover:not(:disabled) {
   border-color: var(--mc-primary);
@@ -1381,22 +1315,6 @@
 .mc-itemtools button:disabled {
   opacity: 0.35;
   cursor: default;
-}
-.mc-addinline {
-  align-self: flex-start;
-  margin-top: 4pt;
-  padding: calc(4 * var(--mc-ui)) calc(10 * var(--mc-ui));
-  border: var(--mc-ui) dashed #c9ced6;
-  border-radius: calc(6 * var(--mc-ui));
-  background: #fafbfc;
-  color: var(--mc-muted);
-  font-family: var(--mc-font-ui);
-  font-size: calc(12 * var(--mc-ui));
-  cursor: pointer;
-}
-.mc-addinline:hover {
-  border-color: var(--mc-primary);
-  color: var(--mc-primary);
 }
 .mc-stepsblock {
   display: flex;
@@ -1853,19 +1771,6 @@
 .mc-dropzone__btn svg {
   width: calc(16 * var(--mc-ui));
   height: calc(16 * var(--mc-ui));
-}
-.mc-addinline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(28 * var(--mc-ui));
-  height: calc(28 * var(--mc-ui));
-  padding: 0;
-  border-radius: 50%;
-}
-.mc-addinline svg {
-  width: calc(14 * var(--mc-ui));
-  height: calc(14 * var(--mc-ui));
 }
 .mc-itemtools button {
   display: inline-flex;

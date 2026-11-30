@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMt } from '../i18n.js';
 import { useLanguage } from '../../../shared/i18n/index.js';
 import { api, ensureSeeded } from '../api.js';
-import { createManual } from '../model/schema.js';
+import { createManual, newId } from '../model/schema.js';
 import { displayTitle, relativeTime } from '../model/format.js';
 import { hrefFor, navigate } from '../router.js';
 import TopNav from '../shared/TopNav.jsx';
@@ -12,6 +12,8 @@ import ConfirmDialog from '../shared/ConfirmDialog.jsx';
 import { useToast, Toast } from '../shared/Toast.jsx';
 import ExportDialog from '../export/ExportDialog.jsx';
 import Icon from '../../../shared/ui/Icon.jsx';
+import { dt } from '../../document/i18n.js';
+import { createDocumentRecord } from '../../document/model/schema.js';
 
 const STATUSES = ['draft', 'in_review', 'published'];
 const LANGS = ['ja', 'en', 'vi'];
@@ -89,6 +91,18 @@ export default function ManualList({ user }) {
       await api.create(manual);
       navigate({ name: 'editor', id: manual.id });
     });
+  // Document Builder: an empty document; its editor adds the first A4 page.
+  const createDocument = () =>
+    run(async () => {
+      const doc = createDocumentRecord({
+        id: newId('mn'),
+        title: dt('doc.untitled'),
+        user,
+        language: manualLanguage(language),
+      });
+      await api.create(doc);
+      navigate({ name: 'document', id: doc.id });
+    });
   const duplicate = (m) =>
     run(async () => {
       const copy = await api.duplicate(m.id, { title: mt('list.copyTitle', { title: m.title }) });
@@ -124,6 +138,10 @@ export default function ManualList({ user }) {
             title={`${mt('list.import')} · ${mt('nav.comingSoon')}`}
           >
             <Icon type="import" size={17} strokeWidth={2} />
+          </button>
+          <button type="button" className="mc-btn" onClick={createDocument} disabled={busy}>
+            <Icon type="file-plus" size={16} strokeWidth={2} />
+            {dt('list.newDocument')}
           </button>
           <button
             type="button"
@@ -278,7 +296,9 @@ function Filter({ label, value, onChange, all, children }) {
 
 function Row({ manual, language, onDuplicate, onDelete, onExport }) {
   const mt = useMt();
-  const href = hrefFor({ name: 'editor', id: manual.id });
+  const isDocument = manual.kind === 'document';
+  const route = { name: isDocument ? 'document' : 'editor', id: manual.id };
+  const href = hrefFor(route);
   const title = displayTitle(manual) || mt('list.untitled');
   if (manual.broken)
     return (
@@ -304,6 +324,7 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
             <a className="mc-manualcell__title mc-jp" href={href}>
               {title}
             </a>
+            {isDocument && <span className="mc-muted mc-small">{dt('list.documentBadge')}</span>}
             {manual.product && <span className="mc-muted mc-small">{manual.product}</span>}
           </div>
         </div>
@@ -326,10 +347,13 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
             {
               label: mt('list.open'),
               icon: 'arrow-right',
-              onSelect: () => navigate({ name: 'editor', id: manual.id }),
+              onSelect: () => navigate(route),
             },
             { label: mt('list.duplicate'), icon: 'copy', onSelect: onDuplicate },
-            { label: mt('list.exportPdf'), icon: 'download', onSelect: onExport },
+            // PDF export of builder documents is not built yet (Document Builder phase 4).
+            ...(isDocument
+              ? []
+              : [{ label: mt('list.exportPdf'), icon: 'download', onSelect: onExport }]),
             { label: mt('list.delete'), icon: 'trash', danger: true, onSelect: onDelete },
           ]}
         />

@@ -24,7 +24,6 @@ export const PageIcon = make('file', 12);
 export const AlertIcon = make('alert', 14);
 export const CameraIcon = make('camera');
 export const SparkIcon = make('sparkles');
-export const LayoutIcon = make('layout');
 export const ChevronIcon = ({ open = true, size = 12 }) => (
   <Icon type={open ? 'chevron-down' : 'chevron-right'} size={size} strokeWidth={2.4} />
 );

@@ -22,6 +22,7 @@
     "test:local": "node scripts/test-local.mjs",
     "test:ui": "node scripts/test-local.mjs --renderer",
     "test:manuals-electron": "electron tests/manuals-electron.cjs",
+    "test:document-electron": "electron tests/document-electron.cjs",
     "build:native": "powershell.exe -NoProfile -File scripts/build-native.ps1",
     "sign:native": "powershell.exe -NoProfile -File scripts/sign-native.ps1",
     "test:native-helper": "node tests/native-helper.cjs",

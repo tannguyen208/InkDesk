@@ -1,0 +1,423 @@
+// Document Builder phase 3 model: structure tree and numbering, page
+// contexts, variables and dynamic text (page numbers after reordering, TOC,
+// figures, index, cross references, fallbacks), master pages (inheritance,
+// sync, overrides, reset, detach), page templates, two-page spreads.
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const load = (file) =>
+  import(pathToFileURL(path.resolve(__dirname, '../src/features/document/model/', file)).href);
+
+(async () => {
+  const S = await load('structure.js');
+  const V = await load('variables.js');
+  const M = await load('masters.js');
+  const schema = await load('schema.js');
+  const ops = await load('pageOps.js');
+  const T = await load('templates.js');
+  const units = await load('units.js');
+  const K = units.PX_PER_MM;
+  const checks = [];
+  const check = (label, value) => {
+    assert.ok(value, label);
+    checks.push(label);
+    console.log('PASS: ' + label);
+  };
+  const makeFrame = ({ id, x, y, width, height, name }) => ({
+    id,
+    type: 'frame',
+    x,
+    y,
+    width,
+    height,
+    name,
+    angle: 0,
+    version: 1,
+    isDeleted: false,
+    frameId: null,
+    groupIds: [],
+  });
+  const text = (id, frameId, value, x = 0, y = 0) => ({
+    id,
+    type: 'text',
+    x,
+    y,
+    width: 10,
+    height: 10,
+    text: value,
+    originalText: value,
+    angle: 0,
+    version: 1,
+    isDeleted: false,
+    frameId,
+    groupIds: [],
+    containerId: null,
+  });
+
+  // ── Structure tree ──
+  let tree = [];
+  const ch1 = { id: 'c1', type: 'chapter', title: 'Getting started', pageId: 'p2', children: [] };
+  const ch2 = { id: 'c2', type: 'chapter', title: 'Editing', pageId: 'p4', children: [] };
+  tree = S.addChild(tree, null, S.normalizeNode(ch1));
+  tree = S.addChild(tree, null, S.normalizeNode(ch2));
+  tree = S.addChild(
+    tree,
+    'c1',
+    S.normalizeNode({ id: 's1', type: 'section', title: 'Install', pageId: 'p2' }),
+  );
+  tree = S.addChild(
+    tree,
+    'c1',
+    S.normalizeNode({ id: 's2', type: 'section', title: 'First run', pageId: 'p3' }),
+  );
+  tree = S.addChild(
+    tree,
+    null,
+    S.normalizeNode({ id: 'a1', type: 'appendix', title: 'Shortcuts', pageId: 'p4' }),
+  );
+  let numbers = S.numberNodes(tree);
+  check(
+    'chapters, sections and appendices are numbered',
+    numbers.get('c1').number === '1' &&
+      numbers.get('s2').number === '1.2' &&
+      numbers.get('c2').number === '2' &&
+      numbers.get('a1').number === 'A',
+  );
+  tree = S.moveNode(tree, 'c2', -1);
+  numbers = S.numberNodes(tree);
+  check(
+    'reordering the tree renumbers it',
+    numbers.get('c2').number === '1' &&
+      numbers.get('c1').number === '2' &&
+      numbers.get('s1').number === '2.1',
+  );
+  tree = S.moveNode(tree, 'c2', 1);
+  tree = S.indentNode(tree, 'c2');
+  check(
+    'indent makes a node a child of its previous sibling',
+    S.findNode(tree, 'c2').parent?.id === 'c1',
+  );
+  tree = S.outdentNode(tree, 'c2');
+  check('outdent moves it back after its parent', tree.map((n) => n.id).join() === 'c1,c2,a1');
+  const dup = S.duplicateNode(tree, 'c1');
+  check(
+    'duplicating a node copies its subtree with new ids',
+    dup.length === 4 && dup[1].children.length === 2 && dup[1].id !== 'c1',
+  );
+  check(
+    'drag-and-drop move refuses to move a node into its own subtree',
+    S.moveNodeAfter(tree, 'c1', 's1') === tree,
+  );
+  check('roman numerals for parts', S.roman(4) === 'IV' && S.roman(1994) === 'MCMXCIV');
+
+  // ── Page contexts and dynamic text ──
+  const pageIds = ['p1', 'p2', 'p3', 'p4'];
+  const ctxs = S.pageContexts(tree, pageIds);
+  check(
+    'page contexts follow chapters and sections',
+    ctxs.get('p1').chapter === undefined &&
+      ctxs.get('p2').chapter.title === 'Getting started' &&
+      ctxs.get('p3').section.title === 'First run' &&
+      ctxs.get('p4').chapter.number === 'A' &&
+      !ctxs.get('p4').section,
+  );
+  const pages = pageIds.map((id) => ({
+    id,
+    variables: id === 'p3' ? { 'software.version': '9.9' } : {},
+    masterId: null,
+  }));
+  const elements = [
+    text('t1', 'p1', '{{page.current}} / {{page.total}}'),
+    text('t2', 'p3', 'Ch {{chapter.number}} {{chapter.title}} · {{section.number}}'),
+    text('t3', 'p2', 'Figure {{figure.number}}: Install dialog', 0, 50),
+    text('t4', 'p3', 'Figure {{figure.number}}: Main window'),
+    text('t5', 'p4', '{{list.figures}}'),
+    text('t6', 'p4', '{{toc}}'),
+    text('t7', 'p2', 'Use the {{term:Toolbar}} and {{term:Canvas}}'),
+    text('t8', 'p3', 'The {{term:Toolbar}} again'),
+    text('t9', 'p4', '{{index}}'),
+    text(
+      't10',
+      'p2',
+      'See {{ref:First run}} · {{missing|n/a}} · {{software.name}} {{software.version}}',
+    ),
+    text('t11', 'p3', '{{software.version}} {{document.title}} {{date.created}}'),
+    text('plain', 'p1', 'Plain text'),
+  ];
+  const data = {
+    structure: tree,
+    variables: { 'software.name': 'InkDesk', 'software.version': '1.1' },
+  };
+  const record = {
+    title: 'User guide',
+    createdAt: '2026-11-01T10:00:00Z',
+    updatedAt: '2026-11-30T10:00:00Z',
+  };
+  let ctx = V.buildContext({ elements, pages, data, record });
+  let out = V.resolveTexts(elements, ctx, (t) => ({ width: t.length * 5, height: 10 }));
+  const shown = (id) => out.find((e) => e.id === id).text;
+  check('page numbers resolve', shown('t1') === '1 / 4');
+  check(
+    'chapter and section fields resolve per page',
+    shown('t2') === 'Ch 1 Getting started · 1.2',
+  );
+  check(
+    'figures are numbered in reading order',
+    shown('t3') === 'Figure 1: Install dialog' && shown('t4') === 'Figure 2: Main window',
+  );
+  check(
+    'list of figures lists captions with pages',
+    shown('t5').split('\n').length === 2 &&
+      shown('t5').includes('Figure 2: Main window') &&
+      shown('t5').endsWith('3'),
+  );
+  check(
+    'the TOC reflects the structure with page numbers',
+    shown('t6').split('\n')[0].startsWith('1  Getting started') &&
+      shown('t6').includes('A  Shortcuts  ·····  4'),
+  );
+  check(
+    'the index lists terms with their pages',
+    shown('t9').includes('Canvas  ·····  2') && shown('t9').includes('Toolbar  ·····  2, 3'),
+  );
+  check(
+    'cross references, fallbacks and variables',
+    shown('t10') === 'See 1.2 First run (p. 3) · n/a · InkDesk 1.1',
+  );
+  check(
+    'page variables win over document variables; title and dates',
+    shown('t11') === '9.9 User guide 2026-11-01',
+  );
+  check(
+    'the template is kept for later',
+    out.find((e) => e.id === 't1').customData.inkdesk.template ===
+      '{{page.current}} / {{page.total}}',
+  );
+  check(
+    'plain text is left alone',
+    out.find((e) => e.id === 'plain') === elements.find((e) => e.id === 'plain'),
+  );
+  check('free text is re-measured', out.find((e) => e.id === 't1').width === 25);
+  check(
+    'resolving again changes nothing',
+    V.resolveTexts(out, ctx, (t) => ({ width: t.length * 5, height: 10 })) === out,
+  );
+  // Reordering pages updates numbers.
+  ctx = V.buildContext({
+    elements: out,
+    pages: [pages[3], pages[0], pages[1], pages[2]],
+    data,
+    record,
+  });
+  out = V.resolveTexts(out, ctx, null);
+  check('dynamic page numbers update after reordering pages', shown('t1') === '2 / 4');
+  // Editing the shown text replaces the template.
+  out = out.map((e) => (e.id === 't1' ? { ...e, text: 'Page {{page.current}}' } : e));
+  out = V.resolveTexts(out, ctx, null);
+  check(
+    'editing a dynamic text replaces its template',
+    shown('t1') === 'Page 2' &&
+      out.find((e) => e.id === 't1').customData.inkdesk.template === 'Page {{page.current}}',
+  );
+  out = out.map((e) => (e.id === 't1' ? { ...e, text: 'Static now' } : e));
+  out = V.resolveTexts(out, ctx, null);
+  check(
+    'text without fields stops being dynamic',
+    shown('t1') === 'Static now' &&
+      out.find((e) => e.id === 't1').customData.inkdesk.template === undefined,
+  );
+
+  // ── Document data element ──
+  const dataEl = () => ({
+    id: S.DATA_ID,
+    type: 'rectangle',
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+    version: 1,
+    isDeleted: false,
+    locked: true,
+  });
+  let scene = S.setDocumentData([], { structure: tree, variables: { a: 'b' } }, dataEl);
+  check(
+    'structure and variables are stored in the scene',
+    S.documentData(scene).structure.length === 3 && S.documentData(scene).variables.a === 'b',
+  );
+  scene = S.setDocumentData(scene, { ...S.documentData(scene), variables: {} }, dataEl);
+  check(
+    'updating the data keeps one data element',
+    scene.filter((e) => e.id === S.DATA_ID).length === 1 &&
+      Object.keys(S.documentData(scene).variables).length === 0,
+  );
+
+  // ── Master pages ──
+  let els = [];
+  let master, page1, page2;
+  ({ elements: els, id: page1 } = ops.addPage(els, { makeFrame, name: 'P1' }));
+  ({ elements: els, id: page2 } = ops.addPage(els, { makeFrame, name: 'P2' }));
+  master = 'master-1';
+  els = [
+    ...els,
+    {
+      ...makeFrame({ id: master, x: -1000, y: 0, width: 210 * K, height: 297 * K, name: 'Master' }),
+      customData: {
+        inkdesk: {
+          page: schema.normalizePageSettings({
+            master: { type: 'content' },
+            margin: { top: 20, right: 20, bottom: 20, left: 20 },
+            guides: [{ axis: 'x', position: 105 }],
+          }),
+        },
+      },
+    },
+  ];
+  check(
+    'master pages are not document pages',
+    schema.pagesOf(els).length === 2 && schema.mastersOf(els).length === 1,
+  );
+  const footerText = {
+    ...text('mt', master, '{{page.current}}', -1000 + 100 * K, 280 * K),
+    version: 3,
+  };
+  els = [
+    ...els,
+    footerText,
+    {
+      id: 'mr',
+      type: 'rectangle',
+      x: -1000,
+      y: 0,
+      width: 50,
+      height: 20,
+      angle: 0,
+      version: 1,
+      isDeleted: false,
+      frameId: master,
+      groupIds: [],
+    },
+  ];
+  els = M.assignMaster(els, M.masterTargets(schema.pagesOf(els), 'all'), master);
+  els = M.syncMasters(els);
+  const instances = (pid) =>
+    els.filter((e) => !e.isDeleted && e.frameId === pid && e.customData?.inkdesk?.inherited);
+  check(
+    'linked pages inherit the master content',
+    instances(page1).length === 2 && instances(page2).length === 2,
+  );
+  const p1 = schema.pagesOf(els)[0];
+  const inst = instances(page1).find((e) => e.customData.inkdesk.inherited.sourceId === 'mt');
+  check(
+    'instances sit at the same page-local place and are locked',
+    Math.abs(inst.x - p1.x - 100 * K) < 1e-6 && inst.locked,
+  );
+  check(
+    'pages inherit master margins and guides',
+    p1.margin.top === 20 && p1.allGuides.some((g) => g.inherited && g.position === 105),
+  );
+  check('sync is stable', M.syncMasters(els) === els);
+  // Edit the master: instances follow.
+  els = els.map((e) => (e.id === 'mr' ? { ...e, width: 80, version: 2 } : e));
+  els = M.syncMasters(els);
+  check(
+    'editing a master page updates linked pages',
+    instances(page2).find((e) => e.customData.inkdesk.inherited.sourceId === 'mr').width === 80,
+  );
+  // Local override survives master edits; reset brings it back.
+  const instRect = instances(page1).find((e) => e.customData.inkdesk.inherited.sourceId === 'mr');
+  els = M.overrideElements(els, [instRect.id]);
+  els = els.map((e) => (e.id === instRect.id ? { ...e, width: 33, version: e.version + 1 } : e));
+  els = els.map((e) => (e.id === 'mr' ? { ...e, width: 90, version: 3 } : e));
+  els = M.syncMasters(els);
+  check(
+    'local overrides are kept when the master changes',
+    els.find((e) => e.id === instRect.id).width === 33 &&
+      instances(page2).find((e) => e.customData.inkdesk.inherited.sourceId === 'mr').width === 90,
+  );
+  els = M.syncMasters(M.resetOverrides(els, page1));
+  check(
+    'reset overrides restores the master version',
+    instances(page1).find((e) => e.customData.inkdesk.inherited.sourceId === 'mr').width === 90,
+  );
+  // Master page numbers resolve per page.
+  ctx = V.buildContext({
+    elements: els,
+    pages: schema.pagesOf(els),
+    masters: new Map(schema.mastersOf(els).map((m) => [m.id, m])),
+    data: { structure: [], variables: {} },
+    record,
+  });
+  const resolved = V.resolveTexts(els, ctx, null);
+  const nums = schema
+    .pagesOf(els)
+    .map((p) => resolved.find((e) => !e.isDeleted && e.frameId === p.id && e.type === 'text').text);
+  check('an inherited page number shows each page its own number', nums.join() === '1,2');
+  check(
+    'the master shows the field itself',
+    resolved.find((e) => e.id === 'mt').text === '{{page.current}}',
+  );
+  // Detach.
+  els = M.detachPage(els, page2);
+  els = M.syncMasters(els);
+  check(
+    'detaching keeps the content as ordinary elements',
+    instances(page2).length === 0 &&
+      els.filter((e) => !e.isDeleted && e.frameId === page2).length === 2 &&
+      schema.pagesOf(els)[1].masterId === null,
+  );
+  // Deleting the master content removes it from linked pages.
+  els = els.map((e) => (e.id === 'mr' ? { ...e, isDeleted: true } : e));
+  els = M.syncMasters(els);
+  check('content removed from the master leaves linked pages', instances(page1).length === 1);
+  check(
+    'odd / even / range targets',
+    M.masterTargets([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 'odd').join() === 'a,c' &&
+      M.masterTargets([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 'even').join() === 'b' &&
+      M.masterTargets([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 'range', {
+        from: 2,
+        to: 3,
+      }).join() === 'b,c',
+  );
+
+  // ── Templates and spreads ──
+  check(
+    'every page template is defined',
+    T.TEMPLATE_IDS.length >= 17 &&
+      ['cover', 'backCover', 'toc', 'chapterCover', 'revisionHistory', 'copyright', 'custom'].every(
+        (id) => T.PAGE_TEMPLATES[id],
+      ),
+  );
+  const landscape = T.templateItems('cover', 297, 210);
+  check(
+    'templates scale to the page size',
+    landscape[0].w === 297 && Math.abs(landscape[0].h - (110 * 210) / 297) < 1e-9,
+  );
+  check(
+    'the library has the document structure components',
+    [
+      'pageNumber',
+      'tableOfContents',
+      'runningHeader',
+      'watermark',
+      'contentSlot',
+      'footnote',
+      'index',
+    ].every((id) => T.STRUCTURE_COMPONENTS.some((c) => c.id === id)),
+  );
+  let spread = [];
+  for (let i = 0; i < 5; i++) ({ elements: spread } = ops.addPage(spread, { makeFrame }));
+  spread = ops.arrangePages(spread, { arrangement: 'spread', pageGap: 20, gridColumns: 3 });
+  const sp = schema.pagesOf(spread);
+  check(
+    'two-page spreads put page 1 on the right, then pairs',
+    sp[0].x > sp[1].x &&
+      Math.abs(sp[1].y - sp[2].y) < 1e-6 &&
+      sp[2].x > sp[1].x &&
+      sp[3].y > sp[1].y,
+  );
+
+  console.log(`\n${checks.length} document structure checks passed`);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { normalizeManual } from '../model/schema.js';
 import { DocumentPages, usePagination } from '../templates/document.jsx';
+
+// Document Builder documents print with their own page renderer.
+const DocumentPrint = lazy(() => import('../../document/print/DocumentPrint.jsx'));
 
 /**
  * #/print/:jobId — rendered only in the hidden export window. Loads the job
@@ -17,11 +20,13 @@ export default function PrintView({ jobId }) {
     api
       .printJob(jobId)
       .then(async (job) => {
+        if (job.manual?.kind === 'document') return { ...job, builder: true };
         const { migrateManual } = await import('../drawing/scene.js');
         return { ...job, manual: migrateManual(normalizeManual(job.manual)).manual };
       })
       .then(
-        ({ manual, options }) => {
+        ({ manual, options, builder }) => {
+          if (builder) return setJob({ manual, options, builder });
           const doc = manual;
           // The export dialog can print the fixed page wording in another language.
           setJob({
@@ -32,6 +37,17 @@ export default function PrintView({ jobId }) {
         (error) => api.printFailed(jobId, error.message),
       );
   }, [jobId]);
+  if (job?.builder)
+    return (
+      <Suspense fallback={null}>
+        <DocumentPrint
+          record={job.manual}
+          options={job.options}
+          onReady={(info) => api.printReady(jobId, info)}
+          onFailed={(message) => api.printFailed(jobId, message)}
+        />
+      </Suspense>
+    );
   return job ? <PrintDocument jobId={jobId} manual={job.manual} options={job.options} /> : null;
 }
 

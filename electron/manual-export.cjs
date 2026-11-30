@@ -24,6 +24,25 @@ function safeFileName(name) {
   return /\.pdf$/i.test(base) ? base : `${base}.pdf`;
 }
 
+/** Document Builder export options (sanitized; the print view re-checks them). */
+function normalizeDocumentOptions(o = {}) {
+  const int = (v, d) => (Number.isInteger(Number(v)) && Number(v) >= 1 ? Number(v) : d);
+  return {
+    range: ['all', 'current', 'selected', 'range', 'chapter', 'section'].includes(o.range)
+      ? o.range
+      : 'all',
+    from: int(o.from, 1),
+    to: int(o.to, 9999),
+    pageIds: Array.isArray(o.pageIds)
+      ? o.pageIds.filter((x) => typeof x === 'string').slice(0, 5000)
+      : [],
+    nodeId: typeof o.nodeId === 'string' ? o.nodeId : null,
+    dpi: [96, 150, 300, 600].includes(Number(o.dpi)) ? Number(o.dpi) : 300,
+    watermark: typeof o.watermark === 'string' ? o.watermark.slice(0, 60) : '',
+    bookmarks: o.bookmarks !== false,
+  };
+}
+
 function normalizeOptions(options = {}) {
   return {
     cover: options.cover !== false,
@@ -67,7 +86,10 @@ module.exports = function createManualExport({
     const manual = request.manual ?? (await store.get(String(request.manualId)));
     if (!manual || typeof manual !== 'object' || !ID.test(manual.id || ''))
       throw new Error('Invalid manual');
-    const options = normalizeOptions(request.options);
+    const options =
+      manual.kind === 'document'
+        ? normalizeDocumentOptions(request.options)
+        : normalizeOptions(request.options);
 
     progress('save-dialog');
     const result = await dialog.showSaveDialog(parentWindow(), {

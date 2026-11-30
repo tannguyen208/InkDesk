@@ -6,8 +6,6 @@ import { TextField, TextArea, Section } from './fields.jsx';
 import CoverSettings from './CoverSettings.jsx';
 import IssuesPanel from './IssuesPanel.jsx';
 
-const LAYOUTS = ['image_top', 'image_left', 'two_images'];
-
 /**
  * Right pane: Page / Issues tabs. (Drawings on screenshots, including the
  * numbered markers, are edited in the screenshot editor, which has its own
@@ -114,31 +112,6 @@ function PageTab({ manual, selection, apply, assetUrl }) {
             apply((m) => ops.updatePage(m, page.id, { intro: v }), { coalesce: `intro:${page.id}` })
           }
         />
-      </Section>
-      <Section title={mt('props.layout')}>
-        <div className="mc-layouts" role="radiogroup" aria-label={mt('props.layout')}>
-          {LAYOUTS.map((layout) => (
-            <button
-              key={layout}
-              type="button"
-              role="radio"
-              aria-checked={page.layout === layout}
-              aria-label={mt('layout.' + layout)}
-              title={mt('layout.' + layout)}
-              className={`mc-layout mc-layout--${layout}`}
-              onClick={() => apply((m) => ops.updatePage(m, page.id, { layout }))}
-            >
-              <span />
-              <span />
-              {layout === 'two_images' && (
-                <>
-                  <span />
-                  <span />
-                </>
-              )}
-            </button>
-          ))}
-        </div>
       </Section>
       <Section title={mt('props.chapterSection')}>
         <TextField

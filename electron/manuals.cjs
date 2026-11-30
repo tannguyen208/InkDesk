@@ -69,8 +69,15 @@ function summarize(doc) {
     language: String(doc.language ?? 'ja'),
     status: String(doc.status ?? 'draft'),
     accentColor: String(doc.accentColor ?? '#2457D6'),
-    // Cover + Contents + content pages + Support & Legal (before pagination).
-    pages: contentPages + 3,
+    kind: doc.kind === 'document' ? 'document' : 'manual',
+    // Builder documents: page frames. Manuals: cover + contents + content
+    // pages + Support & Legal (before pagination).
+    pages:
+      doc.kind === 'document'
+        ? (Array.isArray(doc.scene?.elements) ? doc.scene.elements : []).filter(
+            (e) => e && e.type === 'frame' && !e.isDeleted && !e.customData?.inkdesk?.page?.master,
+          ).length
+        : contentPages + 3,
     chapters: chapters.length,
     createdBy: String(doc.createdBy ?? ''),
     updatedBy: String(doc.updatedBy ?? ''),
