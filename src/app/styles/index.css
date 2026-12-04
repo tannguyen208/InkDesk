@@ -4008,6 +4008,40 @@ body .region-selector .region-box.is-preset:not(.is-window) {
   text-transform: uppercase;
   white-space: nowrap;
 }
+.update-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--bp-muted);
+}
+.update-check-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.update-check-row small {
+  font-size: 11px;
+}
+.update-check-button {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--bp-accent);
+  border-radius: var(--bp-radius);
+  background: var(--bp-surface);
+  color: var(--bp-accent);
+  font: 700 12px var(--bp-font);
+}
+.update-check-button:hover:not(:disabled) {
+  background: var(--bp-tint);
+}
+.update-check-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 
 /* --- One UI: image editor, snip bar, notices use the main dock style ------ */
 /* Image editor: the main-UI dock replaces Excalidraw's own chrome; only its

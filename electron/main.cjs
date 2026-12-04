@@ -479,6 +479,7 @@ else {
       dialog,
       shell,
       t,
+      settingsFile: path.join(app.getPath('userData'), 'settings.json'),
       parentWindow: () => (win && !win.isDestroyed() && win.isVisible() ? win : null),
       onStatus: (text) => {
         if (tray) tray.setToolTip(text || (passThrough ? t('tray.tipDesktop') : t('tray.tipDraw')));
@@ -511,6 +512,14 @@ else {
     ipcMain.handle('update:check', (event) =>
       event.sender === win.webContents ? checkForUpdates() : 'denied',
     );
+    // Settings → Updates: mode radio buttons, version and "Check now".
+    ipcMain.handle('update:state', () => updater.state());
+    ipcMain.handle('update:set-mode', (event, value) => {
+      if (event.sender !== win.webContents) throw new Error('denied');
+      updater.setMode(String(value));
+      return updater.state();
+    });
+    if (!testMode && !devCheck && !backgroundCheck) updater.scheduleStartupCheck();
     const unavailable = appShortcuts.registerAll();
     reopenTimer = setInterval(() => appShortcuts.ensureShow(), 2000);
     reopenTimer.unref();
