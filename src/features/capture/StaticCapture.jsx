@@ -15,7 +15,8 @@ import {
 } from '@excalidraw/excalidraw';
 import { t, useLanguage } from '../../shared/i18n/index.js';
 import Icon from '../../shared/ui/Icon.jsx';
-import { tools, extraTools, toolForKeyEvent } from '../toolbar/toolbarConfig.js';
+import { toolForKeyEvent } from '../toolbar/toolbarConfig.js';
+import EditorDock from './EditorDock.jsx';
 import { blobToBase64 } from './snip.js';
 import { readDrawingStyles } from '../drawing/drawingStyle.js';
 
@@ -46,8 +47,7 @@ export default function StaticCapture({
     [notice, setNotice] = useState(''),
     // Mirrors of the editor state for the dock (same dock as the main UI).
     [activeTool, setActiveTool] = useState('freedraw'),
-    [zoomLevel, setZoomLevel] = useState(1),
-    [moreTools, setMoreTools] = useState(false);
+    [zoomLevel, setZoomLevel] = useState(1);
   // Snipping Tool style crop: the exported area, in scene (capture DIP) units.
   const fullBounds = { x: 0, y: 0, width: image.width, height: image.height };
   const [crop, setCrop] = useState(null),
@@ -219,7 +219,6 @@ export default function StaticCapture({
     if (!api) return;
     setPan(false);
     setCropping(false);
-    setMoreTools(false);
     api.setActiveTool({ type, locked: !['selection', 'text', 'image'].includes(type) });
     // Give keyboard focus back to the canvas so its own keys (Delete, Ctrl+Z,
     // Ctrl+A…) keep working after a dock click.
@@ -422,257 +421,131 @@ export default function StaticCapture({
         setPan(false);
       }}
     >
-      {/* Same dock as the main UI (markup, classes, icons, shortcuts). */}
-      <div className="dock-position capture-dock-position">
-        <nav className="floating-dock capture-dock" aria-label={t('capture.title')}>
-          <div className="dock-header">
-            <div className="drag-handle capture-dock-title">
-              <span className="logo">
-                <Icon type="image" />
-              </span>
-              <strong>InkDesk</strong>
-              <span className="live-dot" />
-              <span className="mode-label">{manual ? manual.title : t('capture.title')}</span>
-            </div>
-            <div className="header-actions">
+      {/* Same dock as the main UI (shared with the Document Builder). */}
+      <EditorDock
+        title={t('capture.title')}
+        modeLabel={manual ? manual.title : t('capture.title')}
+        ready={!!api}
+        zoomLevel={zoomLevel}
+        onZoomOut={() => zoom(view.current.zoom.value / 1.25)}
+        onZoomReset={() => zoom(1)}
+        onZoomIn={() => zoom(view.current.zoom.value * 1.25)}
+        onFit={fitImage}
+        fitDisabled={!initialized}
+        activeTool={activeTool}
+        pan={pan}
+        listingActive={listing.active}
+        toolsLocked={cropping}
+        onSelectTool={selectTool}
+        onListing={startListing}
+        onPan={() => {
+          setCropping(false);
+          setPan((value) => !value);
+        }}
+        onUndo={() => history(false)}
+        onRedo={() => history(true)}
+        headerActions={
+          <>
+            {controlsAvailable && (
+              <button
+                className={`icon-button ${propertiesVisible ? 'active' : ''}`}
+                title={propertiesVisible ? t('props.hide') : t('props.show')}
+                aria-label={propertiesVisible ? t('props.hide') : t('props.show')}
+                aria-pressed={propertiesVisible}
+                onClick={() => {
+                  api?.updateScene({ appState: { openPopup: null } });
+                  onToggleProperties?.();
+                }}
+              >
+                <Icon type="sidebar" />
+              </button>
+            )}
+            {!manual && (
+              <button
+                className={`icon-button ${cropping ? 'active' : ''}`}
+                title={t('capture.crop') + ' — ' + t('capture.cropHint')}
+                aria-label={t('capture.crop')}
+                aria-pressed={cropping}
+                disabled={!api}
+                onClick={() => {
+                  setPan(false);
+                  setCropDrag(null);
+                  setCropping((value) => !value);
+                }}
+              >
+                <Icon type="crop" />
+              </button>
+            )}
+            {crop && (
               <button
                 className="icon-button"
-                title={t('zoom.out')}
-                aria-label={t('zoom.out')}
-                onClick={() => zoom(view.current.zoom.value / 1.25)}
+                title={t('capture.uncrop')}
+                aria-label={t('capture.uncrop')}
+                onClick={() => {
+                  setCrop(null);
+                  setCropping(false);
+                }}
               >
-                <Icon type="minus" />
+                <Icon type="maximize" />
               </button>
-              <button
-                className="capture-zoom-level"
-                title="100%"
-                aria-label={t('zoom.level')}
-                onClick={() => zoom(1)}
-              >
-                {Math.round(zoomLevel * 100)}%
-              </button>
+            )}
+            {!manual && desktop?.snipOutput && (
               <button
                 className="icon-button"
-                title={t('zoom.in')}
-                aria-label={t('zoom.in')}
-                onClick={() => zoom(view.current.zoom.value * 1.25)}
+                title={t('capture.copy') + ' · Ctrl+C'}
+                aria-label={t('capture.copy')}
+                disabled={!api}
+                onClick={copy}
               >
-                <Icon type="plus" />
+                <Icon type="copy" />
               </button>
-              <button
-                className="icon-button"
-                title={t('capture.fit')}
-                aria-label={t('capture.fit')}
-                disabled={!initialized}
-                onClick={fitImage}
-              >
-                <Icon type="fit" />
-              </button>
-              <span className="separator" />
-              {controlsAvailable && (
+            )}
+            {manual ? (
+              <>
                 <button
-                  className={`icon-button ${propertiesVisible ? 'active' : ''}`}
-                  title={propertiesVisible ? t('props.hide') : t('props.show')}
-                  aria-label={propertiesVisible ? t('props.hide') : t('props.show')}
-                  aria-pressed={propertiesVisible}
-                  onClick={() => {
-                    api?.updateScene({ appState: { openPopup: null } });
-                    onToggleProperties?.();
-                  }}
+                  className="icon-button close-button"
+                  title={manual.cancelLabel}
+                  aria-label={manual.cancelLabel}
+                  onClick={manual.onCancel}
                 >
-                  <Icon type="sidebar" />
+                  <Icon type="close" />
                 </button>
-              )}
-              {!manual && (
+                <span className="separator" />
                 <button
-                  className={`icon-button ${cropping ? 'active' : ''}`}
-                  title={t('capture.crop') + ' — ' + t('capture.cropHint')}
-                  aria-label={t('capture.crop')}
-                  aria-pressed={cropping}
+                  className="icon-button capture-done"
+                  title={manual.doneLabel + ' · Esc'}
+                  aria-label={manual.doneLabel}
                   disabled={!api}
-                  onClick={() => {
-                    setPan(false);
-                    setCropDrag(null);
-                    setCropping((value) => !value);
-                  }}
+                  onClick={done}
                 >
-                  <Icon type="crop" />
+                  <Icon type="check" />
                 </button>
-              )}
-              {crop && (
+              </>
+            ) : (
+              <>
                 <button
                   className="icon-button"
-                  title={t('capture.uncrop')}
-                  aria-label={t('capture.uncrop')}
-                  onClick={() => {
-                    setCrop(null);
-                    setCropping(false);
-                  }}
+                  title={(saving ? t('capture.saving') : t('capture.save')) + ' · Ctrl+S'}
+                  aria-label={t('capture.save')}
+                  disabled={!api || saving}
+                  onClick={save}
                 >
-                  <Icon type="maximize" />
+                  <Icon type="save" />
                 </button>
-              )}
-              {!manual && desktop?.snipOutput && (
+                <span className="separator" />
                 <button
-                  className="icon-button"
-                  title={t('capture.copy') + ' · Ctrl+C'}
-                  aria-label={t('capture.copy')}
-                  disabled={!api}
-                  onClick={copy}
+                  className="icon-button close-button"
+                  title={t('capture.close')}
+                  aria-label={t('capture.close')}
+                  onClick={onClose}
                 >
-                  <Icon type="copy" />
+                  <Icon type="close" />
                 </button>
-              )}
-              {manual ? (
-                <>
-                  <button
-                    className="icon-button close-button"
-                    title={manual.cancelLabel}
-                    aria-label={manual.cancelLabel}
-                    onClick={manual.onCancel}
-                  >
-                    <Icon type="close" />
-                  </button>
-                  <span className="separator" />
-                  <button
-                    className="icon-button capture-done"
-                    title={manual.doneLabel + ' · Esc'}
-                    aria-label={manual.doneLabel}
-                    disabled={!api}
-                    onClick={done}
-                  >
-                    <Icon type="check" />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="icon-button"
-                    title={(saving ? t('capture.saving') : t('capture.save')) + ' · Ctrl+S'}
-                    aria-label={t('capture.save')}
-                    disabled={!api || saving}
-                    onClick={save}
-                  >
-                    <Icon type="save" />
-                  </button>
-                  <span className="separator" />
-                  <button
-                    className="icon-button close-button"
-                    title={t('capture.close')}
-                    aria-label={t('capture.close')}
-                    onClick={onClose}
-                  >
-                    <Icon type="close" />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="tool-row">
-            <div className="drawing-tools">
-              {tools.map(([type, key]) => {
-                const label = t('tool.' + type);
-                const on = !pan && !cropping && !listing.active && activeTool === type;
-                return (
-                  <React.Fragment key={type}>
-                    {type === 'eraser' && (
-                      <button
-                        className={`tool-button has-shortcut listing-tool ${listing.active ? 'active' : ''}`}
-                        title={t('tool.listing') + ' · N / Shift+L'}
-                        aria-label={t('tool.listing')}
-                        aria-pressed={listing.active}
-                        disabled={!api}
-                        onClick={startListing}
-                      >
-                        <Icon type="listing" />
-                        <kbd className="tool-shortcut" aria-hidden="true">
-                          ⇧ L
-                        </kbd>
-                      </button>
-                    )}
-                    <button
-                      className={`tool-button has-shortcut ${on ? 'active' : ''}`}
-                      title={`${label} · ${key}`}
-                      aria-label={label}
-                      aria-pressed={on}
-                      disabled={!api}
-                      onClick={() => selectTool(type)}
-                    >
-                      <Icon type={type === 'freedraw' ? 'pen' : type} />
-                      <kbd className="tool-shortcut" aria-hidden="true">
-                        {key}
-                      </kbd>
-                    </button>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-            <button
-              className={`tool-button more-tools ${moreTools ? 'active' : ''}`}
-              title={t('dock.moreTools')}
-              aria-label={t('dock.moreTools')}
-              aria-expanded={moreTools}
-              onClick={() => setMoreTools((value) => !value)}
-            >
-              <Icon type="moreVertical" />
-            </button>
-            <span className="separator" aria-hidden="true" />
-            <button
-              className={`tool-button ${pan ? 'active' : ''}`}
-              title={t('capture.pan') + ' · Space'}
-              aria-label={t('capture.pan')}
-              aria-pressed={pan}
-              onClick={() => {
-                setCropping(false);
-                setPan((value) => !value);
-              }}
-            >
-              <Icon type="pan" />
-            </button>
-            <span className="separator" />
-            <button
-              className="icon-button history-button"
-              title={t('dock.undo') + ' · Ctrl+Z'}
-              aria-label={t('dock.undo')}
-              onClick={() => history(false)}
-            >
-              <Icon type="undo" />
-            </button>
-            <button
-              className="icon-button history-button"
-              title={t('dock.redo') + ' · Ctrl+Shift+Z'}
-              aria-label={t('dock.redo')}
-              onClick={() => history(true)}
-            >
-              <Icon type="redo" />
-            </button>
-          </div>
-        </nav>
-        {moreTools && (
-          <section
-            className="floating-panel panel-tools capture-more-tools"
-            aria-label={t('panel.moreTools')}
-          >
-            <div className="panel-title">{t('panel.moreTools').toUpperCase()}</div>
-            <div className="menu-grid extra-tools">
-              {extraTools.map(([type, key]) => (
-                <button
-                  key={type}
-                  className={activeTool === type && !pan ? 'active' : ''}
-                  aria-label={t('tool.' + type)}
-                  aria-pressed={activeTool === type && !pan}
-                  title={t('tool.' + type) + ' · ' + key}
-                  onClick={() => selectTool(type)}
-                >
-                  <Icon type={type} />
-                  <span>{t('tool.' + type)}</span>
-                  <kbd>{key}</kbd>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
+              </>
+            )}
+          </>
+        }
+      />
       {error && (
         <p className="capture-error" role="alert">
           {error}

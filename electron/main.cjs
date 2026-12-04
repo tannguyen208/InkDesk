@@ -463,6 +463,7 @@ else {
             label: t('tray.manuals'),
             click: openManuals,
           },
+          { label: t('tray.update'), click: checkForUpdates },
           { type: 'separator' },
           { label: t('tray.quit'), click: () => app.quit() },
         ]),
@@ -470,6 +471,46 @@ else {
     }
     updateTrayMenu();
     tray.on('double-click', showOverlay);
+    // Updates only when the user asks (tray or canvas right-click menu); see
+    // electron/updater.cjs. Before installing, the renderer flushes the
+    // drawing exactly like a normal close, then the queued writes finish.
+    const updater = require('./updater.cjs')({
+      app,
+      dialog,
+      shell,
+      t,
+      parentWindow: () => (win && !win.isDestroyed() && win.isVisible() ? win : null),
+      onStatus: (text) => {
+        if (tray) tray.setToolTip(text || (passThrough ? t('tray.tipDesktop') : t('tray.tipDraw')));
+      },
+      flushBeforeInstall: async () => {
+        if (win && !win.isDestroyed()) {
+          await new Promise((resolve) => {
+            const timer = setTimeout(done, 4000);
+            timer.unref?.();
+            function done() {
+              clearTimeout(timer);
+              ipcMain.removeListener('window:flushed', done);
+              resolve();
+            }
+            ipcMain.on('window:flushed', done);
+            win.webContents.send('window:flush');
+          });
+        }
+        await Promise.all([recoveryQueue.catch(() => {}), removedQueue.catch(() => {})]);
+        // The installer closes every window; nothing is left to flush.
+        allowClose = true;
+      },
+    });
+    function checkForUpdates() {
+      return updater.check().catch((error) => {
+        console.error('Update check failed:', error);
+        return 'failed';
+      });
+    }
+    ipcMain.handle('update:check', (event) =>
+      event.sender === win.webContents ? checkForUpdates() : 'denied',
+    );
     const unavailable = appShortcuts.registerAll();
     reopenTimer = setInterval(() => appShortcuts.ensureShow(), 2000);
     reopenTimer.unref();

@@ -15,6 +15,7 @@ src/
     listing/                   Marker model, fonts, preview and notes editor
     live-zoom/                 Zoom controls and shortcut configuration
     manuals/                   Manual CMS (Manuals mode: lazy layer in App; manuals.html for the print view)
+    document/                  Document Builder (#/documents/:id in the CMS; pages = drawing frames; docs/document-builder/)
     recovery/                  Snapshot, clear and restore scene commands
     toolbar/                   Toolbar icon set, tool definitions, initial position, dock views (dockView.js)
     tool-settings/             Shared inspector, fields, labels and SDK action adapter

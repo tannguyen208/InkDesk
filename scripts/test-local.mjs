@@ -9,14 +9,17 @@ const suites = process.argv.includes('--renderer')
       'desktop-canvas',
       'live-renderer',
       'static-capture',
-      'manuals-ui',
       'smart-listing-ui',
       'smart-listing-presets',
+      'document-ui',
+      'document-pdf',
+      'document-manual',
     ]
   : [
       'pinned-properties',
       'visibility',
       'main',
+      'updater',
       'capture',
       'gdi',
       'live-zoom',
@@ -33,6 +36,9 @@ const suites = process.argv.includes('--renderer')
       'manuals-model',
       'manuals-store',
       'smart-listing',
+      'document-model',
+      'document-layout',
+      'document-structure',
     ];
 for (const suite of suites) {
   console.log(`\nTesting ${suite}`);

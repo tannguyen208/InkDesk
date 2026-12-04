@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMt } from '../i18n.js';
 import { useLanguage } from '../../../shared/i18n/index.js';
 import { api, ensureSeeded } from '../api.js';
-import { createManual } from '../model/schema.js';
+import { newId } from '../model/schema.js';
 import { displayTitle, relativeTime } from '../model/format.js';
 import { hrefFor, navigate } from '../router.js';
 import TopNav from '../shared/TopNav.jsx';
@@ -10,8 +10,8 @@ import { PlusIcon, SearchIcon } from '../shared/icons.jsx';
 import RowMenu from './RowMenu.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
 import { useToast, Toast } from '../shared/Toast.jsx';
-import ExportDialog from '../export/ExportDialog.jsx';
 import Icon from '../../../shared/ui/Icon.jsx';
+import { createDocumentRecord } from '../../document/model/schema.js';
 
 const STATUSES = ['draft', 'in_review', 'published'];
 const LANGS = ['ja', 'en', 'vi'];
@@ -28,7 +28,6 @@ export default function ManualList({ user }) {
   const [lang, setLang] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [exportManual, setExportManual] = useState(null);
   const [toast, showToast] = useToast();
 
   const load = useCallback(async () => {
@@ -79,15 +78,19 @@ export default function ManualList({ user }) {
       setBusy(false);
     }
   };
+  // One kind of document: a new one opens in the document editor and starts
+  // with the operation-manual pages (cover, contents, content, support).
   const createNew = () =>
     run(async () => {
-      const manual = createManual({
+      const doc = createDocumentRecord({
+        id: newId('mn'),
         title: mt('list.untitled'),
-        language: manualLanguage(language),
         user,
+        language: manualLanguage(language),
+        starter: 'manual',
       });
-      await api.create(manual);
-      navigate({ name: 'editor', id: manual.id });
+      await api.create(doc);
+      navigate({ name: 'document', id: doc.id });
     });
   const duplicate = (m) =>
     run(async () => {
@@ -228,7 +231,6 @@ export default function ManualList({ user }) {
                     language={language}
                     onDuplicate={() => duplicate(m)}
                     onDelete={() => setPendingDelete(m)}
-                    onExport={() => setExportManual(m)}
                   />
                 ))}
               </tbody>
@@ -259,7 +261,6 @@ export default function ManualList({ user }) {
         </ConfirmDialog>
       )}
       <Toast toast={toast} />
-      {exportManual && <ExportDialog manual={exportManual} onClose={() => setExportManual(null)} />}
     </>
   );
 }
@@ -276,9 +277,11 @@ function Filter({ label, value, onChange, all, children }) {
   );
 }
 
-function Row({ manual, language, onDuplicate, onDelete, onExport }) {
+function Row({ manual, language, onDuplicate, onDelete }) {
   const mt = useMt();
-  const href = hrefFor({ name: 'editor', id: manual.id });
+  // Every row opens in the document editor (older manuals are converted there).
+  const route = { name: 'document', id: manual.id };
+  const href = hrefFor(route);
   const title = displayTitle(manual) || mt('list.untitled');
   if (manual.broken)
     return (
@@ -326,10 +329,9 @@ function Row({ manual, language, onDuplicate, onDelete, onExport }) {
             {
               label: mt('list.open'),
               icon: 'arrow-right',
-              onSelect: () => navigate({ name: 'editor', id: manual.id }),
+              onSelect: () => navigate(route),
             },
             { label: mt('list.duplicate'), icon: 'copy', onSelect: onDuplicate },
-            { label: mt('list.exportPdf'), icon: 'download', onSelect: onExport },
             { label: mt('list.delete'), icon: 'trash', danger: true, onSelect: onDelete },
           ]}
         />

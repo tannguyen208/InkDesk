@@ -19,7 +19,14 @@ function summarize(doc) {
     language: doc.language,
     status: doc.status,
     accentColor: doc.accentColor,
-    pages: pages + 3,
+    kind: doc.kind === 'document' ? 'document' : 'manual',
+    // Builder documents: one page per page frame; manuals: cover + contents + pages + support.
+    pages:
+      doc.kind === 'document'
+        ? (doc.scene?.elements || []).filter(
+            (e) => e?.type === 'frame' && !e.isDeleted && !e.customData?.inkdesk?.page?.master,
+          ).length
+        : pages + 3,
     chapters: doc.chapters?.length || 0,
     createdBy: doc.createdBy,
     updatedBy: doc.updatedBy,
@@ -155,7 +162,17 @@ export const api = {
   kind: backend.kind,
   user: () => backend.user(),
   list: () => backend.list(),
-  get: async (id) => normalizeManual(await backend.get(id)),
+  get: async (id) => {
+    const raw = await backend.get(id);
+    if (raw?.kind === 'document') {
+      const error = new Error('This is a Document Builder document');
+      error.code = 'document';
+      throw error;
+    }
+    return normalizeManual(raw);
+  },
+  /** The stored record as it is (Document Builder normalizes its own kind). */
+  getRaw: (id) => backend.get(id),
   create: (doc) => backend.create(doc),
   save: (doc) => backend.save(doc),
   duplicate: (id, options) => backend.duplicate(id, options),

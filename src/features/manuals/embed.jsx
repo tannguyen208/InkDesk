@@ -8,7 +8,6 @@ import '@fontsource/inter/700.css';
 import '@fontsource/noto-sans-jp/400.css';
 import '@fontsource/noto-sans-jp/500.css';
 import '@fontsource/noto-sans-jp/700.css';
-import './templates/pages.css';
 import './manuals.css';
 import ManualsApp from './ManualsApp.jsx';
 import { ManualsHost } from './host.js';
