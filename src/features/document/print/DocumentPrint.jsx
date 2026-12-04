@@ -149,6 +149,8 @@ export default function DocumentPrint({
               width: `${page.widthMm}mm`,
               height: `${page.heightMm}mm`,
               page: sizeName(page),
+              // Used by the HTML export to scale pages down on narrow screens.
+              '--dp-ar': `${page.widthMm} / ${page.heightMm}`,
             }}
             data-page-size={`${page.widthMm}x${page.heightMm}`}
           >

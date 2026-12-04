@@ -91,6 +91,24 @@ import {
 import { defaults, readDrawingStyles } from '../features/drawing/drawingStyle.js';
 import '../features/tool-settings/UnifiedToolSettings.jsx';
 import { useStrokeZoom } from '../features/drawing/strokeZoom.js';
+import Spotlight from '../features/spotlight/Spotlight.jsx';
+import { useFadingInk } from '../features/fading-ink/useFadingInk.js';
+import { useScreenRecording } from '../features/recording/useScreenRecording.js';
+import { formatElapsed } from '../features/recording/recording.js';
+import {
+  FADE_HOLD_OPTIONS,
+  fadingInkKey,
+  readFadingInk,
+  storeFadingInk,
+} from '../features/fading-ink/fadingInk.js';
+import {
+  SPOTLIGHT_DIMS,
+  SPOTLIGHT_SIZES,
+  nextSpotlightSize,
+  readSpotlight,
+  spotlightKey,
+  storeSpotlight,
+} from '../features/spotlight/spotlight.js';
 const desktop = window.inkdesk;
 export default function App() {
   const language = useLanguage();
@@ -306,6 +324,28 @@ export default function App() {
     staticImageRef = useRef(null);
   staticImageRef.current = staticImage;
   // Zoom mode adapter chosen in Settings (live | snapshot).
+  // Fading ink (Shift+F): what is drawn fades out after a few seconds.
+  const [fadingOn, setFadingOn] = useState(false);
+  const [fading, setFadingState] = useState(readFadingInk);
+  const setFading = (patch) =>
+    setFadingState((current) => {
+      const next = { ...current, ...patch };
+      storeFadingInk(next);
+      return next;
+    });
+  // Spotlight (S): dims the screen except a circle around the pointer.
+  const [spotlightOn, setSpotlightOn] = useState(false);
+  const [spotlight, setSpotlightState] = useState(readSpotlight);
+  const setSpotlight = (patch) =>
+    setSpotlightState((current) => {
+      const next = { ...current, ...patch };
+      storeSpotlight(next);
+      return next;
+    });
+  useFadingInk(api, fadingOn, fading);
+  // Screen recording (dock → Record): the monitor with the drawings, to MP4/WebM.
+  const recording = useScreenRecording(desktop);
+  const recordingLive = recording.status === 'recording';
   const [zoomMode, setZoomMode] = useState(readStoredZoomMode),
     [zoomModeBusy, setZoomModeBusy] = useState(false);
   const zoomModeRef = useRef(zoomMode),
@@ -1503,6 +1543,30 @@ export default function App() {
         selectTool(shortcutTool);
         return;
       }
+      // Shift+F toggles fading ink.
+      if (!selecting && !capturing && !zoomImage && fadingInkKey(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) setFadingOn((on) => !on);
+        return;
+      }
+      // S toggles the spotlight; Shift+S changes its size.
+      const spot = !selecting && !capturing && !zoomImage && spotlightKey(e);
+      if (spot) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
+        if (spot === 'toggle') setSpotlightOn((on) => !on);
+        else {
+          setSpotlightOn(true);
+          setSpotlightState((current) => {
+            const next = { ...current, size: nextSpotlightSize(current.size) };
+            storeSpotlight(next);
+            return next;
+          });
+        }
+        return;
+      }
       if (
         e.shiftKey &&
         !e.ctrlKey &&
@@ -1870,6 +1934,9 @@ export default function App() {
           />
         )}
       </main>
+      {spotlightOn && !selecting && !capturing && !zoomImage && !staticImage && (
+        <Spotlight settings={spotlight} />
+      )}
       {!staticImage && <ListingPreview listing={listing} />}
       {!staticImage && listing.active && controlsVisible && (
         <aside className="listing-inspector-host">
@@ -2026,6 +2093,49 @@ export default function App() {
                   </button>
                 </>
               )}
+              {showItem('fadingInk') && (
+                <button
+                  className={`tool-button has-shortcut fading-ink-tool ${fadingOn ? 'active' : ''}`}
+                  title={t('dock.fadingInkTitle', { s: fading.holdMs / 1000 })}
+                  aria-label={t('dock.fadingInk')}
+                  aria-pressed={fadingOn}
+                  onClick={() => setFadingOn((on) => !on)}
+                >
+                  <Icon type="fadingInk" />
+                  <kbd className="tool-shortcut" aria-hidden="true">
+                    ⇧ F
+                  </kbd>
+                </button>
+              )}
+              {showItem('record') && recording.supported && (
+                <button
+                  className={`tool-button record-tool ${recordingLive ? 'active is-recording' : ''}`}
+                  title={t(recordingLive ? 'dock.recordStop' : 'dock.recordTitle')}
+                  aria-label={t(recordingLive ? 'dock.recordStop' : 'dock.record')}
+                  aria-pressed={recordingLive}
+                  disabled={recording.status === 'starting' || recording.status === 'saving'}
+                  onClick={recording.toggle}
+                >
+                  <Icon type={recordingLive ? 'recordStop' : 'record'} />
+                  {recordingLive && (
+                    <span className="record-elapsed">{formatElapsed(recording.elapsed)}</span>
+                  )}
+                </button>
+              )}
+              {showItem('spotlight') && (
+                <button
+                  className={`tool-button has-shortcut spotlight-tool ${spotlightOn ? 'active' : ''}`}
+                  title={t('dock.spotlightTitle')}
+                  aria-label={t('dock.spotlight')}
+                  aria-pressed={spotlightOn}
+                  onClick={() => setSpotlightOn((on) => !on)}
+                >
+                  <Icon type="spotlight" />
+                  <kbd className="tool-shortcut" aria-hidden="true">
+                    S
+                  </kbd>
+                </button>
+              )}
               {(showItem('undo') || showItem('redo')) && <span className="separator" />}
               {showItem('undo') && (
                 <button
@@ -2061,6 +2171,38 @@ export default function App() {
             </div>
           )}
         </nav>
+        {(recording.status === 'saving' || recording.result) && !panel && (
+          <div
+            className={`record-status ${recording.result?.error ? 'is-error' : ''}`}
+            role={recording.result?.error ? 'alert' : 'status'}
+          >
+            {recording.status === 'saving' ? (
+              t('record.saving')
+            ) : recording.result.error ? (
+              t('record.failed', { message: recording.result.error })
+            ) : (
+              <>
+                <span>{t('record.saved', { name: recording.result.name })}</span>
+                <button type="button" onClick={() => recording.open(false)}>
+                  {t('record.open')}
+                </button>
+                <button type="button" onClick={() => recording.open(true)}>
+                  {t('record.reveal')}
+                </button>
+              </>
+            )}
+            {recording.result && (
+              <button
+                type="button"
+                className="record-status-close"
+                aria-label={t('record.dismiss')}
+                onClick={recording.dismiss}
+              >
+                <Icon type="close" size={12} />
+              </button>
+            )}
+          </div>
+        )}
         {menuHint && !panel && (
           <div className="dock-menu-hint" role="status" onClick={dismissMenuHint}>
             {t('dock.menuHint')}
@@ -2161,6 +2303,48 @@ export default function App() {
                     );
                   })}
                 </div>
+                <h3 className="settings-heading">{t('fadingInk.title')}</h3>
+                <div
+                  className="language-switch fading-ink-switch"
+                  role="radiogroup"
+                  aria-label={t('fadingInk.hold')}
+                >
+                  {FADE_HOLD_OPTIONS.map((ms) => (
+                    <button
+                      key={ms}
+                      type="button"
+                      role="radio"
+                      aria-checked={fading.holdMs === ms}
+                      onClick={() => setFading({ holdMs: ms })}
+                    >
+                      {t('fadingInk.seconds', { s: ms / 1000 })}
+                    </button>
+                  ))}
+                </div>
+                <h3 className="settings-heading">{t('spotlight.title')}</h3>
+                {[
+                  ['size', SPOTLIGHT_SIZES],
+                  ['dim', SPOTLIGHT_DIMS],
+                ].map(([field, values]) => (
+                  <div
+                    key={field}
+                    className="language-switch spotlight-switch"
+                    role="radiogroup"
+                    aria-label={t('spotlight.' + field)}
+                  >
+                    {Object.keys(values).map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={spotlight[field] === value}
+                        onClick={() => setSpotlight({ [field]: value })}
+                      >
+                        {t(`spotlight.${field}.${value}`)}
+                      </button>
+                    ))}
+                  </div>
+                ))}
                 <h3 className="settings-heading">{t('dockView.title')}</h3>
                 <div
                   className="zoom-mode-switch dock-view-switch"

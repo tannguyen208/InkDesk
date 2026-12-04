@@ -39,6 +39,21 @@ const en = {
   'list.retry': 'Retry',
   'list.broken': 'This manual could not be read: {message}',
   'list.untitled': 'Untitled manual',
+  'newManual.title': 'New manual',
+  'newManual.text':
+    'Choose the pages the manual starts with. You can add, remove and reorder pages later.',
+  'newManual.pages': '{n} pages',
+  'newManual.full': 'Full manual',
+  'newManual.fullText':
+    'Cover, how to read, safety, contents, one chapter of operation pages, troubleshooting, specifications, revision history and back cover.',
+  'newManual.compact': 'Compact',
+  'newManual.compactText': 'Cover, contents, one chapter with a content page and the back cover.',
+  'newManual.quick': 'Quick start guide',
+  'newManual.quickText':
+    'A short guide: cover, quick start, steps, troubleshooting and back cover.',
+  'newManual.blank': 'Blank',
+  'newManual.blankText': 'One empty A4 page.',
+  'newManual.create': 'Create',
   'list.copyTitle': '{title} (copy)',
   'list.deleteTitle': 'Delete “{title}”?',
   'list.deleteText':
@@ -300,6 +315,20 @@ const vi = {
   'list.retry': 'Thử lại',
   'list.broken': 'Không đọc được tài liệu này: {message}',
   'list.untitled': 'Tài liệu chưa đặt tên',
+  'newManual.title': 'Tài liệu mới',
+  'newManual.text': 'Chọn các trang để bắt đầu. Bạn có thể thêm, xóa và sắp xếp lại trang sau.',
+  'newManual.pages': '{n} trang',
+  'newManual.full': 'Manual đầy đủ',
+  'newManual.fullText':
+    'Bìa, cách đọc, an toàn, mục lục, một chương thao tác, khắc phục sự cố, thông số, lịch sử sửa đổi và bìa sau.',
+  'newManual.compact': 'Gọn',
+  'newManual.compactText': 'Bìa, mục lục, một chương với trang nội dung và bìa sau.',
+  'newManual.quick': 'Hướng dẫn nhanh',
+  'newManual.quickText':
+    'Hướng dẫn ngắn: bìa, bắt đầu nhanh, các bước, khắc phục sự cố và bìa sau.',
+  'newManual.blank': 'Trống',
+  'newManual.blankText': 'Một trang A4 trống.',
+  'newManual.create': 'Tạo',
   'list.copyTitle': '{title} (bản sao)',
   'list.deleteTitle': 'Xóa “{title}”?',
   'list.deleteText':
@@ -554,6 +583,20 @@ const ja = {
   'list.retry': '再試行',
   'list.broken': 'このマニュアルを読み込めません: {message}',
   'list.untitled': '無題のマニュアル',
+  'newManual.title': '新規マニュアル',
+  'newManual.text':
+    '最初に作成するページを選んでください。ページはあとから追加・削除・並べ替えできます。',
+  'newManual.pages': '{n} ページ',
+  'newManual.full': '取扱説明書（フルセット）',
+  'newManual.fullText':
+    '表紙、本書の読みかた、安全上のご注意、目次、操作の章、困ったときは、仕様、改訂履歴、裏表紙。',
+  'newManual.compact': 'コンパクト',
+  'newManual.compactText': '表紙、目次、本文ページのある章、裏表紙。',
+  'newManual.quick': 'クイックスタートガイド',
+  'newManual.quickText': '短いガイド：表紙、クイックスタート、操作手順、困ったときは、裏表紙。',
+  'newManual.blank': '白紙',
+  'newManual.blankText': '空の A4 ページ 1 枚。',
+  'newManual.create': '作成',
   'list.copyTitle': '{title}（コピー）',
   'list.deleteTitle': '「{title}」を削除しますか?',
   'list.deleteText': 'マニュアルと画像はごみ箱に移動します。ごみ箱から元に戻せます。',

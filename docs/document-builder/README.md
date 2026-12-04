@@ -95,6 +95,23 @@ title is the document title. Desktop: hidden print window + `printToPDF`
 (`electron/manual-export.cjs`). Browser (`npm run dev:web`): the print view
 `#/docprint/:id` opens and the browser saves the PDF.
 
+**HTML export (2026-12-05, source changed; unit-tested with fake Electron
+APIs, not yet run in the real app).** The export dialog's format choice adds
+"Web page (HTML)" in the desktop app: the same hidden print window lays the
+pages out, then `electron/html-export.cjs` wraps its markup in one
+self-contained `.html` file (inline SVG pages with embedded fonts and images,
+a contents sidebar from the bookmarks, TOC links, no scripts, opens offline).
+Pages scale down to the window width on narrow screens. `tests/html-export.cjs`.
+
+**Replace screenshot (2026-12-05, source changed; model unit-tested, not yet
+run in the real app).** With one image selected, the Transform tab offers
+"Capture again" (InkDesk capture; only the picture is used, drawings made
+during that capture are dropped) and "Choose image…". `model/replaceImage.js`
+fits the new picture into the old box (top-aligned, centred across, so the
+layout below never moves) and moves every item drawn on top of the old image
+(Listing markers, arrows, callouts; bound text with its container) to the
+same relative spot on the new picture, keeping its size. Undo restores both.
+
 ## Files
 
 `src/features/document/` — `DocumentEditor.jsx` (shell, operations,

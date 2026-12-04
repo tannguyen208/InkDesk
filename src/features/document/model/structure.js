@@ -54,6 +54,14 @@ export function normalizeData(d) {
   return {
     structure: (Array.isArray(d?.structure) ? d.structure : []).map(normalizeNode).filter(Boolean),
     variables,
+    // Revision history (改訂履歴), oldest first: [{ version, date, note }].
+    revisions: (Array.isArray(d?.revisions) ? d.revisions : [])
+      .filter((r) => r && typeof r === 'object')
+      .map((r) => ({
+        version: String(r.version ?? ''),
+        date: String(r.date ?? ''),
+        note: String(r.note ?? ''),
+      })),
     templates: (Array.isArray(d?.templates) ? d.templates : []).filter(
       (t) => t && typeof t.id === 'string' && Array.isArray(t.elements) && t.page,
     ),

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useDt } from '../i18n.js';
 import { api } from '../../manuals/api.js';
-import { DPI_OPTIONS, EXPORT_RANGES, exportPageIds } from '../model/exportPlan.js';
+import { DPI_OPTIONS, EXPORT_FORMATS, EXPORT_RANGES, exportPageIds } from '../model/exportPlan.js';
 import { flatten, numberNodes } from '../model/structure.js';
 import { encodeOptions } from './DocPrintPage.jsx';
 
 /**
- * Export PDF: which pages (all, current, selected, a range, a chapter or a
+ * Export as PDF or as one self-contained web page (HTML, desktop app only):
+ * which pages (all, current, selected, a range, a chapter or a
  * section), image resolution, bookmarks, optional watermark. In the desktop
  * app the PDF is written by printToPDF; in a browser the print view opens and
  * the browser saves the PDF.
@@ -37,6 +38,8 @@ export default function ExportDialog({
   const [dpi, setDpi] = useState(300);
   const [watermark, setWatermark] = useState('');
   const [bookmarks, setBookmarks] = useState(true);
+  const [format, setFormat] = useState('pdf');
+  const html = format === 'html';
   const [state, setState] = useState({ status: 'idle' });
   useEffect(
     () =>
@@ -54,6 +57,7 @@ export default function ExportDialog({
     dpi,
     watermark,
     bookmarks,
+    format,
   };
   const count = exportPageIds(pages, structure, options, { activeId }).length;
   const run = async () => {
@@ -94,6 +98,24 @@ export default function ExportDialog({
     >
       <div className="doc-modal__card">
         <h2>{dt('export.title')}</h2>
+        <fieldset className="doc-exportformat">
+          <legend className="doc-field__label">{dt('export.format')}</legend>
+          {EXPORT_FORMATS.map((f) => (
+            <label key={f} className="doc-toggle">
+              <input
+                type="radio"
+                name="export-format"
+                value={f}
+                checked={format === f}
+                disabled={f === 'html' && !api.canExport}
+                onChange={() => setFormat(f)}
+              />
+              <span>{dt('export.format.' + f)}</span>
+            </label>
+          ))}
+        </fieldset>
+        {html && <p className="doc-muted doc-small">{dt('export.htmlHint')}</p>}
+        {!api.canExport && <p className="doc-muted doc-small">{dt('export.htmlDesktop')}</p>}
         {field(
           dt('export.pages'),
           <select value={range} onChange={(e) => setRange(e.target.value)}>
@@ -168,7 +190,7 @@ export default function ExportDialog({
             onChange={(e) => setWatermark(e.target.value)}
           />,
         )}
-        <label className="doc-toggle">
+        <label className="doc-toggle" hidden={html}>
           <input
             type="checkbox"
             checked={bookmarks}
@@ -208,7 +230,7 @@ export default function ExportDialog({
             disabled={!count || state.status === 'busy'}
             onClick={run}
           >
-            {dt('toolbar.export')}
+            {dt('export.run')}
           </button>
         </div>
       </div>

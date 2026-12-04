@@ -27,6 +27,9 @@ const suites = process.argv.includes('--renderer')
       'zoom-modes',
       'ui-scale',
       'dock-view',
+      'spotlight',
+      'fading-ink',
+      'screen-recorder',
       'grid-snap',
       'laser-sweep',
       'context-menu',
@@ -39,6 +42,7 @@ const suites = process.argv.includes('--renderer')
       'document-model',
       'document-layout',
       'document-structure',
+      'html-export',
     ];
 for (const suite of suites) {
   console.log(`\nTesting ${suite}`);

@@ -49,6 +49,9 @@ import ExportDialog from './print/ExportDialog.jsx';
 import StructurePanel from './panels/StructurePanel.jsx';
 import { MastersPanel, TemplatesPanel } from './panels/MastersPanel.jsx';
 import { LayersPanel, VariablesSection } from './panels/LayersPanel.jsx';
+import { RevisionsSection } from './panels/RevisionsPanel.jsx';
+import { releaseVersion, usedVariables } from './model/variables.js';
+import { replaceImage } from './model/replaceImage.js';
 import { SelectField, Toggle, Section } from './panels/fields.jsx';
 import { mastersOf } from './model/schema.js';
 import {
@@ -68,7 +71,7 @@ import {
   resetOverrides,
 } from './model/masters.js';
 import {
-  MANUAL_STARTER,
+  MANUAL_STARTERS,
   PAGE_TEMPLATES,
   STRUCTURE_COMPONENTS,
   templateItems,
@@ -85,6 +88,15 @@ import DocumentSettings from './panels/DocumentSettings.jsx';
 import StatusBar from './panels/StatusBar.jsx';
 
 const { IMMEDIATELY } = CaptureUpdateAction;
+
+/** Natural pixel size of an image data URL. */
+const naturalSize = (dataURL) =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => reject(new Error('The image could not be read'));
+    img.src = dataURL;
+  });
 
 const FIT = { top: 32, right: 32, bottom: 32, left: 32 };
 
@@ -167,6 +179,7 @@ function Editor({ record }) {
   const activeIndex = pages.findIndex((p) => p.id === activePageId);
   const masters = useMemo(() => mastersOf(snapshot.elements), [snapshot.elements]);
   const docData = useMemo(() => documentData(snapshot.elements), [snapshot.elements]);
+  const usedVars = useMemo(() => usedVariables(snapshot.elements), [snapshot.elements]);
   // The active surface may be a document page or a master page.
   const activePage = pages[activeIndex] || masters.find((m) => m.id === activePageId) || null;
   useEffect(() => {
@@ -237,17 +250,29 @@ function Editor({ record }) {
       scene: { elements, files },
     };
   }, [record, title]);
-  const save = useCallback(async () => {
-    if (!apiRef.current) return null;
-    const doc = currentRecord();
-    setSaveState('saving');
-    try {
-      await api.save(doc);
-      setSaveState('saved');
-    } catch {
-      setSaveState('error');
-    }
-    return doc;
+  // Every change bumps `changes`; a save records the count it wrote. Only the
+  // save that wrote the newest change may report 'saved' (or 'error'), so an
+  // edit made while a save is in flight keeps the state at 'pending'. Saves
+  // run one after another so an older write never lands after a newer one.
+  const changes = useRef(0);
+  const saveChain = useRef(Promise.resolve());
+  const save = useCallback(() => {
+    if (!apiRef.current) return Promise.resolve(null);
+    const job = saveChain.current.then(async () => {
+      if (!apiRef.current) return null;
+      const at = changes.current;
+      const doc = currentRecord();
+      setSaveState('saving');
+      try {
+        await api.save(doc);
+        setSaveState(changes.current === at ? 'saved' : 'pending');
+      } catch {
+        setSaveState(changes.current === at ? 'error' : 'pending');
+      }
+      return doc;
+    });
+    saveChain.current = job.catch(() => {});
+    return job;
   }, [currentRecord]);
   const first = useRef(true);
   useEffect(() => {
@@ -255,6 +280,7 @@ function Editor({ record }) {
       first.current = false;
       return;
     }
+    changes.current += 1;
     setSaveState('pending');
     const timer = setTimeout(save, 700);
     return () => clearTimeout(timer);
@@ -581,13 +607,7 @@ function Editor({ record }) {
     const editor = apiRef.current;
     if (!page || !editor) return;
     const dataURL = await blobToDataUrl(blob);
-    const size =
-      frame ||
-      (await new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
-        img.src = dataURL;
-      }));
+    const size = frame || (await naturalSize(dataURL));
     const fileId = elementId('cap');
     editor.addFiles([
       { id: fileId, dataURL, mimeType: blob.type || 'image/png', created: Date.now() },
@@ -641,6 +661,43 @@ function Editor({ record }) {
     ? async () => {
         const result = await manualsHost.capture();
         if (result?.blob) placeCapture(result);
+      }
+    : null;
+
+  // ── Replace a screenshot: the new picture takes the old one's place and the
+  // markers / callouts on it keep their spot on the picture (model/replaceImage). ──
+  const [replaced, setReplaced] = useState(null); // { imageId, moved } | { imageId, error }
+  const replaceInput = useRef(null);
+  const replaceScreenshot = async (imageId, blob) => {
+    const editor = apiRef.current;
+    if (!editor || !blob) return;
+    try {
+      const dataURL = await blobToDataUrl(blob);
+      const natural = await naturalSize(dataURL);
+      const fileId = elementId('cap');
+      editor.addFiles([
+        { id: fileId, dataURL, mimeType: blob.type || 'image/png', created: Date.now() },
+      ]);
+      let moved = 0;
+      run(
+        (els) => {
+          const r = replaceImage(els, imageId, { fileId, natural });
+          moved = r.moved;
+          return r.elements;
+        },
+        { arrange: false },
+      );
+      editor.selection.select(imageId);
+      setReplaced({ imageId, moved });
+    } catch (error) {
+      setReplaced({ imageId, error: error.message });
+    }
+  };
+  const replaceFromInkDesk = manualsHost.capture
+    ? async (imageId) => {
+        // Only the picture is used: the markers already on the page stay.
+        const result = await manualsHost.capture();
+        if (result?.blob) replaceScreenshot(imageId, result.blob);
       }
     : null;
 
@@ -712,6 +769,7 @@ function Editor({ record }) {
             fontSize: it.fontSize || 14,
             frameId: page.id,
             strokeColor: it.color || '#1e1e1e',
+            lineHeight: it.lineHeight,
           }),
         );
       else if (it.kind === 'rect')
@@ -724,8 +782,10 @@ function Editor({ record }) {
             height: it.h * k,
             frameId: page.id,
             backgroundColor: it.fill || 'transparent',
-            strokeColor: it.fill || '#1e1e1e',
-            strokeWidth: 0.5,
+            // Outlined boxes (callouts, frames) set `stroke`; filled bars
+            // keep a hairline in their own colour.
+            strokeColor: it.stroke || it.fill || '#1e1e1e',
+            strokeWidth: it.strokeWidth ?? 0.5,
           }),
         );
       else if (it.kind === 'placeholder') {
@@ -748,7 +808,7 @@ function Editor({ record }) {
    * Adds a page made from a template at `index` (structure nodes too: a
    * section goes under the last chapter). Returns { elements, id }.
    */
-  const templatePage = (els, templateId, { index, base, name } = {}) => {
+  const templatePage = (els, templateId, { index, base, name, structure, title } = {}) => {
     const t = PAGE_TEMPLATES[templateId];
     const r = addPage(els, {
       index,
@@ -771,19 +831,20 @@ function Editor({ record }) {
       ...r.elements,
       ...itemsToElements(templateItems(templateId, page.widthMm, page.heightMm), page),
     ];
-    if (t.structure) {
+    const type = structure === undefined ? t.structure : structure;
+    if (type) {
       const data = documentData(next);
       const node = {
         id: nodeId(),
-        type: t.structure,
-        title: t.title || dt('tpl.' + templateId),
+        type,
+        title: title || t.title || dt('tpl.' + templateId),
         pageId: r.id,
         collapsed: false,
         children: [],
       };
       const chapters = data.structure.filter((n) => n.type === 'chapter' || n.type === 'appendix');
       const structure =
-        t.structure === 'section' && chapters.length
+        type === 'section' && chapters.length
           ? data.structure.map((n) =>
               n === chapters[chapters.length - 1] ? { ...n, children: [...n.children, node] } : n,
             )
@@ -792,47 +853,14 @@ function Editor({ record }) {
     }
     return { elements: next, id: r.id };
   };
-  const createManualStarter = () => {
+  const createManualStarter = (pages) => {
     run((els) => {
       let next = els;
-      for (const id of MANUAL_STARTER) {
-        if (id === 'jpContent') {
-          // The first chapter starts on the first content page.
-          const data = documentData(next);
-          next = setDocumentData(
-            next,
-            {
-              ...data,
-              structure: [
-                ...data.structure,
-                {
-                  id: nodeId(),
-                  type: 'chapter',
-                  title: dt('starter.chapter'),
-                  pageId: null,
-                  collapsed: false,
-                  children: [],
-                },
-              ],
-            },
-            makeDataElement,
-          );
-        }
-        const r = templatePage(next, id, {});
-        next = r.elements;
-        if (id === 'jpContent') {
-          const data = documentData(next);
-          next = setDocumentData(
-            next,
-            {
-              ...data,
-              structure: data.structure.map((n) =>
-                n.type === 'chapter' && !n.pageId ? { ...n, pageId: r.id } : n,
-              ),
-            },
-            makeDataElement,
-          );
-        }
+      for (const { id, structure, chapterTitle } of pages) {
+        next = templatePage(next, id, {
+          structure,
+          title: chapterTitle ? dt('starter.chapter') : undefined,
+        }).elements;
       }
       const data = documentData(next);
       return setDocumentData(
@@ -1378,9 +1406,10 @@ function Editor({ record }) {
                 });
               const first = pagesOf(editor.getSceneElements())[0];
               if (!first) {
-                // A new document starts as an operation manual: cover,
-                // contents, a content page with screenshot + steps, support.
-                if (record.document.starter === 'manual') createManualStarter();
+                // A new document starts with the page set chosen when it was
+                // created (MANUAL_STARTERS), or one blank page.
+                const starter = MANUAL_STARTERS[record.document.starter];
+                if (starter) createManualStarter(starter);
                 else pageActions.add(0);
               } else
                 editor.setViewport({ target: frameOf(first.id), fit: 'contain', offsets: FIT });
@@ -1478,6 +1507,57 @@ function Editor({ record }) {
                 onChange={(variables) => updateActive({ variables })}
               />
             )}
+            {tab === 'transform' &&
+              allSelected.length === 1 &&
+              allSelected[0].type === 'image' &&
+              (() => {
+                const image = allSelected[0];
+                const result = replaced?.imageId === image.id ? replaced : null;
+                return (
+                  <Section title={dt('replace.title')}>
+                    <p className="doc-muted doc-small">{dt('replace.hint')}</p>
+                    <div className="doc-btnrow">
+                      {replaceFromInkDesk && (
+                        <button
+                          type="button"
+                          className="doc-btn doc-btn--primary"
+                          onClick={() => replaceFromInkDesk(image.id)}
+                        >
+                          {dt('replace.capture')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="doc-btn"
+                        onClick={() => replaceInput.current?.click()}
+                      >
+                        {dt('replace.file')}
+                      </button>
+                      <input
+                        ref={replaceInput}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        hidden
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (file) replaceScreenshot(image.id, file);
+                        }}
+                      />
+                    </div>
+                    {result && (
+                      <p
+                        role={result.error ? 'alert' : 'status'}
+                        className={result.error ? 'doc-error doc-small' : 'doc-muted doc-small'}
+                      >
+                        {result.error
+                          ? dt('replace.failed', { message: result.error })
+                          : dt('replace.done', { n: result.moved })}
+                      </p>
+                    )}
+                  </Section>
+                );
+              })()}
             {tab === 'transform' && allSelected.length > 0 && (
               <Section title={dt('vis.label')}>
                 <SelectField
@@ -1501,7 +1581,28 @@ function Editor({ record }) {
               <VariablesSection
                 title={dt('vars.title')}
                 variables={docData.variables}
+                used={usedVars}
                 onChange={(variables) => setData({ variables })}
+              />
+            )}
+            {tab === 'document' && (
+              <RevisionsSection
+                revisions={docData.revisions}
+                version={docData.variables['document.version']}
+                onRelease={(revision) =>
+                  run(
+                    (els) =>
+                      setDocumentData(
+                        els,
+                        releaseVersion(documentData(els), revision),
+                        makeDataElement,
+                      ),
+                    { arrange: false },
+                  )
+                }
+                onRemove={(version) =>
+                  setData({ revisions: docData.revisions.filter((r) => r.version !== version) })
+                }
               />
             )}
             {tab === 'document' && <DocumentSettings view={view} onChange={changeView} />}

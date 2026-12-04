@@ -291,7 +291,11 @@ function TemplateThumb({ id }) {
             width={it.w ?? 180}
             height={it.h ?? 100}
             className={`is-${it.kind}`}
-            style={it.fill ? { fill: it.fill } : undefined}
+            style={
+              it.fill || it.stroke
+                ? { fill: it.fill || 'none', ...(it.stroke ? { stroke: it.stroke } : {}) }
+                : undefined
+            }
           />
         ),
       )}

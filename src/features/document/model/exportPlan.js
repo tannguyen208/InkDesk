@@ -3,6 +3,8 @@ import { flatten } from './structure.js';
 
 export const EXPORT_RANGES = ['all', 'current', 'selected', 'range', 'chapter', 'section'];
 export const DPI_OPTIONS = [96, 150, 300, 600];
+/** 'pdf' (printToPDF) or 'html' (one self-contained web page, desktop app only). */
+export const EXPORT_FORMATS = ['pdf', 'html'];
 
 export function normalizeExportOptions(o) {
   const int = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 1 ? Math.round(Number(v)) : d);
@@ -15,6 +17,7 @@ export function normalizeExportOptions(o) {
     dpi: DPI_OPTIONS.includes(Number(o?.dpi)) ? Number(o.dpi) : 300,
     watermark: typeof o?.watermark === 'string' ? o.watermark.slice(0, 60) : '',
     bookmarks: o?.bookmarks !== false,
+    format: EXPORT_FORMATS.includes(o?.format) ? o.format : 'pdf',
   };
 }
 

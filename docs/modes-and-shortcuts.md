@@ -65,3 +65,15 @@ npm run test:ui
 Local tests include a read-only actual Windows API probe; other native-transform tests use deterministic adapters. Renderer tests use installed Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` and Vite at `http://127.0.0.1:5173`. Reports and a static editor preview are under `work/`. These tests do not constitute Notepad, browser, multi-monitor or CAD acceptance.
 
 Ctrl+F1: Clear all cho scene desktop, dùng cùng thao tác với icon thùng rác và giữ Ctrl+Z để khôi phục. Đây là phím tắt toàn Windows khi InkDesk đang chạy, không tự hiện app. Các nét vẽ trên ảnh chụp riêng không bị xóa bởi nút Clear all của scene desktop.
+
+## Spotlight (2026-12-05, source changed; unit-tested, not yet run in the real app)
+
+S (when the overlay has focus, not while typing) toggles the spotlight: the screen dims except a circle around the pointer. Shift+S changes its size (small / medium / large); size and darkness are also in Settings, and the dock has a Spotlight button (hideable in the custom dock view). The layer is paint-only (`pointer-events: none`), sits above the canvas and below the dock, follows the pointer in desktop pass-through mode too (Electron forwards mouse moves), and is not shown over region selection, capture or Static Capture. Code: `src/features/spotlight/`; tests: `tests/spotlight.cjs`.
+
+## Fading ink (2026-12-05, source changed; model unit-tested, not yet run in the real app)
+
+Shift+F (when the overlay has focus) or the dock button toggles fading ink: everything drawn while it is on (pen, shapes, arrows, text) stays for the hold time (2 / 3 / 5 / 10 s, Settings), fades out over 0.8 s and is removed. Items present before it was switched on and Listing markers/labels never fade; an item being drawn, typed or selected stays at full opacity and its clock restarts. Fading and removal are not undo steps. Switching it off keeps what is still visible at full opacity. Code: `src/features/fading-ink/`; tests: `tests/fading-ink.cjs`.
+
+## Screen recording (2026-12-05, source changed; unit-tested with fake Electron APIs, not yet run in the real app)
+
+The dock's Record button records the monitor the overlay covers (desktop + drawings) with MediaRecorder: MP4 (H.264) when the recorder supports it, WebM otherwise; 30 fps, no audio, stops on its own after 5 minutes. The button turns red with the elapsed time; pressing it again stops and opens a save dialog in Videos ("InkDesk YYYY-MM-DD HH.MM.SS.mp4"), then a note offers Open / Show in folder. `electron/screen-recorder.cjs` grants getDisplayMedia only to the overlay window, only right after it armed a recording (single use, 8 s), only for its monitor, never with a picker; only clips saved this session can be opened. The dock itself is visible in the recording. GIF output is not implemented. Tests: `tests/screen-recorder.cjs`.

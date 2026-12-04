@@ -615,6 +615,35 @@ else {
       publishMode();
       return liveBridge?.state();
     });
+    // Screen recording (dock → Record): getDisplayMedia is granted only to the
+    // overlay, right after it armed a recording, for the monitor it covers.
+    const recorder = require('./screen-recorder.cjs')({
+      win,
+      desktopCapturer,
+      dialog,
+      shell,
+      app,
+      display: () => display,
+    });
+    win.webContents.session?.setDisplayMediaRequestHandler?.(
+      (request, callback) => recorder.handleRequest(request, callback),
+      { useSystemPicker: false },
+    );
+    const fromOverlay = (event) => {
+      if (event.sender !== win.webContents) throw new Error('Not allowed');
+    };
+    ipcMain.handle('record:arm', (event) => {
+      fromOverlay(event);
+      return recorder.arm();
+    });
+    ipcMain.handle('record:save', (event, clip) => {
+      fromOverlay(event);
+      return recorder.save(clip);
+    });
+    ipcMain.handle('record:open', (event, filePath, reveal) => {
+      fromOverlay(event);
+      return recorder.open(filePath, reveal === true);
+    });
     ipcMain.handle('mode:get', () => mode());
     ipcMain.handle('manuals:mode', (event, value) => {
       if (event.sender !== win.webContents) throw new Error('Not allowed');

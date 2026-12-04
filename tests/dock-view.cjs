@@ -21,7 +21,7 @@ const path = require('node:path');
   check(
     'Every dock control can be toggled, in dock order',
     view.DOCK_ITEMS.map(([id]) => id).join() ===
-      'selection,freedraw,rectangle,diamond,ellipse,arrow,laser,line,text,listing,eraser,moreTools,screenshot,undo,redo,clearAll',
+      'selection,freedraw,rectangle,diamond,ellipse,arrow,laser,line,text,listing,eraser,moreTools,screenshot,record,fadingInk,spotlight,undo,redo,clearAll',
   );
   const full = { view: 'full', custom: [] };
   check(

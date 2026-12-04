@@ -1885,7 +1885,9 @@ button:focus-visible,
   position: fixed;
   z-index: 17;
   pointer-events: none;
-  font: 600 11px/1.4 system-ui, sans-serif;
+  font:
+    600 11px/1.4 system-ui,
+    sans-serif;
   color: #fff;
   background: #1971c2;
   border-radius: 4px;
@@ -4933,4 +4935,81 @@ body .floating-panel .grid-size-switch {
 .excalidraw .inkdesk-context-views button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
+}
+
+/* Spotlight: paint-only dimming layer above the canvas, below the dock (20)
+   and panels. */
+.spotlight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+}
+.spotlight-switch + .spotlight-switch {
+  margin-top: calc(6px * var(--ui-k));
+}
+
+/* Screen recording: red while recording, elapsed time, saved / error note. */
+.record-tool.is-recording {
+  color: #d92d20;
+  width: auto;
+  gap: calc(4px * var(--ui-k));
+  padding-inline: calc(6px * var(--ui-k));
+}
+.record-tool.is-recording svg {
+  animation: record-pulse 1.2s ease-in-out infinite;
+}
+@keyframes record-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-tool.is-recording svg {
+    animation: none;
+  }
+}
+.record-elapsed {
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.record-status {
+  position: absolute;
+  top: calc(100% + 8px * var(--ui-k));
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--ui-k));
+  max-width: calc(420px * var(--ui-k));
+  padding: calc(6px * var(--ui-k)) calc(10px * var(--ui-k));
+  border: 1px solid var(--bp-accent);
+  border-radius: var(--bp-radius);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  box-shadow: var(--bp-shadow);
+  font-family: var(--bp-font);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+}
+.record-status.is-error {
+  border-color: #d92d20;
+}
+.record-status > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.record-status button {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--bp-accent);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.record-status .record-status-close {
+  color: var(--bp-ink);
+  display: inline-flex;
 }

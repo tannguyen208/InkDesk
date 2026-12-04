@@ -290,6 +290,12 @@ export function pagesOf(elements) {
 /** Every drawing surface: document pages and master pages. */
 export const surfacesOf = (elements) => [...pagesOf(elements), ...mastersOf(elements)];
 
+/**
+ * Starter page sets a new record may ask for ('manual' = the full Japanese
+ * operation manual); the editor builds them on first open (MANUAL_STARTERS).
+ */
+export const MANUAL_STARTER_KINDS = ['manual', 'manual-compact', 'manual-quick'];
+
 /** A new builder record for the manual store; `elements` holds its first page(s). */
 export function createDocumentRecord({
   id,
@@ -325,7 +331,7 @@ export function createDocumentRecord({
       version: DOC_VERSION,
       view: normalizeView(null),
       components: [],
-      ...(starter ? { starter } : {}),
+      ...(MANUAL_STARTER_KINDS.includes(starter) ? { starter } : {}),
     },
     scene: { elements, files: {} },
   };
@@ -349,8 +355,8 @@ export function normalizeDocumentSettings(raw) {
       (c) =>
         c && typeof c.id === 'string' && typeof c.name === 'string' && Array.isArray(c.elements),
     ),
-    // 'manual': the editor builds the operation-manual starter pages on first open.
-    ...(raw?.starter === 'manual' ? { starter: 'manual' } : {}),
+    // The editor builds this starter page set on first open.
+    ...(MANUAL_STARTER_KINDS.includes(raw?.starter) ? { starter: raw.starter } : {}),
     // A manual converted from the old chapter / page format keeps its source.
     ...(raw?.legacyManual && typeof raw.legacyManual === 'object'
       ? { legacyManual: raw.legacyManual }

@@ -1055,3 +1055,57 @@
   color: var(--mc-text);
   font-family: var(--mc-font-ui);
 }
+
+/* Revision history (Document tab) */
+.doc-revlist {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.doc-revrow {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.doc-revrow__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc-revform {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.doc-revform input {
+  width: 100%;
+  height: 28px;
+  border: 1px solid var(--mc-border-input);
+  border-radius: 6px;
+  padding: 0 7px;
+  min-width: 0;
+}
+.doc-revform__note,
+.doc-revform__submit {
+  grid-column: 1 / -1;
+}
+
+/* Export dialog: format choice */
+.doc-exportformat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.doc-exportformat legend {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 4px;
+}

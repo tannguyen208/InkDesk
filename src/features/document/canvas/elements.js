@@ -102,6 +102,7 @@ export function textElement({
   textAlign = 'left',
   strokeColor = '#1e1e1e',
   fontFamily,
+  lineHeight,
 }) {
   const [e] = convertToExcalidrawElements(
     [
@@ -116,6 +117,7 @@ export function textElement({
         strokeColor,
         // Document text defaults to a clean sans-serif (covers Vietnamese).
         fontFamily: fontFamily ?? FONT_FAMILY.Nunito,
+        ...(lineHeight ? { lineHeight } : {}),
         customData,
       },
     ],

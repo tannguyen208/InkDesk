@@ -47,6 +47,11 @@ contextBridge.exposeInMainWorld('inkdesk', {
   setInteractiveRegions: (regions) => ipcRenderer.send('overlay:regions', regions),
   setInteractionLock: (value) => ipcRenderer.send('overlay:lock', value),
   captureRegion: (rect) => ipcRenderer.invoke('zoom:capture', rect),
+  // Screen recording: arm, then getDisplayMedia; save the finished clip.
+  armRecording: () => ipcRenderer.invoke('record:arm'),
+  saveRecording: (clip) => ipcRenderer.invoke('record:save', clip),
+  openRecording: (filePath, reveal = false) =>
+    ipcRenderer.invoke('record:open', String(filePath), reveal === true),
   setSnipActive: (value) => ipcRenderer.send('snip:active', value === true),
   setListingActive: (value) => ipcRenderer.send('listing:active', value === true),
   listSnipWindows: () => ipcRenderer.invoke('snip:windows'),

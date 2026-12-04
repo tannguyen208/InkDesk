@@ -9,6 +9,7 @@ import TopNav from '../shared/TopNav.jsx';
 import { PlusIcon, SearchIcon } from '../shared/icons.jsx';
 import RowMenu from './RowMenu.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
+import NewManualDialog from './NewManualDialog.jsx';
 import { useToast, Toast } from '../shared/Toast.jsx';
 import Icon from '../../../shared/ui/Icon.jsx';
 import { createDocumentRecord } from '../../document/model/schema.js';
@@ -27,6 +28,7 @@ export default function ManualList({ user }) {
   const [status, setStatus] = useState('');
   const [lang, setLang] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [choosingStarter, setChoosingStarter] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
 
@@ -79,15 +81,16 @@ export default function ManualList({ user }) {
     }
   };
   // One kind of document: a new one opens in the document editor and starts
-  // with the operation-manual pages (cover, contents, content, support).
-  const createNew = () =>
+  // with the page set picked in NewManualDialog (or one blank page).
+  const createNew = (starter) =>
     run(async () => {
+      setChoosingStarter(false);
       const doc = createDocumentRecord({
         id: newId('mn'),
         title: mt('list.untitled'),
         user,
         language: manualLanguage(language),
-        starter: 'manual',
+        starter,
       });
       await api.create(doc);
       navigate({ name: 'document', id: doc.id });
@@ -131,7 +134,7 @@ export default function ManualList({ user }) {
           <button
             type="button"
             className="mc-btn mc-btn--primary"
-            onClick={createNew}
+            onClick={() => setChoosingStarter(true)}
             disabled={busy}
           >
             <PlusIcon />
@@ -199,7 +202,7 @@ export default function ManualList({ user }) {
             <button
               type="button"
               className="mc-btn mc-btn--primary"
-              onClick={createNew}
+              onClick={() => setChoosingStarter(true)}
               disabled={busy}
             >
               <PlusIcon />
@@ -248,6 +251,9 @@ export default function ManualList({ user }) {
           </div>
         )}
       </main>
+      {choosingStarter && (
+        <NewManualDialog onCreate={createNew} onCancel={() => setChoosingStarter(false)} />
+      )}
       {pendingDelete && (
         <ConfirmDialog
           title={mt('list.deleteTitle', { title: displayTitle(pendingDelete) || pendingDelete.id })}

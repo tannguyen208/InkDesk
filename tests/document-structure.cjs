@@ -198,9 +198,109 @@ const load = (file) =>
     out.find((e) => e.id === 'plain') === elements.find((e) => e.id === 'plain'),
   );
   check('free text is re-measured', out.find((e) => e.id === 't1').width === 25);
+  // With page geometry, leaders end every line at the page's right margin.
+  const linesOf = (id) => geo.find((e) => e.id === id).text.split('\n');
+  const wide = (t) => ({
+    width: Math.max(...t.split('\n').map((l) => l.length)) * 5,
+    height: 10,
+  });
+  // Pages share x 0 here because the test texts sit at x 0.
+  const geoPages = pages.map((p) => ({
+    ...p,
+    x: 0,
+    width: 800,
+    margin: { top: 10, right: 20, bottom: 10, left: 10 },
+  }));
+  const geoCtx = V.buildContext({ elements, pages: geoPages, data, record });
+  const geo = V.resolveTexts(elements, geoCtx, wide);
+  const tocLines = linesOf('t6');
+  const right = 800 - 20 * K;
+  check(
+    'TOC page numbers line up at the right margin',
+    tocLines.length > 2 &&
+      tocLines.every(
+        (l) => / \.{3,} \d+$/.test(l) && right - l.length * 5 >= 0 && right - l.length * 5 < 5,
+      ) &&
+      tocLines[0].startsWith('1  Getting started '),
+  );
+  check(
+    'index and figure lists use the same leaders',
+    / \.{3,} 2, 3$/.test(linesOf('t9').find((l) => l.startsWith('Toolbar'))) &&
+      / \.{3,} 3$/.test(linesOf('t5')[1]),
+  );
+  check(
+    'leaders are recomputed stably (no change on a second pass)',
+    V.resolveTexts(geo, geoCtx, wide) === geo,
+  );
   check(
     'resolving again changes nothing',
     V.resolveTexts(out, ctx, (t) => ({ width: t.length * 5, height: 10 })) === out,
+  );
+
+  // ── Shared variables and the revision history ──
+  const usedEls = [
+    text('u1', 'p1', '{{support.url|https://example.com}} {{page.current}} {{toc}}'),
+    text('u2', 'p2', '{{document.code}} {{support.url}} {{var:my.key|x}} {{revision.date}}'),
+  ];
+  const used = V.usedVariables(usedEls);
+  check(
+    'used variables are listed once with their fallback; computed keys are left out',
+    used.map((u) => u.key).join() === 'support.url,document.code,my.key' &&
+      used[0].fallback === 'https://example.com',
+  );
+  check(
+    'next version bumps the last number',
+    V.nextVersion('1.0') === '1.1' &&
+      V.nextVersion('2') === '3' &&
+      V.nextVersion('v1.9') === 'v1.10' &&
+      V.nextVersion('') === '1.0',
+  );
+  let revData = { ...data, revisions: [] };
+  const revEls = [
+    text('r1', 'p1', '{{revision.version|1.0}}'),
+    text('r2', 'p1', '{{revision.date}}'),
+    text('r3', 'p1', '{{revision.note|初版発行}}'),
+    text('r4', 'p2', 'Ver. {{document.version}} {{document.releaseDate}}'),
+  ];
+  const revShown = (d) => {
+    const c = V.buildContext({ elements: revEls, pages, data: d, record });
+    const r = V.resolveTexts(revEls, c, null);
+    return (id) => r.find((e) => e.id === id).text;
+  };
+  let rs = revShown(revData);
+  check(
+    'before any release the revision page shows its fallbacks',
+    rs('r1') === '1.0' && rs('r3') === '初版発行',
+  );
+  revData = V.releaseVersion(revData, { version: '1.0', date: '2026-12-01', note: 'First' });
+  revData = V.releaseVersion(revData, { version: '1.1', date: '2026-12-05', note: 'Fixes' });
+  rs = revShown(revData);
+  check(
+    'releasing versions fills the revision columns, one line per release',
+    rs('r1') === '1.0\n1.1' && rs('r2') === '2026-12-01\n2026-12-05' && rs('r3') === 'First\nFixes',
+  );
+  check(
+    'the latest release sets the version and release date on every page',
+    rs('r4') === 'Ver. 1.1 2026-12-05',
+  );
+  revData = V.releaseVersion(revData, { version: '1.1', date: '2026-12-06', note: 'Fixes 2' });
+  check(
+    're-releasing a version replaces its row',
+    revData.revisions.length === 2 && revData.revisions[1].note === 'Fixes 2',
+  );
+  check(
+    'revisions survive the document data round trip',
+    S.normalizeData(JSON.parse(JSON.stringify(revData))).revisions.length === 2 &&
+      S.normalizeData({}).revisions.length === 0,
+  );
+  const revItems = T.templateItems('jpRevision');
+  check(
+    'the revision page uses the revision columns with one table row per line',
+    ['{{revision.version|1.0}}', '{{revision.date}}', '{{revision.note|初版発行}}'].every((t) =>
+      revItems.some(
+        (it) => it.text === t && Math.abs((it.lineHeight * it.fontSize) / K - 10) < 0.01,
+      ),
+    ),
   );
   // Reordering pages updates numbers.
   ctx = V.buildContext({
@@ -524,8 +624,78 @@ const load = (file) =>
     ['jpCover', 'jpToc', 'jpContent', 'jpSupport'].every(
       (id) => T.PAGE_TEMPLATES[id]?.group === 'manual',
     ) &&
-      T.MANUAL_STARTER.length === 4 &&
+      T.MANUAL_STARTER.length === 12 &&
+      T.MANUAL_STARTER.every(({ id }) => T.PAGE_TEMPLATES[id]?.group === 'manual') &&
+      new Set(T.MANUAL_STARTER.map(({ id }) => id)).size === 12 &&
+      T.MANUAL_STARTER.filter(({ chapterTitle }) => chapterTitle).length === 1 &&
       T.templateItems('jpContent').some((it) => it.text === '{{steps}}'),
+  );
+  check(
+    'every starter page set is known to the schema and uses manual templates',
+    schema.MANUAL_STARTER_KINDS.join() === Object.keys(T.MANUAL_STARTERS).join() &&
+      T.MANUAL_STARTERS.manual === T.MANUAL_STARTER &&
+      Object.values(T.MANUAL_STARTERS).every(
+        (set) => set.length >= 4 && set.every(({ id }) => T.PAGE_TEMPLATES[id]?.group === 'manual'),
+      ),
+  );
+  check(
+    'a record keeps a known starter and drops an unknown one',
+    schema.MANUAL_STARTER_KINDS.every(
+      (starter) =>
+        schema.normalizeDocumentSettings(
+          schema.createDocumentRecord({ id: 'mn-s', starter }).document,
+        ).starter === starter,
+    ) &&
+      !('starter' in schema.createDocumentRecord({ id: 'mn-s', starter: 'nope' }).document) &&
+      !('starter' in schema.normalizeDocumentSettings({ starter: 'nope' })),
+  );
+  const jpSet = [
+    'jpCoverBand',
+    'jpCoverMinimal',
+    'jpChapter',
+    'jpReadingGuide',
+    'jpSafety',
+    'jpPartNames',
+    'jpStepsSplit',
+    'jpTroubleshooting',
+    'jpSpecs',
+    'jpRevision',
+    'jpQuickStart',
+    'jpBackCover',
+  ];
+  check(
+    'the Japanese manual set is in the manual group',
+    jpSet.every(
+      (id) => T.PAGE_TEMPLATES[id]?.group === 'manual' && T.PAGE_TEMPLATES[id].items.length,
+    ),
+  );
+  check(
+    'every manual template item stays on the A4 page',
+    T.TEMPLATE_IDS.filter((id) => T.PAGE_TEMPLATES[id].group === 'manual').every((id) =>
+      T.PAGE_TEMPLATES[id].items.every(
+        (it) =>
+          it.x >= 0 &&
+          it.y >= 0 &&
+          it.x + (it.w ?? 0) <= 210.01 &&
+          it.y + (it.h ?? 0) <= 297.01 &&
+          (it.kind !== 'text' || it.text),
+      ),
+    ),
+  );
+  {
+    const i18n = await import(
+      pathToFileURL(path.resolve(__dirname, '../src/features/document/i18n-structure.js')).href
+    );
+    const catalogs = Object.values(i18n).filter((v) => v && typeof v === 'object');
+    check(
+      'the Japanese manual set has a label in every language',
+      catalogs.length >= 3 &&
+        catalogs.every((cat) => jpSet.every((id) => typeof cat['tpl.' + id] === 'string')),
+    );
+  }
+  check(
+    'outlined callouts keep their stroke when scaled',
+    T.templateItems('jpSafety', 297, 210).some((it) => it.stroke && it.w === 170 * (297 / 210)),
   );
 
   console.log(`\n${checks.length} document structure checks passed`);

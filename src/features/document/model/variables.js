@@ -10,9 +10,11 @@
 // part|volume|topic.number/.title · document.title/.version/.author/
 // .company/.subtitle · software.name/.version · date.created/.updated/.today
 // · figure.number table.number · toc list.figures list.tables index ·
-// ref:<node id or title> ref.page:<…> · term:<word> · any custom variable
-// (document-wide, master page or page level; the page wins).
+// ref:<node id or title> ref.page:<…> · term:<word> · revision.version/
+// .date/.note (the revision history, one line per release) · any custom
+// variable (document-wide, master page or page level; the page wins).
 import { withChanges } from './pageOps.js';
+import { PX_PER_MM } from './units.js';
 import { pageContexts, tocEntries } from './structure.js';
 import { pageMarkers, stepsText } from './steps.js';
 
@@ -20,6 +22,7 @@ export const BUILTIN_VARIABLES = [
   'document.title',
   'document.subtitle',
   'document.version',
+  'document.releaseDate',
   'document.author',
   'document.company',
   'software.name',
@@ -27,6 +30,57 @@ export const BUILTIN_VARIABLES = [
 ];
 export const EMPTY = '​';
 const TOKEN = /\{\{\s*([^{}|]+?)\s*(?:\|([^{}]*))?\}\}/g;
+
+/** Keys computed from the document (not set by the user as variables). */
+const COMPUTED =
+  /^(page\.(current|total|counter)|(volume|part|chapter|section|subsection|topic|subtopic)\.(number|title)|date\.(created|updated|today)|(figure|table)\.number|toc|steps|index|list\.(figures|tables)|revision\.(version|date|note)|ref(\.page)?:.+|term:.+)$/;
+export const isComputedKey = (key) => COMPUTED.test(key);
+
+/**
+ * Variables the document's dynamic texts use, with the first fallback written
+ * for each: [{ key, fallback }] in first-use order. Computed keys are left out.
+ */
+export function usedVariables(elements) {
+  const out = new Map();
+  for (const e of elements) {
+    if (e.isDeleted) continue;
+    const t = templateOf(e);
+    if (!t) continue;
+    for (const m of t.matchAll(TOKEN)) {
+      const key = m[1].trim().replace(/^var:/, '');
+      if (isComputedKey(key)) continue;
+      const fallback = m[2] ?? '';
+      if (!out.has(key)) out.set(key, fallback);
+      else if (!out.get(key) && fallback) out.set(key, fallback);
+    }
+  }
+  return [...out].map(([key, fallback]) => ({ key, fallback }));
+}
+
+/**
+ * Data after releasing `version` on `date`: the revision is appended (or
+ * replaces one with the same version) and document.version / releaseDate
+ * follow it, so every page showing them updates.
+ */
+export function releaseVersion(data, { version, date, note = '' }) {
+  const v = String(version).trim();
+  if (!v) return data;
+  const entry = { version: v, date: String(date), note: String(note) };
+  const revisions = data.revisions || [];
+  const at = revisions.findIndex((r) => r.version === v);
+  return {
+    ...data,
+    revisions: at < 0 ? [...revisions, entry] : revisions.map((r, i) => (i === at ? entry : r)),
+    variables: { ...data.variables, 'document.version': v, 'document.releaseDate': entry.date },
+  };
+}
+
+/** The version after `v`: the last number goes up by one ('1.0' → '1.1', '2' → '3'). */
+export function nextVersion(v) {
+  const s = String(v || '').trim();
+  const m = s.match(/^(.*?)(\d+)(\D*)$/);
+  return m ? `${m[1]}${Number(m[2]) + 1}${m[3]}` : s ? `${s}.1` : '1.0';
+}
 
 export const isTemplate = (text) => typeof text === 'string' && /\{\{[^{}]+\}\}/.test(text);
 export const templateOf = (e) =>
@@ -81,6 +135,7 @@ export function buildContext({
     tables,
     terms,
     texts,
+    revisions: data.revisions || [],
     variables: {
       'document.title': record.title || '',
       ...data.variables,
@@ -93,7 +148,41 @@ export function buildContext({
   };
 }
 
-const leader = (left, right) => `${left}  ·····  ${right}`;
+// TOC, list and index lines are "left<TAB>right"; resolveTexts turns the tab
+// into a dot leader that ends the line at the page's right margin.
+const LEADER = '\t';
+const leader = (left, right) => `${left}${LEADER}${right}`;
+const PLAIN_LEADER = '  ·····  ';
+const DOT = '.';
+
+/**
+ * Fills the leaders of a resolved text so every right part (page number) ends
+ * at the right margin of the element's page. Without a measure or a page with
+ * geometry the leader is a fixed '  ·····  '.
+ */
+export function fillLeaders(text, e, page, measure) {
+  if (!text.includes(LEADER)) return text;
+  const limit =
+    measure && page && Number.isFinite(page.x) && Number.isFinite(page.width)
+      ? page.x + page.width - (page.margin?.right ?? 0) * PX_PER_MM - e.x
+      : null;
+  const lines = text.split('\n');
+  // A text outside its page (or a page without geometry) gets the plain leader.
+  if (!limit || limit <= 0 || limit > page.width)
+    return lines.map((l) => l.replace(LEADER, PLAIN_LEADER)).join('\n');
+  const width = (s) => measure(s, e).width;
+  const dot = width(DOT.repeat(20)) / 20;
+  return lines
+    .map((line) => {
+      const at = line.indexOf(LEADER);
+      if (at < 0) return line;
+      const left = line.slice(0, at) + ' ';
+      const right = ' ' + line.slice(at + 1);
+      const n = Math.floor((limit - width(left) - width(right)) / dot);
+      return left + DOT.repeat(Math.max(3, n)) + right;
+    })
+    .join('\n');
+}
 
 /** Resolves one key on a page; undefined when unknown. */
 function valueOf(key, ctx, pageId, elementId, resolving) {
@@ -117,6 +206,15 @@ function valueOf(key, ctx, pageId, elementId, resolving) {
     return ctx.figures.has(elementId) ? String(ctx.figures.get(elementId)) : undefined;
   if (key === 'table.number')
     return ctx.tables.has(elementId) ? String(ctx.tables.get(elementId)) : undefined;
+  // Revision history columns, one line per release (oldest first). Before
+  // the first release the current version and release date stand in.
+  const rv = key.match(/^revision\.(version|date|note)$/);
+  if (rv) {
+    if (ctx.revisions.length) return ctx.revisions.map((r) => r[rv[1]] || '').join('\n');
+    if (rv[1] === 'note') return undefined;
+    const name = rv[1] === 'version' ? 'document.version' : 'document.releaseDate';
+    return valueOf(name, ctx, pageId, elementId, resolving);
+  }
   if (key === 'toc')
     return ctx.toc
       .map((t) =>
@@ -199,7 +297,12 @@ export function resolveTexts(elements, ctx, measure) {
     const pageId = e.frameId;
     // On master pages (and off-page) the template itself is shown.
     const resolved = ctx.pageIndex.has(pageId)
-      ? resolveTemplate(template, ctx, pageId, e.id)
+      ? fillLeaders(
+          resolveTemplate(template, ctx, pageId, e.id),
+          e,
+          !e.containerId && ctx.pages[ctx.pageIndex.get(pageId)],
+          measure,
+        )
       : template;
     // An empty value is shown as a zero-width space: the editor drops empty
     // text elements on load, which would lose the template.

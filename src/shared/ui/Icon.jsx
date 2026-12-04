@@ -67,6 +67,11 @@ export const iconPaths = {
   screenshot:
     'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2' +
     circle(12, 12, 3.5),
+  record: circle(12, 12, 9) + circle(12, 12, 4),
+  recordStop: circle(12, 12, 9) + 'M9.5 9.5h5v5h-5z',
+  // A pen stroke breaking up into dots.
+  fadingInk: 'M3 17c3-6 6-8 9-6M15 9.5h.01M18 8h.01M21 7h.01M16.5 13h.01M19.5 12h.01',
+  spotlight: circle(12, 9, 4) + 'M12 2v1M5 9H4M20 9h-1M7 4.5l-.7-.7M17 4.5l.7-.7M8 21l4-8 4 8z',
   snipRect:
     'M3 7V5a2 2 0 0 1 2-2h2M11 3h2M17 3h2a2 2 0 0 1 2 2v2M21 11v2M21 17v2a2 2 0 0 1-2 2h-2M13 21h-2M7 21H5a2 2 0 0 1-2-2v-2M3 13v-2',
   snipWindow: box + 'M3 8h18M6.5 5.5h.01M9 5.5h.01',
