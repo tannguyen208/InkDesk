@@ -53,6 +53,17 @@ export default {
   'settings.shortcuts': 'Shortcuts',
   'settings.shortcutsHint': 'Click ⚙, then press the new keys.',
   'settings.drawingKeys': 'Drawing keys',
+  'updates.title': 'Updates',
+  'updates.manual': 'Only when I ask',
+  'updates.manualHint':
+    'No network access on its own; use the button below or “Check for updates…”',
+  'updates.startup': 'Check automatically at startup',
+  'updates.startupHint':
+    'Tells you only when a new version exists; still asks before downloading and installing',
+  'updates.current': 'Version {version}',
+  'updates.checkNow': 'Check for updates',
+  'updates.checking': 'Checking…',
+  'updates.unsupportedHint': 'Portable / dev builds cannot update themselves',
   'help.zoomKey': 'Ctrl + wheel',
   'help.zoom': 'Zoom in / out',
   'help.panKey': 'Middle-button drag',

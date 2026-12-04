@@ -56,6 +56,7 @@ import { activateListing, fitListingToZoom, useListing } from '../features/listi
 import ListingPreview from '../features/listing/ListingPreview.jsx';
 import SmartListingPanel from '../features/listing/smart/SmartListingPanel.jsx';
 import ShortcutSettings from '../features/shortcuts/ShortcutSettings.jsx';
+import UpdateSettings from '../features/updates/UpdateSettings.jsx';
 import ScreenshotPanel, {
   MIN_SHOT as MIN_SNIP,
   readShotSettings,
@@ -2262,6 +2263,7 @@ export default function App() {
                     ))}
                   </div>
                 )}
+                <UpdateSettings desktop={desktop} />
                 <h3 className="settings-heading">
                   <Icon type="keyboard" size={14} />
                   {t('settings.shortcuts')}

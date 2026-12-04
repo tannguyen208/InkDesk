@@ -114,9 +114,15 @@ const i18n = require('../electron/i18n.cjs');
   {
     const s = setup({ remote: '1.2.0', answers: [0, 1] });
     check('Restart later keeps the download', (await s.updater.check()) === 'deferred');
-    check('Download progress reaches the tray tooltip', s.status.some((x) => /42%/.test(x)));
+    check(
+      'Download progress reaches the tray tooltip',
+      s.status.some((x) => /42%/.test(x)),
+    );
     check('Install on quit is enabled after "Later"', s.fake.autoInstallOnAppQuit === true);
-    check('Nothing installs before the user agrees', !s.events.some((e) => e.startsWith('install')));
+    check(
+      'Nothing installs before the user agrees',
+      !s.events.some((e) => e.startsWith('install')),
+    );
     s.asked.length = 0;
     s.events.length = 0;
     // Asking again while ready skips the check and offers the restart.
@@ -165,6 +171,95 @@ const i18n = require('../electron/i18n.cjs');
     check('A second request while checking is "busy"', (await s.updater.check()) === 'busy');
     release();
     check('The first request still completes', (await first) === 'latest');
+  }
+
+  // Update mode (Settings → Updates) and the quiet startup check.
+  {
+    const settingsFile = path.join(work, 'settings.json');
+    fs.writeFileSync(settingsFile, JSON.stringify({ language: 'en' }));
+    const timers = [];
+    const make = (opts) => {
+      const s = setup(opts);
+      const u = createUpdater({
+        app: { isPackaged: opts.packaged ?? true, getVersion: () => '1.2.0' },
+        dialog: {
+          async showMessageBox(options) {
+            s.asked.push(options);
+            return { response: options.cancelId ?? 0 };
+          },
+        },
+        shell: { openExternal: async () => {} },
+        t: i18n.t,
+        loadUpdater: () => s.fake,
+        resourcesPath: opts.resources ?? installed,
+        settingsFile,
+        setTimer: (fn, delay) => timers.push({ fn, delay }),
+        log: { error() {}, info() {}, warn() {} },
+      });
+      return { ...s, u };
+    };
+    const a = make({ remote: null });
+    check('Update mode defaults to manual', a.u.getMode() === 'manual');
+    check('Manual mode schedules no startup check', a.u.scheduleStartupCheck() === false);
+    check(
+      'state() reports mode, version and support',
+      a.u.state().mode === 'manual' &&
+        a.u.state().current === '1.2.0' &&
+        a.u.state().supported === true,
+    );
+    a.u.setMode('startup');
+    const saved = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    check(
+      'Mode is saved next to the language',
+      saved.updateMode === 'startup' && saved.language === 'en',
+    );
+    check(
+      'Unknown modes are rejected',
+      (() => {
+        try {
+          a.u.setMode('always');
+          return false;
+        } catch {
+          return true;
+        }
+      })(),
+    );
+    check(
+      'Startup mode schedules one check',
+      a.u.scheduleStartupCheck(1000) === true && timers.length === 1,
+    );
+    // Quiet check, no update: no dialog at all.
+    timers[0].fn();
+    await new Promise((r) => setImmediate(r));
+    check(
+      'Quiet check with no update shows no dialog',
+      a.asked.length === 0 && a.events.includes('check'),
+    );
+
+    const offline = make({ remote: new Error('net::ERR_INTERNET_DISCONNECTED') });
+    check(
+      'Quiet check failure is silent',
+      (await offline.u.check({ quiet: true })) === 'failed' && offline.asked.length === 0,
+    );
+
+    const newer = make({ remote: '1.3.0' });
+    check(
+      'Quiet check with a newer version asks the user',
+      (await newer.u.check({ quiet: true })) === 'declined' &&
+        /1\.3\.0/.test(newer.asked[0].message),
+    );
+    check('Quiet check downloads nothing on its own', !newer.events.includes('download'));
+
+    const portableStartup = make({ remote: '1.3.0', resources: portable });
+    check(
+      'Portable copies never schedule a startup check',
+      portableStartup.u.scheduleStartupCheck() === false,
+    );
+    check(
+      'Quiet check on a portable copy is silent',
+      (await portableStartup.u.check({ quiet: true })) === 'unsupported' &&
+        portableStartup.asked.length === 0,
+    );
   }
 
   // Every key the updater uses exists in every main-process language.
