@@ -59,6 +59,10 @@ Current shortcuts (supersede older docs mentioning F1/Ctrl+F1): Esc saves the sc
 
 Live Zoom is hidden as "coming soon" (`LIVE_ZOOM_ENABLED` in `electron/zoom-modes.cjs`, `comingSoon` in `src/features/zoom-modes/zoomModes.js`); Screen snapshot is the zoom mode. The dock has no header: the `.dock-grip` (⋮⋮) opens the dock menu on click and drags on move; Full/Mini/Custom views live in `src/features/toolbar/dockView.js`. Grid lines use Excalidraw grid mode plus `scripts/grid-anchor.mjs` (snap the grabbed side). UI sizes are `--ui-*` tokens × `--ui-k` (the monitor-DPI factor from `electron/ui-scale.cjs`); smallest text 11 px. Electron 45's clipboard is async (`clipboard.write([new ClipboardItem(...)])`; `writeImage` no longer exists). If `npm run installer` fails on a long project path, build from a `subst` drive.
 
+### Releases
+
+Release notes (`docs/releases/v<version>.md`, also the GitHub release body) are written **100% in English**: no Vietnamese or Japanese sections or bullets, even though `HUONG-DAN.md` and parts of `docs/` stay Vietnamese. Each release uploads `InkDesk-Setup-<version>.exe`, its `.blockmap` and `latest.yml` (see `docs/auto-update.md`).
+
 ### Documentation status
 
 Many `docs/` files are append-only histories with dated status headers; the newest header wins. They distinguish "source changed" from "built/signed/installed/tested" — keep that distinction honest when updating them (e.g. the windowed-magnifier Live Zoom change is documented as not yet built or tested).
