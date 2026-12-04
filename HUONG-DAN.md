@@ -35,7 +35,7 @@ Chạy `npm run dev` ngay trong thư mục này để mở Electron với hot re
 
 ## Chạy
 
-Tải **`InkDesk-Setup-1.1.0.exe`** ở trang [Releases](https://github.com/tannguyen208/InkDesk/releases) rồi chạy. App cài cho riêng tài khoản (không cần quyền admin), tạo lối tắt Desktop / Start Menu và có trình gỡ cài đặt. Cài đè lên 1.0.0 vẫn giữ bản vẽ và cài đặt. Bộ cài chưa ký số nên Windows SmartScreen có thể cảnh báo lần đầu: chọn _More info → Run anyway_. Không cần Node.js. Dành cho Windows 10/11 x64.
+Tải **`InkDesk-Setup-1.1.1.exe`** ở trang [Releases](https://github.com/tannguyen208/InkDesk/releases) rồi chạy. App cài cho riêng tài khoản (không cần quyền admin), tạo lối tắt Desktop / Start Menu và có trình gỡ cài đặt. Cài đè lên 1.0.0 vẫn giữ bản vẽ và cài đặt. Bộ cài chưa ký số nên Windows SmartScreen có thể cảnh báo lần đầu: chọn _More info → Run anyway_. Không cần Node.js. Dành cho Windows 10/11 x64.
 
 Bản portable (`npm run package`) vẫn dùng được: giữ nguyên các DLL và thư mục đi kèm rồi mở `InkDesk.exe`.
 
