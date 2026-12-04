@@ -65,17 +65,47 @@
   border-color: var(--mc-border-input);
   background: #fff;
 }
+/* Save state: a fixed-size icon next to the title (text in the tooltip). */
 .doc-savestate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
   border: none;
+  border-radius: 6px;
   background: none;
-  font-size: 11.5px;
   color: var(--mc-muted);
-  padding: 2px 4px;
+  padding: 0;
+}
+.doc-savestate:disabled {
+  cursor: default;
+}
+.doc-savestate.is-saving svg,
+.doc-savestate.is-pending svg {
+  color: var(--mc-primary);
+  animation: doc-savestate-pulse 1s ease-in-out infinite alternate;
 }
 .doc-savestate.is-error {
   color: var(--mc-danger);
   cursor: pointer;
-  text-decoration: underline;
+}
+.doc-savestate.is-error:hover {
+  background: rgba(180, 35, 24, 0.08);
+}
+@keyframes doc-savestate-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-savestate svg {
+    animation: none !important;
+  }
 }
 .doc-toolbar {
   display: flex;
