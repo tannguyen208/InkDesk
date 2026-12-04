@@ -248,6 +248,7 @@ export default function App() {
       if (mini) setMiniOpen(true);
       setPanel('help');
     },
+    checkForUpdates: desktop?.checkForUpdates ? () => desktop.checkForUpdates() : null,
     quit: () => desktop?.close(),
     onOpen: dismissMenuHint,
   };

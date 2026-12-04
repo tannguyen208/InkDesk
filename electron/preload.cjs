@@ -51,6 +51,8 @@ contextBridge.exposeInMainWorld('inkdesk', {
   setListingActive: (value) => ipcRenderer.send('listing:active', value === true),
   listSnipWindows: () => ipcRenderer.invoke('snip:windows'),
   snipOutput: (content, save = true) => ipcRenderer.invoke('snip:output', { content, save }),
+  // Asks the main process to run the update flow (native dialogs).
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
   hide: () => ipcRenderer.invoke('window:hide'),
   close: () => ipcRenderer.send('window:close'),
   onBeforeClose: (callback) => {

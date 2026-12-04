@@ -19,6 +19,7 @@ const suites = process.argv.includes('--renderer')
       'pinned-properties',
       'visibility',
       'main',
+      'updater',
       'capture',
       'gdi',
       'live-zoom',

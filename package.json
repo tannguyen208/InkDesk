@@ -16,7 +16,7 @@
     "start": "node scripts/dev-runtime.cjs .",
     "test:renderer": "node tests/renderer.cjs",
     "package": "npm run build && node scripts/package.cjs",
-    "installer": "npm run build && electron-builder --win nsis",
+    "installer": "npm run build && electron-builder --win nsis --publish never",
     "benchmark:capture": "electron . --smoke-test --capture-benchmark",
     "dev:web": "vite --host 127.0.0.1",
     "test:local": "node scripts/test-local.mjs",
@@ -31,6 +31,7 @@
     "icons": "electron scripts/make-icons.cjs"
   },
   "dependencies": {
+    "electron-updater": "6.8.11",
     "koffi": "3.3.8"
   },
   "devDependencies": {
