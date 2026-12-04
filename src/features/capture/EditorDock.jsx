@@ -1,6 +1,6 @@
 // The floating editor dock (same markup, classes, icons and shortcuts as the
-// main UI dock): title, zoom controls, host-specific header actions, the
-// drawing tools with Listing, more tools, pan, undo / redo. Shared by Static
+// main UI dock), in one row: the drawing tools with Listing, more tools, pan,
+// undo / redo, then zoom controls and host-specific header actions. Shared by Static
 // Capture and the Document Builder so both editors have one toolbar.
 import React, { useState } from 'react';
 import { t, useLanguage } from '../../shared/i18n/index.js';
@@ -9,7 +9,6 @@ import { tools, extraTools } from '../toolbar/toolbarConfig.js';
 
 export default function EditorDock({
   title,
-  modeLabel,
   ready = true,
   zoomLevel = 1,
   onZoomOut,
@@ -38,53 +37,6 @@ export default function EditorDock({
   return (
     <div className={`dock-position capture-dock-position ${className}`}>
       <nav className="floating-dock capture-dock" aria-label={title}>
-        <div className="dock-header">
-          <div className="drag-handle capture-dock-title">
-            <span className="logo">
-              <Icon type="image" />
-            </span>
-            <strong>InkDesk</strong>
-            <span className="live-dot" />
-            <span className="mode-label">{modeLabel}</span>
-          </div>
-          <div className="header-actions">
-            <button
-              className="icon-button"
-              title={t('zoom.out')}
-              aria-label={t('zoom.out')}
-              onClick={onZoomOut}
-            >
-              <Icon type="minus" />
-            </button>
-            <button
-              className="capture-zoom-level"
-              title="100%"
-              aria-label={t('zoom.level')}
-              onClick={onZoomReset}
-            >
-              {Math.round(zoomLevel * 100)}%
-            </button>
-            <button
-              className="icon-button"
-              title={t('zoom.in')}
-              aria-label={t('zoom.in')}
-              onClick={onZoomIn}
-            >
-              <Icon type="plus" />
-            </button>
-            <button
-              className="icon-button"
-              title={t('capture.fit')}
-              aria-label={t('capture.fit')}
-              disabled={fitDisabled}
-              onClick={onFit}
-            >
-              <Icon type="fit" />
-            </button>
-            {headerActions && <span className="separator" />}
-            {headerActions}
-          </div>
-        </div>
         <div className="tool-row">
           <div className="drawing-tools">
             {tools.map(([type, key]) => {
@@ -160,6 +112,46 @@ export default function EditorDock({
           >
             <Icon type="redo" />
           </button>
+          {/* One row: zoom and host actions sit after the tools. No brand or
+              document name - the editor's own top bar already shows them. */}
+          <span className="separator" aria-hidden="true" />
+          <div className="header-actions">
+            <button
+              className="icon-button"
+              title={t('zoom.out')}
+              aria-label={t('zoom.out')}
+              onClick={onZoomOut}
+            >
+              <Icon type="minus" />
+            </button>
+            <button
+              className="capture-zoom-level"
+              title="100%"
+              aria-label={t('zoom.level')}
+              onClick={onZoomReset}
+            >
+              {Math.round(zoomLevel * 100)}%
+            </button>
+            <button
+              className="icon-button"
+              title={t('zoom.in')}
+              aria-label={t('zoom.in')}
+              onClick={onZoomIn}
+            >
+              <Icon type="plus" />
+            </button>
+            <button
+              className="icon-button"
+              title={t('capture.fit')}
+              aria-label={t('capture.fit')}
+              disabled={fitDisabled}
+              onClick={onFit}
+            >
+              <Icon type="fit" />
+            </button>
+            {headerActions && <span className="separator" />}
+            {headerActions}
+          </div>
         </div>
       </nav>
       {moreTools && (

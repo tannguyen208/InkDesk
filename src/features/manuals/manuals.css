@@ -464,11 +464,11 @@
   position: relative;
   display: inline-block;
 }
+/* Portaled to .mc-root and placed by RowMenu (fixed, so the table's overflow
+   cannot clip it); top/left come from the button's position. */
 .mc-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
-  z-index: 20;
+  position: fixed;
+  z-index: 1000;
   min-width: 168px;
   margin: 0;
   padding: 4px;

@@ -1007,6 +1007,14 @@
   pointer-events: auto;
   margin: 0;
 }
+/* The SDK wraps the properties panel in .selected-shape-actions-container,
+   which the :not(.selected-shape-actions) rule above hides. Show it again,
+   like Static Capture does (listing mode below still wins). */
+.doc-editor .excalidraw .App-menu_top__left > .selected-shape-actions-container {
+  display: block !important;
+  pointer-events: auto;
+  width: var(--inkdesk-settings-visual-width);
+}
 .doc-editor.listing-mode .excalidraw .App-menu_top__left > .selected-shape-actions-container {
   display: none !important;
 }

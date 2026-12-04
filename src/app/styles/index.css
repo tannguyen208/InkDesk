@@ -4086,13 +4086,6 @@ body .capture-listing-inspector .listing-inspector.tool-settings-panel {
   transform: translateX(-50%);
   z-index: 40;
 }
-.capture-dock-title {
-  cursor: default;
-  min-width: 0;
-}
-.capture-dock-title:active {
-  cursor: default;
-}
 .capture-dock .header-actions {
   display: flex;
   align-items: center;
