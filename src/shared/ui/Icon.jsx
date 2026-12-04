@@ -86,6 +86,9 @@ export const iconPaths = {
   notes:
     'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5',
   check: 'M20 6 9 17l-5-5',
+  // Save state (Document Editor top bar).
+  'cloud-check': 'm17 15-5.5 5.5L9 18M5 17.74A7 7 0 1 1 15.71 10h1.79a4.5 4.5 0 0 1 1.5 8.74',
+  'cloud-upload': 'M12 13v8m-4-4 4-4 4 4M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24',
   // ── Manual CMS / Static editor (Lucide geometry) ──
   eye:
     'M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0z' +

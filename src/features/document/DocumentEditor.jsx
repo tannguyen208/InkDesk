@@ -1120,6 +1120,8 @@ function Editor({ record }) {
     pending: dt('doc.saving'),
     error: dt('doc.saveFailed'),
   }[saveState];
+  const saveIcon =
+    saveState === 'error' ? 'alert' : saveState === 'saved' ? 'cloud-check' : 'cloud-upload';
   const tabs = [
     ['page', dt('tab.page')],
     ['transform', dt('tab.transform')],
@@ -1145,13 +1147,18 @@ function Editor({ record }) {
           aria-label={dt('doc.title')}
           onChange={(e) => setTitle(e.target.value)}
         />
+        {/* Save state as an icon; the text lives in the tooltip / aria-label. */}
         <button
           type="button"
           className={`doc-savestate is-${saveState}`}
+          data-testid="doc-savestate"
           disabled={saveState !== 'error'}
+          title={saveLabel}
+          aria-label={saveLabel}
+          aria-live="polite"
           onClick={save}
         >
-          {saveLabel}
+          <Icon type={saveIcon} size={16} strokeWidth={2} />
         </button>
         <div className="doc-toolbar" role="toolbar" aria-label={dt('toolbar.label')}>
           <button
