@@ -110,6 +110,10 @@ import {
   storeSpotlight,
 } from '../features/spotlight/spotlight.js';
 const desktop = window.inkdesk;
+// The laser pointer is a drawing tool, but the dock shows it with the
+// presentation tools (spotlight, fading ink).
+const PRESENT_TOOL = 'laser';
+const laserKey = tools.find(([type]) => type === PRESENT_TOOL)[1];
 export default function App() {
   const language = useLanguage();
   const [api, setApi] = useState(null),
@@ -1871,6 +1875,25 @@ export default function App() {
     : [...tools, ...extraTools].some(([type]) => type === active)
       ? { icon: active === 'freedraw' ? 'pen' : active, label: t('tool.' + active) }
       : { icon: 'pen', label: t('tool.freedraw') };
+  // One drawing-tool button of the dock.
+  const toolButton = (type, key) => {
+    const label = t('tool.' + type);
+    return (
+      <button
+        key={type}
+        className={`tool-button has-shortcut ${active === type && !passThrough ? 'active' : ''}`}
+        title={`${label} · ${key}`}
+        aria-label={label}
+        aria-pressed={active === type && !passThrough}
+        onClick={() => selectTool(type)}
+      >
+        <Icon type={type === 'freedraw' ? 'pen' : type} />
+        <kbd className="tool-shortcut" aria-hidden="true">
+          {key}
+        </kbd>
+      </button>
+    );
+  };
   return (
     <div
       className={`app overlay ${controlsVisible ? '' : 'properties-hidden'} ${listing.active ? 'listing-mode' : ''} ${panel === 'listing-notes' ? 'listing-notes-open' : ''} ${passThrough ? 'passthrough' : ''} ${selecting || capturing || zoomImage ? 'zoom-active' : ''} ${desktopSnapshot ? 'has-desktop-snapshot' : ''}`}
@@ -2029,10 +2052,11 @@ export default function App() {
               >
                 <Icon type="grip" />
               </div>
+              {/* Drawing tools (Listing sits before Eraser), then More. */}
               <div className="drawing-tools">
-                {tools.map(([type, key]) => {
-                  const label = t('tool.' + type);
-                  return (
+                {tools
+                  .filter(([type]) => type !== PRESENT_TOOL)
+                  .map(([type, key]) => (
                     <React.Fragment key={type}>
                       {type === 'eraser' && showItem('listing') && (
                         <button
@@ -2048,24 +2072,9 @@ export default function App() {
                           </kbd>
                         </button>
                       )}
-                      {showItem(type) && (
-                        <button
-                          key={type}
-                          className={`tool-button has-shortcut ${active === type && !passThrough ? 'active' : ''}`}
-                          title={`${label} · ${key}`}
-                          aria-label={label}
-                          aria-pressed={active === type && !passThrough}
-                          onClick={() => selectTool(type)}
-                        >
-                          <Icon type={type === 'freedraw' ? 'pen' : type} />
-                          <kbd className="tool-shortcut" aria-hidden="true">
-                            {key}
-                          </kbd>
-                        </button>
-                      )}
+                      {showItem(type) && toolButton(type, key)}
                     </React.Fragment>
-                  );
-                })}
+                  ))}
               </div>
               {showItem('moreTools') && (
                 <button
@@ -2079,19 +2088,24 @@ export default function App() {
                   <Icon type="moreVertical" />
                 </button>
               )}
-              {showItem('screenshot') && (
-                <>
-                  <span className="separator" aria-hidden="true" />
-                  <button
-                    ref={zoomTrigger}
-                    className="tool-button screenshot-tool"
-                    title={t('dock.screenshotTitle')}
-                    aria-label={t('dock.screenshot')}
-                    onClick={() => beginScreenshot()}
-                  >
-                    <Icon type="screenshot" />
-                  </button>
-                </>
+              {/* Presentation: laser pointer, spotlight, fading ink. */}
+              {['laser', 'spotlight', 'fadingInk'].some(showItem) && (
+                <span className="separator" aria-hidden="true" />
+              )}
+              {showItem('laser') && toolButton('laser', laserKey)}
+              {showItem('spotlight') && (
+                <button
+                  className={`tool-button has-shortcut spotlight-tool ${spotlightOn ? 'active' : ''}`}
+                  title={t('dock.spotlightTitle')}
+                  aria-label={t('dock.spotlight')}
+                  aria-pressed={spotlightOn}
+                  onClick={() => setSpotlightOn((on) => !on)}
+                >
+                  <Icon type="spotlight" />
+                  <kbd className="tool-shortcut" aria-hidden="true">
+                    S
+                  </kbd>
+                </button>
               )}
               {showItem('fadingInk') && (
                 <button
@@ -2107,6 +2121,21 @@ export default function App() {
                   </kbd>
                 </button>
               )}
+              {/* Capture: screenshot, screen recording. */}
+              {(showItem('screenshot') || (showItem('record') && recording.supported)) && (
+                <span className="separator" aria-hidden="true" />
+              )}
+              {showItem('screenshot') && (
+                <button
+                  ref={zoomTrigger}
+                  className="tool-button screenshot-tool"
+                  title={t('dock.screenshotTitle')}
+                  aria-label={t('dock.screenshot')}
+                  onClick={() => beginScreenshot()}
+                >
+                  <Icon type="screenshot" />
+                </button>
+              )}
               {showItem('record') && recording.supported && (
                 <button
                   className={`tool-button record-tool ${recordingLive ? 'active is-recording' : ''}`}
@@ -2120,20 +2149,6 @@ export default function App() {
                   {recordingLive && (
                     <span className="record-elapsed">{formatElapsed(recording.elapsed)}</span>
                   )}
-                </button>
-              )}
-              {showItem('spotlight') && (
-                <button
-                  className={`tool-button has-shortcut spotlight-tool ${spotlightOn ? 'active' : ''}`}
-                  title={t('dock.spotlightTitle')}
-                  aria-label={t('dock.spotlight')}
-                  aria-pressed={spotlightOn}
-                  onClick={() => setSpotlightOn((on) => !on)}
-                >
-                  <Icon type="spotlight" />
-                  <kbd className="tool-shortcut" aria-hidden="true">
-                    S
-                  </kbd>
                 </button>
               )}
               {(showItem('undo') || showItem('redo')) && <span className="separator" />}

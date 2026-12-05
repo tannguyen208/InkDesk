@@ -66,6 +66,12 @@ Local tests include a read-only actual Windows API probe; other native-transform
 
 Ctrl+F1: Clear all cho scene desktop, dùng cùng thao tác với icon thùng rác và giữ Ctrl+Z để khôi phục. Đây là phím tắt toàn Windows khi InkDesk đang chạy, không tự hiện app. Các nét vẽ trên ảnh chụp riêng không bị xóa bởi nút Clear all của scene desktop.
 
+## Dock order (2026-12-05, source changed; unit-tested, not yet run in the real app)
+
+The dock is grouped, with a separator between groups: **draw** (Select, Pen, Rectangle, Diamond, Ellipse, Arrow, Line, Text, Listing, Eraser, More tools) · **present** (Laser pointer K, Spotlight S, Fading ink Shift+F) · **capture** (Screenshot, Record) · **history** (Undo, Redo) · Clear all. The laser pointer is still a drawing tool (same shortcut, arrow settings); only its button moved. The custom dock view lists the controls in the same order (`DOCK_ITEMS` in `src/features/toolbar/dockView.js`).
+
+Laser pointer vs fading ink: the laser is a tool for pointing (a temporary arrow that vanishes about 1 s after release, never added to the drawing, no undo). Fading ink is a mode for any tool (pen, shapes, text): real drawing items that stay 2–10 s, then fade out and are removed.
+
 ## Spotlight (2026-12-05, source changed; unit-tested, not yet run in the real app)
 
 S (when the overlay has focus, not while typing) toggles the spotlight: the screen dims except a circle around the pointer. Shift+S changes its size (small / medium / large); size and darkness are also in Settings, and the dock has a Spotlight button (hideable in the custom dock view). The layer is paint-only (`pointer-events: none`), sits above the canvas and below the dock, follows the pointer in desktop pass-through mode too (Electron forwards mouse moves), and is not shown over region selection, capture or Static Capture. Code: `src/features/spotlight/`; tests: `tests/spotlight.cjs`.

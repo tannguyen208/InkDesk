@@ -9,17 +9,24 @@ import { tools } from './toolbarConfig.js';
 export const DOCK_VIEWS = ['full', 'mini', 'custom'];
 
 // Every control the custom view can show or hide, in dock order:
-// [id, icon, i18n label key].
+// [id, icon, i18n label key]. Groups, separated in the dock:
+//   draw     drawing tools (Listing before Eraser), More tools
+//   present  laser pointer, spotlight, fading ink
+//   capture  screenshot, screen recording
+//   history  undo, redo · clear all
 export const DOCK_ITEMS = [
-  ...tools.flatMap(([type]) => [
-    ...(type === 'eraser' ? [['listing', 'listing', 'tool.listing']] : []),
-    [type, type === 'freedraw' ? 'pen' : type, 'tool.' + type],
-  ]),
+  ...tools
+    .filter(([type]) => type !== 'laser')
+    .flatMap(([type]) => [
+      ...(type === 'eraser' ? [['listing', 'listing', 'tool.listing']] : []),
+      [type, type === 'freedraw' ? 'pen' : type, 'tool.' + type],
+    ]),
   ['moreTools', 'moreVertical', 'dock.moreTools'],
+  ['laser', 'laser', 'tool.laser'],
+  ['spotlight', 'spotlight', 'dock.spotlight'],
+  ['fadingInk', 'fadingInk', 'dock.fadingInk'],
   ['screenshot', 'screenshot', 'dock.screenshot'],
   ['record', 'record', 'dock.record'],
-  ['fadingInk', 'fadingInk', 'dock.fadingInk'],
-  ['spotlight', 'spotlight', 'dock.spotlight'],
   ['undo', 'undo', 'dock.undo'],
   ['redo', 'redo', 'dock.redo'],
   ['clearAll', 'trash', 'dock.clearAll'],
