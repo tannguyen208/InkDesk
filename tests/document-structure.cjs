@@ -693,6 +693,224 @@ const load = (file) =>
         catalogs.every((cat) => jpSet.every((id) => typeof cat['tpl.' + id] === 'string')),
     );
   }
+  {
+    const hex = /^#[0-9a-fA-F]{6}$/;
+    const manualIds = T.TEMPLATE_IDS.filter((id) => T.PAGE_TEMPLATES[id].group === 'manual');
+    check(
+      'every manual style draws every manual template, on the page, in valid colours',
+      T.MANUAL_STYLES.join() === schema.MANUAL_STYLE_KINDS.join() &&
+        T.MANUAL_STYLES.includes(T.DEFAULT_MANUAL_STYLE) &&
+        T.MANUAL_STYLES.every((style) =>
+          manualIds.every((id) => {
+            const tpl = T.manualTemplateSet(style)[id];
+            return (
+              tpl &&
+              tpl.group === 'manual' &&
+              tpl.structure === T.PAGE_TEMPLATES[id].structure &&
+              tpl.items.length &&
+              tpl.items.every(
+                (it) =>
+                  it.x >= 0 &&
+                  it.y >= 0 &&
+                  it.x + (it.w ?? 0) <= 210.01 &&
+                  it.y + (it.h ?? 0) <= 297.01 &&
+                  (it.kind !== 'text' || (it.text && hex.test(it.color))) &&
+                  (it.kind !== 'rect' ||
+                    ((!it.fill || hex.test(it.fill)) && (!it.stroke || hex.test(it.stroke)))),
+              )
+            );
+          }),
+        ),
+    );
+    check(
+      'the plain template ids draw the default style; the styles differ',
+      manualIds.every(
+        (id) => T.PAGE_TEMPLATES[id] === T.manualTemplateSet(T.DEFAULT_MANUAL_STYLE)[id],
+      ) &&
+        new Set(
+          ['editorial', 'swiss', 'blueprint', 'soft'].map((style) =>
+            JSON.stringify(T.templateItems('jpCover', 210, 297, style)),
+          ),
+        ).size === 4 &&
+        T.templateItems('jpCover', 210, 297, 'nope').length ===
+          T.PAGE_TEMPLATES.jpCover.items.length &&
+        T.templateItems('cover', 210, 297, 'swiss').length === T.PAGE_TEMPLATES.cover.items.length,
+    );
+    check(
+      'styles use their own shapes: rounded Soft panels, Swiss circles, locked Blueprint grid',
+      T.templateItems('jpCover', 210, 297, 'soft').some((it) => it.round) &&
+        T.templateItems('jpCover', 210, 297, 'swiss').some((it) => it.shape === 'ellipse') &&
+        T.templateItems('jpCover', 210, 297, 'blueprint').filter((it) => it.locked).length > 20 &&
+        T.templateItems('jpContent', 210, 297, 'swiss').every(
+          (it) => it.kind !== 'text' || it.font,
+        ),
+    );
+    check(
+      'styled pages keep the revision rows and the legacy content area',
+      T.MANUAL_STYLES.every(
+        (style) =>
+          T.templateItems('jpRevision', 210, 297, style).some(
+            (it) => it.text === '{{revision.note|初版発行}}' && it.lineHeight,
+          ) &&
+          T.templateItems('jpContent', 210, 297, style).every(
+            (it) =>
+              it.kind === 'placeholder' ||
+              it.text === '{{steps}}' ||
+              it.y < 40 ||
+              it.y > 270 ||
+              it.locked,
+          ),
+      ),
+    );
+    const lum = (h) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const v = parseInt(h.slice(i, i + 2), 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    check(
+      '76 styles: four base styles and one per ppt-master example deck, with readable ink',
+      T.MANUAL_STYLES.length === 76 &&
+        T.MANUAL_STYLE_LIST.filter((st) => st.source).length === 72 &&
+        new Set(T.MANUAL_STYLES).size === 76 &&
+        new Set(T.MANUAL_STYLE_LIST.map((st) => st.name)).size === 76 &&
+        T.MANUAL_STYLE_LIST.every(
+          (st) =>
+            T.MANUAL_LAYOUTS.includes(st.layout) &&
+            contrast(st.ink, st.paper || '#ffffff') >= 4.5 &&
+            contrast(st.onBand, st.band) >= 3,
+        ),
+    );
+    {
+      // The step number's text box (digit advance × digits, one line tall) is
+      // centred on its circle / square / ring (jpStepsSplit: marks of 10 mm at x 20).
+      const METRICS = { sans: [0.556, 1.15], mono: [0.586, 1.2], display: [0.53, 1.15] };
+      const centred = T.MANUAL_STYLES.every((style) => {
+        const theme = T.MANUAL_THEMES[style];
+        if (!['square', 'circle', 'outline', 'ring'].includes(theme.marker)) return true;
+        const items = T.templateItems('jpStepsSplit', 210, 297, style);
+        return [1, 2, 3].every((n, i) => {
+          const it = items.find((x) => x.kind === 'text' && x.text === String(n));
+          const [adv, lh] = METRICS[it.font] || METRICS.sans;
+          const em = it.fontSize / (96 / 25.4);
+          const cx = it.x + (adv * em) / 2,
+            cy = it.y + (lh * em) / 2;
+          return Math.abs(cx - 25) < 0.05 && Math.abs(cy - (46 + i * 70 + 5)) < 0.05;
+        });
+      });
+      check('step numbers sit in the middle of their marks', centred);
+    }
+    check(
+      'numbers and labels on coloured marks stay readable in every style',
+      T.MANUAL_STYLES.every((style) => {
+        const items = T.templateItems('jpStepsSplit', 210, 297, style);
+        const theme = T.MANUAL_THEMES[style];
+        // Filled marks carry the number on their fill; the others on the page.
+        const fill =
+          theme.marker === 'circle'
+            ? theme.highlight
+            : ['square', 'pill'].includes(theme.marker)
+              ? theme.accent
+              : theme.paper || '#ffffff';
+        return items
+          .filter((it) => it.kind === 'text' && /^0?[123]$/.test(it.text))
+          .every((it) => contrast(it.color, fill) >= 2.5);
+      }),
+    );
+    {
+      const rows = Array.from({ length: 12 }, (_, i) => ['症状' + i, '原因', '対処']);
+      const trouble = T.templateItems('jpTroubleshooting', 210, 297, 'soft', {
+        troubleshooting: rows,
+      });
+      const specs = T.templateItems('jpSpecs', 210, 297, 'swiss', {
+        specs: [['OS', 'Windows 11']],
+      });
+      check(
+        'data pages show the given rows (cut to what fits) and keep samples otherwise',
+        trouble.some((it) => it.text === '症状8') &&
+          !trouble.some((it) => it.text === '症状9') &&
+          trouble.every((it) => it.y + (it.h ?? 0) <= 297.01) &&
+          specs.some((it) => it.text === 'Windows 11') &&
+          !specs.some((it) => it.text === 'CPU') &&
+          T.templateItems('jpSpecs', 210, 297, 'swiss').some((it) => it.text === 'CPU'),
+      );
+    }
+    {
+      const B = await import(
+        pathToFileURL(path.resolve(__dirname, '../src/features/document/model/manualBuild.js')).href
+      );
+      const build = B.normalizeBuild({
+        cover: 'jpCoverBand',
+        frontMatter: ['jpSafety', 'jpContent', 'jpSafety'],
+        backMatter: ['jpSpecs', 'nope'],
+        chapterPages: 'yes',
+        specs: [['OS', 'Win'], ['only one']],
+        variables: { 'support.url': 'https://x', 'bad key': 'x', 'document.code': 7 },
+      });
+      check(
+        'a generated page plan keeps only known pages, rows and variable names',
+        build.cover === 'jpCoverBand' &&
+          build.frontMatter.join() === 'jpSafety' &&
+          build.backMatter.join() === 'jpSpecs' &&
+          build.chapterPages === false &&
+          build.specs.length === 1 &&
+          build.variables['support.url'] === 'https://x' &&
+          build.variables['document.code'] === '7' &&
+          !('bad key' in build.variables) &&
+          B.normalizeBuild(null).backMatter === null &&
+          B.normalizeBuild({ cover: 'x' }).cover === 'jpCover' &&
+          [...B.COVERS, ...B.FRONT_MATTER, ...B.BACK_MATTER].every(
+            (id) => T.PAGE_TEMPLATES[id]?.group === 'manual',
+          ),
+      );
+    }
+    {
+      // Shape of a page without its colours: styles must differ in layout, not only in colour.
+      const shapeOf = (id, style) =>
+        JSON.stringify(
+          T.templateItems(id, 210, 297, style).map(({ color, fill, stroke, ...rest }) => rest),
+        );
+      const examples = T.MANUAL_STYLE_LIST.filter((st) => st.source).map((st) => st.id);
+      const covers = new Set(examples.map((st) => shapeOf('jpCover', st)));
+      const chapters = new Set(examples.map((st) => shapeOf('jpChapter', st)));
+      const steps = new Set(examples.map((st) => shapeOf('jpStepsSplit', st)));
+      const valid = T.MANUAL_STYLE_LIST.every(
+        (st) =>
+          Object.entries(st.motif).every(([key, value]) => T.MANUAL_MOTIFS[key].includes(value)) &&
+          T.MANUAL_MOTIFS.marker.includes(st.marker),
+      );
+      const onPage = T.MANUAL_STYLES.every((st) =>
+        Object.keys(T.manualTemplateSet(st)).every((id) =>
+          T.templateItems(id, 210, 297, st).every(
+            (it) =>
+              it.x >= -0.01 &&
+              it.y >= -0.01 &&
+              it.x + (it.w ?? 0) <= 210.01 &&
+              it.y + (it.h ?? 0) <= 297.01,
+          ),
+        ),
+      );
+      check(
+        'example styles differ in composition (cover, chapter, steps), with known motifs, all on the page',
+        valid && onPage && covers.size >= 40 && chapters.size >= 30 && steps.size >= 25,
+      );
+    }
+    check(
+      'a record keeps a known style and drops an unknown one',
+      schema.normalizeDocumentSettings(
+        schema.createDocumentRecord({ id: 'mn-s', style: 'blueprint' }).document,
+      ).style === 'blueprint' &&
+        !('style' in schema.createDocumentRecord({ id: 'mn-s', style: 'navy' }).document) &&
+        !('style' in schema.normalizeDocumentSettings({ style: 'navy' })) &&
+        schema.normalizeDocumentSettings({ style: 'swiss-grid-systems' }).style ===
+          'swiss-grid-systems',
+    );
+  }
   check(
     'outlined callouts keep their stroke when scaled',
     T.templateItems('jpSafety', 297, 210).some((it) => it.stroke && it.w === 170 * (297 / 210)),

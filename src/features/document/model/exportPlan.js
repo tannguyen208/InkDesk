@@ -4,7 +4,8 @@ import { flatten } from './structure.js';
 export const EXPORT_RANGES = ['all', 'current', 'selected', 'range', 'chapter', 'section'];
 export const DPI_OPTIONS = [96, 150, 300, 600];
 /** 'pdf' (printToPDF) or 'html' (one self-contained web page, desktop app only). */
-export const EXPORT_FORMATS = ['pdf', 'html'];
+// toon: the whole document's data as TOON text (not a page layout).
+export const EXPORT_FORMATS = ['pdf', 'html', 'toon'];
 
 export function normalizeExportOptions(o) {
   const int = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 1 ? Math.round(Number(v)) : d);

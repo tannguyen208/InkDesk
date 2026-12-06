@@ -103,6 +103,56 @@ self-contained `.html` file (inline SVG pages with embedded fonts and images,
 a contents sidebar from the bookmarks, TOC links, no scripts, opens offline).
 Pages scale down to the window width on narrow screens. `tests/html-export.cjs`.
 
+**TOON data export (2026-12-06, source changed; unit-tested, not yet run in
+the real app).** The export dialog's third format, **Data (TOON)**, saves the
+whole document's data as TOON text; see
+[Manual CMS → TOON export](../manual-cms/README.md).
+
+**Manual styles (2026-12-06, source changed; model unit-tested and built,
+not yet looked at in the real app).** The navy look of the 16 Japanese manual
+templates is replaced by four styles drawn after the ppt-master example decks
+(github.com/hugohe3/ppt-master, MIT): **Editorial** (default; warm paper,
+dark slabs, a red accent, ghost numbers), **Swiss** (white, heavy black
+rules, a red circle, big numbers in Liberation Sans), **Blueprint** (deep
+blue drafting sheets with a grid, amber marks, title-block footer) and
+**Soft** (off-white paper, rounded teal panels, orange circles). The style is
+picked in **New manual** (remembered) and stored in `record.document.style`;
+starter pages and pages added from the Templates panel use it, and the panel
+previews the templates in it. Manuals without a style (all older ones, and
+converted legacy manuals) use Editorial. Page types and `{{…}}` fields are
+the same in every style. Template items gained `round`, `shape: 'ellipse'`,
+`locked` (page backgrounds and blueprint grid lines) and text `font`
+(`sans` / `display` / `mono`); `canvas/elements.js templateItemElement` turns
+them into drawing elements for the editor and the legacy conversion.
+
+**Per-style design language (2026-12-06, source changed; model unit-tested,
+built; not yet looked at in the real app).** The 72 example styles no longer
+differ only in colour: each also carries a `motif` (`model/manualStyles.js`,
+values in `MANUAL_MOTIFS`, `model/templates.js`) picked after looking at its
+deck: cover composition (slab, photo, disc, split, frame, giant, grid, memo,
+arch, cards, poster), chapter opener (dark, giant, disc, split, centered,
+photo), running header and footer (8 kinds), section headings (8), step
+marks (`marker`, 7) and a decoration (13). Among the 72, 51 covers, 54
+chapter openers and 44 step pages have different layouts (colours ignored);
+the four base styles look as before.
+
+**72 example styles and generated page plans (2026-12-06, source changed;
+model and script unit-tested, built; not yet looked at in the real app).**
+One more style per ppt-master example deck (github.com/hugohe3/ppt-master-examples,
+MIT, notice in [../third-party/ppt-master-examples.md](../third-party/ppt-master-examples.md)):
+76 in all. Colours and fonts were read from each deck's cover and three
+content slides and mapped onto the four layouts (`model/manualStyles.js`,
+generated, then corrected by hand); `completeTheme` in `model/templates.js`
+derives the other colour roles, labels on coloured marks pick white or
+near-black by contrast, dark decks give dark pages. Sets are built on first
+use. **New manual** shows a filterable grid of all styles; the Templates
+panel has a style select (base styles / example decks). Generated manuals
+(manual-master skill) carry `style` and `documentBuild` (cover design,
+front matter, chapter openers, back matter, troubleshooting and specs rows,
+variables; `model/manualBuild.js`), and `migrate/fromManual.js` builds
+them in that style on first open. The troubleshooting and specs templates
+take real rows (`templateItems(id, w, h, style, { troubleshooting, specs })`).
+
 **Replace screenshot (2026-12-05, source changed; model unit-tested, not yet
 run in the real app).** With one image selected, the Transform tab offers
 "Capture again" (InkDesk capture; only the picture is used, drawings made
@@ -131,7 +181,7 @@ manuals router / app / list / api / print view, `electron/manuals.cjs`
 ```powershell
 node tests/document-model.cjs       # 75: units, coordinates, nested transforms, snapping, pages, serialization
 node tests/document-layout.cjs      # 32: layout engine, nesting, re-parenting, presets
-node tests/document-structure.cjs   # 42: structure, dynamic text, TOC, masters, templates, spreads
+node tests/document-structure.cjs   # 77: structure, dynamic text, TOC, masters, templates, spreads
 node tests/document-ui.cjs          # 42: Playwright, needs a build (port 4176)
 node tests/document-pdf.cjs         # 15: Playwright print → PDF page sizes, fonts, links, bookmarks (port 4177)
 npm run test:document-electron      # 5: real Electron export, A4 + A3 landscape in one PDF

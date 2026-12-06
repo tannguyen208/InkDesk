@@ -1,7 +1,7 @@
 {
   "name": "inkdesk",
   "productName": "InkDesk",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Desktop-only transparent annotation with a compact floating dock",
   "author": "InkDesk",
   "license": "MIT",
@@ -31,6 +31,7 @@
     "icons": "electron scripts/make-icons.cjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "electron-updater": "6.8.11",
     "koffi": "3.3.8"
   },

@@ -104,6 +104,25 @@ contextBridge.exposeInMainWorld('inkdesk', {
       ipcRenderer.on('manuals:export-progress', fn);
       return () => ipcRenderer.removeListener('manuals:export-progress', fn);
     },
+    // { manual | manualId, fileName } → TOON export of that one manual.
+    exportToon: (request = {}) => ipcRenderer.invoke('manuals:export-toon', request),
+    // Pick a .toon / .json file and add it as a new manual.
+    importToon: () => ipcRenderer.invoke('manuals:import-toon'),
+    // Generate with AI (Claude → manual spec in TOON). The key stays in main.
+    ai: {
+      status: () => ipcRenderer.invoke('manuals:ai-status'),
+      configure: (update) => ipcRenderer.invoke('manuals:ai-configure', update),
+      pickSources: () => ipcRenderer.invoke('manuals:ai-pick-sources'),
+      generate: (request) => ipcRenderer.invoke('manuals:ai-generate', request),
+      generatePage: (request) => ipcRenderer.invoke('manuals:ai-generate-page', request),
+      cancel: (requestId) => ipcRenderer.invoke('manuals:ai-cancel', String(requestId)),
+      saveToon: (request) => ipcRenderer.invoke('manuals:ai-save-toon', request),
+      onProgress: (callback) => {
+        const fn = (_event, progress) => callback(progress);
+        ipcRenderer.on('manuals:ai-progress', fn);
+        return () => ipcRenderer.removeListener('manuals:ai-progress', fn);
+      },
+    },
     openExported: (filePath, reveal = false) =>
       ipcRenderer.invoke('manuals:export-open', String(filePath), reveal === true),
     printJob: (jobId) => ipcRenderer.invoke('manuals:print-job', String(jobId)),

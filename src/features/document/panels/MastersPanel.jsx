@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
 import { useDt } from '../i18n.js';
 import { MASTER_TYPES } from '../model/schema.js';
-import { PAGE_TEMPLATES, TEMPLATE_IDS } from '../model/templates.js';
+import {
+  DEFAULT_MANUAL_STYLE,
+  MANUAL_STYLE_LIST,
+  MANUAL_STYLES,
+  PAGE_TEMPLATES,
+  TEMPLATE_IDS,
+} from '../model/templates.js';
 import Icon from '../../../shared/ui/Icon.jsx';
+import TemplateThumb from './TemplateThumb.jsx';
 
 /**
  * Master pages: create, edit (go to it on the canvas), rename, delete, and
@@ -178,6 +185,9 @@ export function MastersPanel({ masters, pages, activePage, inheritedSelected, ac
   );
 }
 
+/** Dropdown value that shows the general (non-manual) page templates. */
+const GENERAL = '__general';
+
 /** Page templates: add a page made from a template after the current page; save the current page as a template. */
 export function TemplatesPanel({
   custom,
@@ -186,35 +196,61 @@ export function TemplatesPanel({
   onSaveCurrent,
   onDeleteCustom,
   canSave,
+  style = null,
 }) {
   const dt = useDt();
   const [name, setName] = useState('');
+  // One dropdown picks what the grid shows: the manual templates in one of
+  // the styles (the manual's own style first), or the general pages.
+  const [choice, setChoice] = useState(
+    MANUAL_STYLES.includes(style) ? style : DEFAULT_MANUAL_STYLE,
+  );
+  const general = choice === GENERAL;
+  const ids = TEMPLATE_IDS.filter((id) =>
+    general ? !PAGE_TEMPLATES[id].group && id !== 'custom' : PAGE_TEMPLATES[id].group === 'manual',
+  );
+  const tplStyle = general ? null : choice;
   return (
     <section className="doc-templates" aria-label={dt('side.templates')}>
       <p className="doc-muted doc-pad doc-small">{dt('tpl.hint')}</p>
-      {[
-        ['manual', TEMPLATE_IDS.filter((id) => PAGE_TEMPLATES[id].group === 'manual')],
-        ['general', TEMPLATE_IDS.filter((id) => !PAGE_TEMPLATES[id].group && id !== 'custom')],
-      ].map(([group, ids]) => (
-        <section key={group} className="doc-libgroup">
-          <h3>{dt('tpl.group.' + group)}</h3>
-          <ul className="doc-presetgrid">
-            {ids.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  className="doc-preset"
-                  onClick={() => onAdd(id)}
-                  title={dt('tpl.' + id)}
-                >
-                  <TemplateThumb id={id} />
-                  <span>{dt('tpl.' + id)}</span>
-                </button>
-              </li>
+      <section className="doc-libgroup">
+        <label className="doc-tplstyles">
+          <span>{dt('tpl.style')}</span>
+          <select value={choice} onChange={(e) => setChoice(e.target.value)}>
+            <optgroup label={dt('tpl.styleGroup.other')}>
+              <option value={GENERAL}>{dt('tpl.group.general')}</option>
+            </optgroup>
+            {[
+              ['base', MANUAL_STYLE_LIST.filter((st) => !st.source)],
+              ['examples', MANUAL_STYLE_LIST.filter((st) => st.source)],
+            ].map(([key, list]) => (
+              <optgroup key={key} label={dt('tpl.styleGroup.' + key)}>
+                {list.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.source ? st.name : dt('tpl.style.' + st.id)}
+                  </option>
+                ))}
+              </optgroup>
             ))}
-          </ul>
-        </section>
-      ))}
+          </select>
+        </label>
+        <h3>{dt(general ? 'tpl.group.general' : 'tpl.group.manual')}</h3>
+        <ul className="doc-presetgrid">
+          {ids.map((id) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="doc-preset"
+                onClick={() => onAdd(id, tplStyle)}
+                title={dt('tpl.' + id)}
+              >
+                <TemplateThumb id={id} style={tplStyle} />
+                <span>{dt('tpl.' + id)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="doc-libgroup">
         <h3>{dt('tpl.custom')}</h3>
         <ul className="doc-presetgrid">
@@ -265,40 +301,5 @@ export function TemplatesPanel({
         </form>
       </section>
     </section>
-  );
-}
-
-function TemplateThumb({ id }) {
-  const items = PAGE_TEMPLATES[id].items;
-  return (
-    <svg viewBox="0 0 210 297" className="doc-presetsvg doc-tplsvg" aria-hidden="true">
-      <rect x="0" y="0" width="210" height="297" className="is-sheet" />
-      {items.map((it, i) =>
-        it.kind === 'text' ? (
-          <rect
-            key={i}
-            x={it.x}
-            y={it.y}
-            width={Math.min(170, (it.text.length * (it.fontSize || 14)) / 4)}
-            height={(it.fontSize || 14) / 2.5}
-            className="is-text"
-          />
-        ) : (
-          <rect
-            key={i}
-            x={it.x}
-            y={it.y}
-            width={it.w ?? 180}
-            height={it.h ?? 100}
-            className={`is-${it.kind}`}
-            style={
-              it.fill || it.stroke
-                ? { fill: it.fill || 'none', ...(it.stroke ? { stroke: it.stroke } : {}) }
-                : undefined
-            }
-          />
-        ),
-      )}
-    </svg>
   );
 }

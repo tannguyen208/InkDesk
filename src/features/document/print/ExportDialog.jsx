@@ -5,8 +5,14 @@ import { DPI_OPTIONS, EXPORT_FORMATS, EXPORT_RANGES, exportPageIds } from '../mo
 import { flatten, numberNodes } from '../model/structure.js';
 import { encodeOptions } from './DocPrintPage.jsx';
 
+const fileSize = (bytes) =>
+  bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
 /**
- * Export as PDF or as one self-contained web page (HTML, desktop app only):
+ * Export as PDF, as one self-contained web page (HTML), or as the whole
+ * document's data in TOON text (both desktop app only). PDF/HTML options:
  * which pages (all, current, selected, a range, a chapter or a
  * section), image resolution, bookmarks, optional watermark. In the desktop
  * app the PDF is written by printToPDF; in a browser the print view opens and
@@ -40,6 +46,7 @@ export default function ExportDialog({
   const [bookmarks, setBookmarks] = useState(true);
   const [format, setFormat] = useState('pdf');
   const html = format === 'html';
+  const data = format === 'toon'; // whole document; page options do not apply
   const [state, setState] = useState({ status: 'idle' });
   useEffect(
     () =>
@@ -62,6 +69,16 @@ export default function ExportDialog({
   const count = exportPageIds(pages, structure, options, { activeId }).length;
   const run = async () => {
     const latest = (await beforeExport?.()) || record;
+    if (data) {
+      setState({ status: 'busy', stage: 'save-dialog' });
+      try {
+        const result = await api.exportToon({ manual: latest, fileName: title || 'document' });
+        setState(result.status === 'saved' ? { status: 'saved', ...result } : { status: 'idle' });
+      } catch (error) {
+        setState({ status: 'error', message: error.message });
+      }
+      return;
+    }
     if (api.canExport) {
       setState({ status: 'busy', stage: 'save-dialog' });
       try {
@@ -107,7 +124,7 @@ export default function ExportDialog({
                 name="export-format"
                 value={f}
                 checked={format === f}
-                disabled={f === 'html' && !api.canExport}
+                disabled={(f === 'html' && !api.canExport) || (f === 'toon' && !api.canExportToon)}
                 onChange={() => setFormat(f)}
               />
               <span>{dt('export.format.' + f)}</span>
@@ -115,91 +132,96 @@ export default function ExportDialog({
           ))}
         </fieldset>
         {html && <p className="doc-muted doc-small">{dt('export.htmlHint')}</p>}
-        {!api.canExport && <p className="doc-muted doc-small">{dt('export.htmlDesktop')}</p>}
-        {field(
-          dt('export.pages'),
-          <select value={range} onChange={(e) => setRange(e.target.value)}>
-            {EXPORT_RANGES.map((r) => (
-              <option
-                key={r}
-                value={r}
-                disabled={
-                  (r === 'selected' && pickedIds.length < 1) ||
-                  (r === 'chapter' && !chapters.length) ||
-                  (r === 'section' && !sections.length)
-                }
-              >
-                {dt('export.range.' + r)}
-              </option>
-            ))}
-          </select>,
-        )}
-        {range === 'range' && (
-          <div className="doc-row2">
+        {data && <p className="doc-muted doc-small">{dt('export.toonHint')}</p>}
+        {!data && (
+          <>
+            {!api.canExport && <p className="doc-muted doc-small">{dt('export.htmlDesktop')}</p>}
             {field(
-              dt('master.from'),
-              <input
-                type="number"
-                min={1}
-                max={pages.length}
-                value={from}
-                onChange={(e) => setFrom(Number(e.target.value))}
-              />,
+              dt('export.pages'),
+              <select value={range} onChange={(e) => setRange(e.target.value)}>
+                {EXPORT_RANGES.map((r) => (
+                  <option
+                    key={r}
+                    value={r}
+                    disabled={
+                      (r === 'selected' && pickedIds.length < 1) ||
+                      (r === 'chapter' && !chapters.length) ||
+                      (r === 'section' && !sections.length)
+                    }
+                  >
+                    {dt('export.range.' + r)}
+                  </option>
+                ))}
+              </select>,
+            )}
+            {range === 'range' && (
+              <div className="doc-row2">
+                {field(
+                  dt('master.from'),
+                  <input
+                    type="number"
+                    min={1}
+                    max={pages.length}
+                    value={from}
+                    onChange={(e) => setFrom(Number(e.target.value))}
+                  />,
+                )}
+                {field(
+                  dt('master.to'),
+                  <input
+                    type="number"
+                    min={1}
+                    max={pages.length}
+                    value={to}
+                    onChange={(e) => setTo(Number(e.target.value))}
+                  />,
+                )}
+              </div>
+            )}
+            {(range === 'chapter' || range === 'section') &&
+              field(
+                dt('export.range.' + range),
+                <select value={nodeId} onChange={(e) => setNodeId(e.target.value)}>
+                  <option value="">–</option>
+                  {(range === 'chapter' ? chapters : sections).map((f) => (
+                    <option key={f.node.id} value={f.node.id}>
+                      {numbers.get(f.node.id)?.number} {f.node.title}
+                    </option>
+                  ))}
+                </select>,
+              )}
+            {field(
+              dt('export.dpi'),
+              <select value={dpi} onChange={(e) => setDpi(Number(e.target.value))}>
+                {DPI_OPTIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {d} DPI
+                  </option>
+                ))}
+              </select>,
             )}
             {field(
-              dt('master.to'),
+              dt('export.watermark'),
               <input
-                type="number"
-                min={1}
-                max={pages.length}
-                value={to}
-                onChange={(e) => setTo(Number(e.target.value))}
+                type="text"
+                value={watermark}
+                maxLength={60}
+                placeholder={dt('export.watermarkHint')}
+                onChange={(e) => setWatermark(e.target.value)}
               />,
             )}
-          </div>
+            <label className="doc-toggle" hidden={html}>
+              <input
+                type="checkbox"
+                checked={bookmarks}
+                onChange={(e) => setBookmarks(e.target.checked)}
+              />
+              <span>{dt('export.bookmarks')}</span>
+            </label>
+            <p className="doc-muted doc-small">{dt('export.summary', { n: count })}</p>
+            {!api.canExport && <p className="doc-muted doc-small">{dt('export.browser')}</p>}
+          </>
         )}
-        {(range === 'chapter' || range === 'section') &&
-          field(
-            dt('export.range.' + range),
-            <select value={nodeId} onChange={(e) => setNodeId(e.target.value)}>
-              <option value="">–</option>
-              {(range === 'chapter' ? chapters : sections).map((f) => (
-                <option key={f.node.id} value={f.node.id}>
-                  {numbers.get(f.node.id)?.number} {f.node.title}
-                </option>
-              ))}
-            </select>,
-          )}
-        {field(
-          dt('export.dpi'),
-          <select value={dpi} onChange={(e) => setDpi(Number(e.target.value))}>
-            {DPI_OPTIONS.map((d) => (
-              <option key={d} value={d}>
-                {d} DPI
-              </option>
-            ))}
-          </select>,
-        )}
-        {field(
-          dt('export.watermark'),
-          <input
-            type="text"
-            value={watermark}
-            maxLength={60}
-            placeholder={dt('export.watermarkHint')}
-            onChange={(e) => setWatermark(e.target.value)}
-          />,
-        )}
-        <label className="doc-toggle" hidden={html}>
-          <input
-            type="checkbox"
-            checked={bookmarks}
-            onChange={(e) => setBookmarks(e.target.checked)}
-          />
-          <span>{dt('export.bookmarks')}</span>
-        </label>
-        <p className="doc-muted doc-small">{dt('export.summary', { n: count })}</p>
-        {!api.canExport && <p className="doc-muted doc-small">{dt('export.browser')}</p>}
         {state.status === 'busy' && (
           <p role="status">{dt('export.stage.' + (state.stage || 'layout'))}</p>
         )}
@@ -210,13 +232,23 @@ export default function ExportDialog({
         )}
         {state.status === 'saved' && (
           <p role="status">
-            {dt('export.saved', { n: state.pages })}{' '}
+            {state.format === 'toon'
+              ? dt('export.toonSaved', {
+                  size: fileSize(state.bytes),
+                  saved: Math.max(0, Math.round((1 - state.bytes / state.jsonBytes) * 100)),
+                })
+              : dt('export.saved', { n: state.pages })}{' '}
             <button
               type="button"
               className="doc-linkbtn"
-              onClick={() => api.openExported(state.filePath, false)}
+              // A .toon file has no app to open it on most PCs: show it instead.
+              onClick={() =>
+                api
+                  .openExported(state.filePath, state.format === 'toon')
+                  .catch((error) => setState({ status: 'error', message: error.message }))
+              }
             >
-              {dt('export.open')}
+              {dt(state.format === 'toon' ? 'export.reveal' : 'export.open')}
             </button>
           </p>
         )}
@@ -227,7 +259,7 @@ export default function ExportDialog({
           <button
             type="button"
             className="doc-btn doc-btn--primary"
-            disabled={!count || state.status === 'busy'}
+            disabled={(!data && !count) || state.status === 'busy'}
             onClick={run}
           >
             {dt('export.run')}

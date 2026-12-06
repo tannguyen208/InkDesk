@@ -1,10 +1,17 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useMt } from '../i18n.js';
-import { MANUAL_STARTERS } from '../../document/model/templates.js';
+import {
+  DEFAULT_MANUAL_STYLE,
+  MANUAL_STARTERS,
+  MANUAL_STYLE_LIST,
+  MANUAL_STYLES,
+} from '../../document/model/templates.js';
+import TemplateThumb from '../../document/panels/TemplateThumb.jsx';
 
 /** The page sets a new manual can start with; '' = one blank page. */
 export const STARTER_CHOICES = ['manual', 'manual-compact', 'manual-quick', ''];
 const KEY = 'inkdesk.newManualStarter';
+const STYLE_KEY = 'inkdesk.newManualStyle';
 const label = { manual: 'full', 'manual-compact': 'compact', 'manual-quick': 'quick', '': 'blank' };
 
 const remembered = () => {
@@ -16,12 +23,35 @@ const remembered = () => {
   }
 };
 
-/** Modal that picks the starter page set of a new manual (built on <dialog>). */
+const rememberedStyle = () => {
+  try {
+    const v = localStorage.getItem(STYLE_KEY);
+    return MANUAL_STYLES.includes(v) ? v : DEFAULT_MANUAL_STYLE;
+  } catch {
+    return DEFAULT_MANUAL_STYLE;
+  }
+};
+
+/**
+ * Modal that picks the starter page set and the style (the look of the
+ * template pages) of a new manual (built on <dialog>).
+ */
 export default function NewManualDialog({ onCreate, onCancel }) {
   const mt = useMt();
   const ref = useRef(null);
   const titleId = useId();
+  const styleId = useId();
   const [choice, setChoice] = useState(remembered);
+  const [style, setStyle] = useState(rememberedStyle);
+  const [filter, setFilter] = useState('');
+  const styleName = (s) => (s.source ? s.name : mt(`newManual.style.${s.id}`));
+  const query = filter.trim().toLowerCase();
+  const shown = MANUAL_STYLE_LIST.filter(
+    (s) =>
+      !query ||
+      s.id === style ||
+      `${styleName(s)} ${s.id} ${s.layout}`.toLowerCase().includes(query),
+  );
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog.open) dialog.showModal();
@@ -30,10 +60,11 @@ export default function NewManualDialog({ onCreate, onCancel }) {
   const create = () => {
     try {
       localStorage.setItem(KEY, choice);
+      localStorage.setItem(STYLE_KEY, style);
     } catch {
       // Storage may be unavailable; the choice just isn't remembered.
     }
-    onCreate(choice || null);
+    onCreate(choice || null, style);
   };
   return (
     <dialog
@@ -76,6 +107,51 @@ export default function NewManualDialog({ onCreate, onCancel }) {
             </label>
           );
         })}
+      </div>
+      <div className="mc-styles__head">
+        <h3 id={styleId} className="mc-styles__title">
+          {mt('newManual.style')}
+          <span className="mc-starter__count">
+            {mt('newManual.styleCount', { n: MANUAL_STYLES.length })}
+          </span>
+        </h3>
+        <input
+          type="search"
+          className="mc-input mc-styles__filter"
+          value={filter}
+          placeholder={mt('newManual.styleFilter')}
+          aria-label={mt('newManual.styleFilter')}
+          onChange={(event) => setFilter(event.target.value)}
+        />
+      </div>
+      <div className="mc-styles" role="radiogroup" aria-labelledby={styleId}>
+        {shown.map((s) => (
+          <label
+            key={s.id}
+            className={`mc-style${style === s.id ? ' is-selected' : ''}`}
+            title={
+              s.source
+                ? mt('newManual.style.example', { name: s.name, source: s.source })
+                : mt(`newManual.style.${s.id}Text`)
+            }
+          >
+            <span className="mc-style__pages" aria-hidden="true">
+              <TemplateThumb id="jpCover" style={s.id} className="mc-style__thumb" />
+              <TemplateThumb id="jpStepsSplit" style={s.id} className="mc-style__thumb" />
+            </span>
+            <span className="mc-style__name">
+              <input
+                type="radio"
+                name="style"
+                value={s.id}
+                checked={style === s.id}
+                onChange={() => setStyle(s.id)}
+                onDoubleClick={create}
+              />
+              <span className="mc-style__label">{styleName(s)}</span>
+            </span>
+          </label>
+        ))}
       </div>
       <div className="mc-dialog__actions">
         <button type="button" className="mc-btn" onClick={onCancel}>

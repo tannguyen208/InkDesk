@@ -937,6 +937,23 @@
   fill: #94a3b8;
   stroke: none;
 }
+.doc-tplstyles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--mc-text-2);
+}
+.doc-tplstyles select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 3px 4px;
+  border: 1px solid var(--mc-border-input);
+  border-radius: 6px;
+  background: #fff;
+}
 .doc-presetsvg.doc-tplsvg {
   height: 64px;
 }
@@ -1108,4 +1125,95 @@
   width: 100%;
   padding: 0;
   margin-bottom: 4px;
+}
+
+/* ── Page tab → Generate with AI (panels/AiPageSection.jsx) ── */
+.doc-ai__key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.doc-ai__key input {
+  height: 28px;
+  border: 1px solid var(--mc-border-input);
+  border-radius: 6px;
+  padding: 0 7px;
+}
+.doc-ai__prompt {
+  border: 1px solid var(--mc-border-input);
+  border-radius: 6px;
+  padding: 6px 7px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+}
+.doc-ai__prompt:focus {
+  border-color: var(--mc-primary);
+}
+.doc-ai__sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.doc-ai__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 2px 0 7px;
+  border: 1px solid var(--mc-border);
+  border-radius: 11px;
+  font-size: 11px;
+}
+.doc-ai__chipname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doc-ai__chipx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mc-muted);
+  cursor: pointer;
+}
+.doc-ai__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mc-muted);
+}
+.doc-ai__spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--mc-border);
+  border-top-color: var(--mc-primary);
+  border-radius: 50%;
+  animation: doc-ai-spin 0.8s linear infinite;
+}
+@keyframes doc-ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-ai__spinner {
+    animation: none;
+  }
+}
+.doc-ai__error {
+  color: var(--mc-danger);
+}
+.doc-ai__actions {
+  display: flex;
+  justify-content: flex-end;
 }

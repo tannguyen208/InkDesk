@@ -43,6 +43,9 @@ const suites = process.argv.includes('--renderer')
       'document-layout',
       'document-structure',
       'html-export',
+      'toon',
+      'manual-spec',
+      'ai-generate',
     ];
 for (const suite of suites) {
   console.log(`\nTesting ${suite}`);

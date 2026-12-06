@@ -59,6 +59,7 @@ import {
   dataElementOf,
   documentData,
   nodeId,
+  pageContexts,
   setDocumentData,
 } from './model/structure.js';
 import {
@@ -77,11 +78,20 @@ import {
   templateItems,
 } from './model/templates.js';
 import { pageChildren } from './model/pageOps.js';
-import { makeFrame, rectElement, textElement } from './canvas/elements.js';
+import { makeFrame, rectElement, templateItemElement, textElement } from './canvas/elements.js';
 import { createStore } from './canvas/store.js';
 import DocumentCanvas from './canvas/DocumentCanvas.jsx';
 import PagesPanel from './panels/PagesPanel.jsx';
 import PageSettings from './panels/PageSettings.jsx';
+import AiPageSection from './panels/AiPageSection.jsx';
+import {
+  addSectionAfter,
+  imagesBottomMm,
+  newPageItems,
+  pageContentItems,
+  pageTextOf,
+  renameSectionOf,
+} from './model/aiPage.js';
 import TransformPanel from './panels/TransformPanel.jsx';
 import GridGuidesPanel from './panels/GridGuidesPanel.jsx';
 import DocumentSettings from './panels/DocumentSettings.jsx';
@@ -245,6 +255,7 @@ function Editor({ record }) {
         version: record.document.version,
         view: viewRef.current,
         components: componentsRef.current,
+        ...(record.document.style ? { style: record.document.style } : {}),
         ...(record.document.legacyManual ? { legacyManual: record.document.legacyManual } : {}),
       },
       scene: { elements, files },
@@ -759,35 +770,8 @@ function Editor({ record }) {
     for (const it of items) {
       const x = page.x + it.x * k,
         y = page.y + it.y * k;
-      if (it.kind === 'text')
-        out.push(
-          textElement({
-            id: elementId('el'),
-            x,
-            y,
-            text: it.text,
-            fontSize: it.fontSize || 14,
-            frameId: page.id,
-            strokeColor: it.color || '#1e1e1e',
-            lineHeight: it.lineHeight,
-          }),
-        );
-      else if (it.kind === 'rect')
-        out.push(
-          rectElement({
-            id: elementId('el'),
-            x,
-            y,
-            width: it.w * k,
-            height: it.h * k,
-            frameId: page.id,
-            backgroundColor: it.fill || 'transparent',
-            // Outlined boxes (callouts, frames) set `stroke`; filled bars
-            // keep a hairline in their own colour.
-            strokeColor: it.stroke || it.fill || '#1e1e1e',
-            strokeWidth: it.strokeWidth ?? 0.5,
-          }),
-        );
+      if (it.kind === 'text' || it.kind === 'rect')
+        out.push(templateItemElement(it, { id: elementId('el'), x, y, k, frameId: page.id }));
       else if (it.kind === 'placeholder') {
         const [spec] = buildPreset('placeholder', { x, y, k });
         out.push(
@@ -808,7 +792,11 @@ function Editor({ record }) {
    * Adds a page made from a template at `index` (structure nodes too: a
    * section goes under the last chapter). Returns { elements, id }.
    */
-  const templatePage = (els, templateId, { index, base, name, structure, title } = {}) => {
+  const templatePage = (
+    els,
+    templateId,
+    { index, base, name, structure, title, style = record.document.style } = {},
+  ) => {
     const t = PAGE_TEMPLATES[templateId];
     const r = addPage(els, {
       index,
@@ -829,7 +817,7 @@ function Editor({ record }) {
     const page = pagesOf(r.elements).find((p) => p.id === r.id);
     let next = [
       ...r.elements,
-      ...itemsToElements(templateItems(templateId, page.widthMm, page.heightMm), page),
+      ...itemsToElements(templateItems(templateId, page.widthMm, page.heightMm, style), page),
     ];
     const type = structure === undefined ? t.structure : structure;
     if (type) {
@@ -871,14 +859,128 @@ function Editor({ record }) {
     });
     requestAnimationFrame(() => fitAll());
   };
-  const addTemplatePage = (templateId) => {
+  const addTemplatePage = (templateId, style) => {
     const base = pages[activeIndex] || pages[pages.length - 1];
     const result = run((els) =>
       templatePage(els, templateId, {
         index: activeIndex >= 0 ? activeIndex + 1 : undefined,
         base,
+        ...(style ? { style } : {}),
       }),
     );
+    if (result?.id) {
+      apiRef.current.selection.clear();
+      setActivePageId(result.id);
+      requestAnimationFrame(() => fitPage(result.id));
+    }
+  };
+  // ── Generate page with AI (Page tab) ──
+  // What Claude sees about the active page: manual, chapter, page list, text.
+  const aiPageContext = (mode) => {
+    const els = apiRef.current?.getSceneElements() || snapshot.elements;
+    const list = pagesOf(els);
+    const ctx = activePage
+      ? pageContexts(
+          documentData(els).structure,
+          list.map((p) => p.id),
+        ).get(activePage.id)
+      : null;
+    return {
+      documentTitle: title,
+      product: record.product || '',
+      chapter: ctx?.chapter?.title || '',
+      pageName: ctx?.section?.title || activePage?.name || '',
+      pageText: mode === 'replace' && activePage ? pageTextOf(els, activePage.id) : '',
+      pages: list.map((p) => p.name),
+    };
+  };
+  // One undo step: a new content page after the active one, or the active
+  // page's own text replaced (images, drawings, shapes and {{…}} fields stay).
+  const applyAiPage = (page, mode) => {
+    const style = record.document.style;
+    const language = record.language;
+    const current = activePage;
+    if (!current) return;
+    if (mode === 'replace') {
+      run(
+        (els) => {
+          const p = pagesOf(els).find((x) => x.id === current.id);
+          if (!p) return els;
+          const bottom = imagesBottomMm(els, p, PX_PER_MM);
+          const field = (text) => /^\{\{[^}]*\}\}$/.test(text) && text !== '{{steps}}';
+          let next = els.map((e) =>
+            e.frameId === p.id &&
+            e.type === 'text' &&
+            !e.isDeleted &&
+            !e.containerId &&
+            !e.locked &&
+            !field(String(e.text).trim())
+              ? withChanges(e, { isDeleted: true })
+              : e,
+          );
+          const items = pageContentItems(page, {
+            style,
+            language,
+            top: bottom == null ? 46 : bottom + 5,
+            introAbove: bottom == null,
+          });
+          next = updatePage([...next, ...itemsToElements(items, p)], p.id, { name: page.title });
+          const data = documentData(next);
+          return setDocumentData(
+            next,
+            { ...data, structure: renameSectionOf(data.structure, p.id, page.title) },
+            makeDataElement,
+          );
+        },
+        { arrange: false },
+      );
+      return;
+    }
+    const result = run((els) => {
+      const list = pagesOf(els);
+      const index = list.findIndex((x) => x.id === current.id);
+      const r = addPage(els, {
+        index: index >= 0 ? index + 1 : undefined,
+        name: page.title,
+        makeFrame,
+        settings: {
+          paperSize: current.paperSize,
+          orientation: current.orientation,
+          widthMm: current.widthMm,
+          heightMm: current.heightMm,
+          margin: current.margin,
+          grid: current.grid,
+        },
+        position: lastPagePosition(list),
+      });
+      const p = pagesOf(r.elements).find((x) => x.id === r.id);
+      let next = [
+        ...r.elements,
+        ...itemsToElements(
+          newPageItems(page, { style, language, widthMm: p.widthMm, heightMm: p.heightMm }),
+          p,
+        ),
+      ];
+      const data = documentData(next);
+      const ctx = pageContexts(
+        data.structure,
+        list.map((x) => x.id),
+      ).get(current.id);
+      const node = {
+        id: nodeId(),
+        type: 'section',
+        title: page.title,
+        pageId: r.id,
+        collapsed: false,
+        children: [],
+      };
+      next = setDocumentData(
+        next,
+        { ...data, structure: addSectionAfter(data.structure, ctx, node) },
+        makeDataElement,
+      );
+      return { elements: next, id: r.id };
+    });
     if (result?.id) {
       apiRef.current.selection.clear();
       setActivePageId(result.id);
@@ -1352,6 +1454,7 @@ function Editor({ record }) {
             <TemplatesPanel
               custom={docData.templates}
               canSave={activeIndex >= 0}
+              style={record.document.style}
               onAdd={addTemplatePage}
               onAddCustom={addCustomTemplate}
               onSaveCurrent={saveTemplate}
@@ -1477,6 +1580,13 @@ function Editor({ record }) {
             )}
             {tab === 'page' && (
               <PageSettings page={activePage} unit={view.unit} onChange={updateActive} />
+            )}
+            {tab === 'page' && activePage && !activePage.master && (
+              <AiPageSection
+                language={record.language}
+                context={aiPageContext}
+                onApply={applyAiPage}
+              />
             )}
             {tab === 'transform' && (
               <TransformPanel selection={selection} unit={view.unit} actions={transformActions} />

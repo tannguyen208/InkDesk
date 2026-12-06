@@ -26,6 +26,7 @@ import {
   round,
 } from './units.js';
 import { normalizeGuide } from './guides.js';
+import { EXAMPLE_STYLES } from './manualStyles.js';
 
 export const DOC_VERSION = 1;
 export const DOC_KIND = 'document';
@@ -296,6 +297,19 @@ export const surfacesOf = (elements) => [...pagesOf(elements), ...mastersOf(elem
  */
 export const MANUAL_STARTER_KINDS = ['manual', 'manual-compact', 'manual-quick'];
 
+/**
+ * Looks a manual's template pages are drawn in (MANUAL_STYLES in
+ * model/templates.js: four base styles, then one per ppt-master example deck);
+ * a record without one uses the default (editorial).
+ */
+export const MANUAL_STYLE_KINDS = [
+  'editorial',
+  'swiss',
+  'blueprint',
+  'soft',
+  ...EXAMPLE_STYLES.map((s) => s.id),
+];
+
 /** A new builder record for the manual store; `elements` holds its first page(s). */
 export function createDocumentRecord({
   id,
@@ -304,6 +318,7 @@ export function createDocumentRecord({
   language = 'ja',
   elements = [],
   starter = null,
+  style = null,
 }) {
   return {
     schemaVersion: 1,
@@ -332,6 +347,7 @@ export function createDocumentRecord({
       view: normalizeView(null),
       components: [],
       ...(MANUAL_STARTER_KINDS.includes(starter) ? { starter } : {}),
+      ...(MANUAL_STYLE_KINDS.includes(style) ? { style } : {}),
     },
     scene: { elements, files: {} },
   };
@@ -357,6 +373,8 @@ export function normalizeDocumentSettings(raw) {
     ),
     // The editor builds this starter page set on first open.
     ...(MANUAL_STARTER_KINDS.includes(raw?.starter) ? { starter: raw.starter } : {}),
+    // The look of the manual's template pages.
+    ...(MANUAL_STYLE_KINDS.includes(raw?.style) ? { style: raw.style } : {}),
     // A manual converted from the old chapter / page format keeps its source.
     ...(raw?.legacyManual && typeof raw.legacyManual === 'object'
       ? { legacyManual: raw.legacyManual }

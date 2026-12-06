@@ -138,11 +138,14 @@ export function rectElement({
   strokeColor = '#1e1e1e',
   strokeWidth = 1,
   customData,
+  round = false,
+  shape = 'rectangle',
+  locked = false,
 }) {
   const [e] = convertToExcalidrawElements(
     [
       {
-        type: 'rectangle',
+        type: shape === 'ellipse' ? 'ellipse' : 'rectangle',
         id,
         x,
         y,
@@ -153,13 +156,57 @@ export function rectElement({
         strokeWidth,
         fillStyle: 'solid',
         roughness: 0,
-        roundness: null,
+        roundness: round ? { type: 3 } : null,
         customData,
       },
     ],
     { regenerateIds: false },
   );
-  return { ...e, x, y, width, height, frameId };
+  return { ...e, x, y, width, height, frameId, ...(locked ? { locked: true } : {}) };
+}
+
+/** Template text fonts (item.font); unset = the document font. */
+export const ITEM_FONTS = {
+  sans: FONT_FAMILY['Liberation Sans'],
+  display: FONT_FAMILY['Lilita One'],
+  mono: FONT_FAMILY.Cascadia,
+};
+
+/**
+ * A page-template text or rect item (model/templates.js, mm) as a drawing
+ * element at x, y (px); k = px per mm. Other kinds return null.
+ */
+export function templateItemElement(it, { id, x, y, k, frameId }) {
+  if (it.kind === 'text')
+    return textElement({
+      id,
+      x,
+      y,
+      text: it.text,
+      fontSize: it.fontSize || 14,
+      frameId,
+      strokeColor: it.color || '#1e1e1e',
+      lineHeight: it.lineHeight,
+      fontFamily: ITEM_FONTS[it.font],
+    });
+  if (it.kind === 'rect')
+    return rectElement({
+      id,
+      x,
+      y,
+      width: it.w * k,
+      height: it.h * k,
+      frameId,
+      backgroundColor: it.fill || 'transparent',
+      // Outlined boxes (callouts, frames) set `stroke`; filled shapes keep a
+      // hairline in their own colour.
+      strokeColor: it.stroke || it.fill || '#1e1e1e',
+      strokeWidth: it.strokeWidth ?? 0.5,
+      round: !!it.round,
+      shape: it.shape,
+      locked: !!it.locked,
+    });
+  return null;
 }
 
 export { withInkdesk };

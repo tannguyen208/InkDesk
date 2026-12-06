@@ -13,6 +13,7 @@ const {
   clipboard,
   ClipboardItem,
   protocol,
+  safeStorage,
 } = require('electron');
 const captureRegion = require('./capture.cjs');
 const { LIVE_ZOOM_ENABLED } = require('./zoom-modes.cjs');
@@ -446,6 +447,13 @@ else {
         isTrusted: (event) => event.sender === win.webContents,
         openWindow: () => openManuals(),
         exporter,
+        // Generate with AI: Claude writes a manual spec in TOON.
+        ai: require('./ai-generate.cjs')({
+          dialog,
+          app,
+          safeStorage,
+          parentWindow: () => win,
+        }),
       });
     }
     tray = new Tray(icon);
