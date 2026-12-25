@@ -1,9 +1,9 @@
 {
   "name": "inkdesk",
   "productName": "InkDesk",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Desktop-only transparent annotation with a compact floating dock",
-  "author": "InkDesk",
+  "author": "TanNA",
   "license": "MIT",
   "type": "module",
   "main": "electron/main.cjs",

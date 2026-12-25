@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import ListingShape from './ListingShape.jsx';
 import CompactOptions from '../../../shared/ui/CompactOptions.jsx';
 import SettingsIcon from '../../../shared/ui/SettingsIcon.jsx';
+import Icon from '../../../shared/ui/Icon.jsx';
 import {
   ARROWHEAD_ICONS,
   CONNECTOR_ICONS,
@@ -169,7 +170,7 @@ export function PresetPicker({ listing, onClose }) {
                 title={fav ? st('unfavorite') : st('favorite')}
                 onClick={() => listing.toggleFavorite(preset.id)}
               >
-                {fav ? '★' : '☆'}
+                <Icon type="star" size={12} className={fav ? 'is-filled' : ''} />
               </button>
             </div>
           );
@@ -509,7 +510,8 @@ export default function SmartListingPanel({ listing }) {
           title={st('newGroup') + ' · Shift+N'}
           onClick={listing.newGroup}
         >
-          + {st('newGroup')}
+          <Icon type="plus" size={12} />
+          {st('newGroup')}
         </button>
         <button
           type="button"
@@ -517,7 +519,8 @@ export default function SmartListingPanel({ listing }) {
           title={st('reindex') + ' · R'}
           onClick={listing.reindex}
         >
-          ↻ {st('reindex')}
+          <Icon type="renumber" size={12} />
+          {st('reindex')}
         </button>
       </div>
       <button
@@ -526,7 +529,8 @@ export default function SmartListingPanel({ listing }) {
         aria-expanded={more}
         onClick={() => setMore((v) => !v)}
       >
-        {st('more')} {more ? '▴' : '▾'}
+        {st('more')}
+        <Icon type={more ? 'collapse' : 'expand'} size={12} />
       </button>
       {more && (
         <div className="sl-grid">

@@ -278,6 +278,8 @@ else {
     let snipActive = false;
     // The Listing tool is active: Esc exits the tool instead of hiding.
     let listingActive = false;
+    // The radial tool menu (hold the middle button) is open: Esc closes it.
+    let radialActive = false;
     Menu.setApplicationMenu(null);
     let display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     win = new BrowserWindow({
@@ -357,6 +359,11 @@ else {
         if (snipActive && !win.isDestroyed() && !visibility.isHidden()) {
           snipActive = false;
           win.webContents.send('command', { type: 'cancel-snip' });
+          return;
+        }
+        if (radialActive && !win.isDestroyed() && !visibility.isHidden()) {
+          radialActive = false;
+          win.webContents.send('command', { type: 'close-radial' });
           return;
         }
         if (listingActive && !win.isDestroyed() && !visibility.isHidden()) {
@@ -689,6 +696,9 @@ else {
     });
     ipcMain.on('listing:active', (_event, value) => {
       listingActive = value === true;
+    });
+    ipcMain.on('radial:active', (_event, value) => {
+      radialActive = value === true;
     });
     // Window snip targets in overlay DIP coordinates, topmost first.
     ipcMain.handle('snip:windows', () => {

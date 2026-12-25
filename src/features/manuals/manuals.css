@@ -3,9 +3,54 @@
    it never changes the overlay's ordered app/styles/index.css cascade; no
    html/body rules here (the overlay must stay transparent).
    Tokens: docs/manual-cms/handoff.md §4. */
+/* Warm dark (DESIGN.md): the overlay's radial-menu material. Paper (pages,
+   thumbnails, print) re-declares the light values below. */
 :root {
+  --mc-bg-app: #161614;
+  --mc-bg-surface: #1f1e1b;
+  --mc-bg-raised: #262521;
+  --mc-bg-hover: #2e2d28;
+  --mc-bg-sunken: #191816;
+  --mc-border: #3b3933;
+  --mc-border-row: #2f2e29;
+  --mc-border-input: #48453d;
+  --mc-text: #f1e6cc;
+  --mc-text-2: #ddd2b9;
+  --mc-muted: #b0a68e;
+  --mc-primary: #f1e6cc;
+  --mc-primary-strong: #fff3d6;
+  --mc-primary-soft: #36332c;
+  --mc-on-primary: #1b1a17;
+  --mc-annotation-red: #d92d20;
+  --mc-annotation-orange: #e8720c;
+  --mc-warning-bg: #3a3020;
+  --mc-warning-text: #f5cf86;
+  --mc-hint-bg: #2a2823;
+  --mc-hint-text: #e6d9b8;
+  --mc-success-bg: #1d3328;
+  --mc-success-text: #84e2b5;
+  --mc-draft-bg: #3a3020;
+  --mc-draft-text: #f5cf86;
+  --mc-danger: #ff7a70;
+  --mc-paper: #ffffff;
+  --mc-font-ui: Inter, 'Noto Sans JP', 'Segoe UI', sans-serif;
+  --mc-font-jp: 'Noto Sans JP', Inter, 'Yu Gothic UI', sans-serif;
+  --mc-radius: 8px;
+  --mc-radius-card: 12px;
+  --mc-focus: 0 0 0 3px rgba(241, 230, 204, 0.35);
+}
+/* Paper stays paper: page previews, page editors, thumbnails and print. */
+.mc-print,
+.mc-scaledpage,
+.mc-fixedpage,
+.mc-minia4,
+.mc-preview .pg-page {
+  color-scheme: light;
   --mc-bg-app: #f4f5f7;
   --mc-bg-surface: #ffffff;
+  --mc-bg-raised: #ffffff;
+  --mc-bg-hover: #f5f6f8;
+  --mc-bg-sunken: #f0f1f4;
   --mc-border: #e3e6eb;
   --mc-border-row: #eef0f3;
   --mc-border-input: #d5dae1;
@@ -15,8 +60,7 @@
   --mc-primary: #2457d6;
   --mc-primary-strong: #1a43a8;
   --mc-primary-soft: #eaf0fd;
-  --mc-annotation-red: #d92d20;
-  --mc-annotation-orange: #e8720c;
+  --mc-on-primary: #ffffff;
   --mc-warning-bg: #fff6e5;
   --mc-warning-text: #6b4200;
   --mc-hint-bg: #eef4ff;
@@ -26,10 +70,6 @@
   --mc-draft-bg: #fff4dc;
   --mc-draft-text: #7a4b00;
   --mc-danger: #b42318;
-  --mc-font-ui: Inter, 'Noto Sans JP', 'Segoe UI', sans-serif;
-  --mc-font-jp: 'Noto Sans JP', Inter, 'Yu Gothic UI', sans-serif;
-  --mc-radius: 8px;
-  --mc-radius-card: 10px;
   --mc-focus: 0 0 0 3px rgba(36, 87, 214, 0.35);
 }
 
@@ -45,7 +85,7 @@
   overflow: auto;
   background: var(--mc-bg-app);
   outline: none;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 .mc-root {
@@ -156,18 +196,18 @@
 }
 .mc-nav__item[aria-disabled='true'] {
   cursor: default;
-  opacity: 0.75;
+  opacity: 0.45;
 }
 .mc-nav__item.is-active {
-  background: var(--mc-primary-soft);
-  color: var(--mc-primary-strong);
+  background: var(--mc-primary);
+  color: var(--mc-on-primary);
   font-weight: 600;
 }
 .mc-avatar {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #dce4f8;
+  background: var(--mc-primary-soft);
   color: var(--mc-primary-strong);
   display: flex;
   align-items: center;
@@ -228,7 +268,7 @@
   white-space: nowrap;
 }
 .mc-btn:hover:not(:disabled) {
-  background: #f7f8fa;
+  background: var(--mc-bg-hover);
 }
 .mc-btn:disabled {
   opacity: 0.55;
@@ -237,7 +277,7 @@
 .mc-btn--primary {
   background: var(--mc-primary);
   border-color: var(--mc-primary);
-  color: #ffffff;
+  color: var(--mc-on-primary);
   font-weight: 600;
 }
 .mc-btn--primary:hover:not(:disabled) {
@@ -246,11 +286,11 @@
 .mc-btn--danger {
   background: var(--mc-danger);
   border-color: var(--mc-danger);
-  color: #ffffff;
+  color: var(--mc-on-primary);
   font-weight: 600;
 }
 .mc-btn--danger:hover:not(:disabled) {
-  background: #912018;
+  background: #ff958d;
 }
 .mc-iconbtn {
   width: 32px;
@@ -266,7 +306,7 @@
 }
 .mc-iconbtn:hover,
 .mc-iconbtn[aria-expanded='true'] {
-  background: #eef0f3;
+  background: var(--mc-bg-hover);
   color: var(--mc-text);
 }
 
@@ -369,7 +409,7 @@
   border-bottom: none;
 }
 .mc-table tbody tr:hover td {
-  background: #fafbfc;
+  background: var(--mc-bg-hover);
 }
 .mc-table .mc-num {
   font-variant-numeric: tabular-nums;
@@ -473,10 +513,10 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  background: var(--mc-bg-surface);
+  background: var(--mc-bg-raised);
   border: 1px solid var(--mc-border);
   border-radius: var(--mc-radius);
-  box-shadow: 0 8px 24px rgba(27, 31, 36, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
   text-align: left;
 }
 .mc-menu__item {
@@ -503,9 +543,10 @@
 .mc-dialog {
   width: min(440px, calc(100vw - 32px));
   padding: 24px;
-  border: none;
-  border-radius: 12px;
-  box-shadow: 0 20px 48px rgba(27, 31, 36, 0.24);
+  border: 1px solid var(--mc-border);
+  border-radius: 14px;
+  background: var(--mc-bg-surface);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.53);
   font-family: var(--mc-font-ui);
   font-size: 13px;
   color: var(--mc-text);
@@ -517,7 +558,7 @@
   display: none;
 }
 .mc-dialog::backdrop {
-  background: rgba(27, 31, 36, 0.4);
+  background: rgba(0, 0, 0, 0.6);
 }
 .mc-dialog .mc-muted {
   line-height: 1.6;
@@ -541,9 +582,9 @@
 .mc-toast {
   padding: 10px 16px;
   border-radius: var(--mc-radius);
-  background: #1b1f24;
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(27, 31, 36, 0.24);
+  background: var(--mc-bg-raised);
+  color: var(--mc-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.53);
   max-width: min(560px, calc(100vw - 32px));
 }
 .mc-toast--error {
@@ -587,7 +628,7 @@
   min-width: 0;
 }
 .mc-crumbs__sep {
-  color: #8a929c;
+  color: var(--mc-muted);
 }
 .mc-crumbs__link {
   color: var(--mc-muted);
@@ -607,7 +648,7 @@
 .mc-pill {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #f0f1f4;
+  background: var(--mc-bg-sunken);
   color: var(--mc-muted);
   font-size: 11px;
   font-weight: 600;
@@ -642,7 +683,7 @@
   min-width: 72px;
 }
 .mc-savestatus.is-saved {
-  color: #3d7a4f;
+  color: var(--mc-success-text);
 }
 .mc-savestatus.is-error {
   color: var(--mc-danger);
@@ -779,7 +820,7 @@
   color: var(--mc-muted);
 }
 .mc-row:hover {
-  background: #f5f6f8;
+  background: var(--mc-bg-hover);
 }
 .mc-row.is-selected {
   background: var(--mc-primary-soft);
@@ -816,7 +857,7 @@
   padding: 0;
 }
 .mc-row__toggle:hover {
-  background: #e9ecf0;
+  background: var(--mc-bg-hover);
 }
 .mc-row__no {
   color: var(--mc-primary);
@@ -845,9 +886,9 @@
 .mc-row__badge {
   padding: 1px 6px;
   border-radius: 4px;
-  background: #f0f1f4;
+  background: var(--mc-bg-sunken);
   color: var(--mc-muted);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -900,8 +941,8 @@
 .mc-addpage {
   margin-top: 8px;
   height: 34px;
-  border: 1px dashed #c9ced6;
-  background: #fafbfc;
+  border: 1px dashed var(--mc-border-input);
+  background: var(--mc-bg-hover);
   border-radius: var(--mc-radius);
   color: var(--mc-text-2);
   font-weight: 500;
@@ -934,8 +975,8 @@
   overflow: hidden;
   border-radius: 2px;
   box-shadow:
-    0 1px 3px rgba(16, 24, 40, 0.08),
-    0 8px 24px rgba(16, 24, 40, 0.08);
+    0 1px 3px rgba(0, 0, 0, 0.24),
+    0 8px 24px rgba(0, 0, 0, 0.24);
   background: #ffffff;
 }
 
@@ -954,7 +995,7 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  background: #f0f1f4;
+  background: var(--mc-bg-sunken);
   border-radius: var(--mc-radius);
   flex: none;
 }
@@ -969,8 +1010,8 @@
   white-space: nowrap;
 }
 .mc-tab[aria-selected='true'] {
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+  background: var(--mc-bg-raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.36);
   font-weight: 600;
   color: var(--mc-text);
 }
@@ -1015,7 +1056,7 @@
   border: 1px solid var(--mc-border-input);
   border-radius: 6px;
   padding: 0 8px;
-  background: #ffffff;
+  background: var(--mc-bg-raised);
   color: var(--mc-text);
   min-width: 0;
   width: 100%;
@@ -1049,7 +1090,7 @@
   align-items: center;
   justify-content: center;
   color: var(--mc-muted);
-  background: #fafbfc;
+  background: var(--mc-bg-hover);
 }
 .mc-logo__preview img {
   max-width: 56px;
@@ -1065,7 +1106,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--mc-bg-surface);
   box-shadow: 0 0 0 1px var(--mc-border-input);
   cursor: pointer;
   padding: 0;
@@ -1102,7 +1143,7 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  background: #f0f1f4;
+  background: var(--mc-bg-sunken);
   border-radius: 9px;
 }
 .mc-tool {
@@ -1120,11 +1161,11 @@
   cursor: pointer;
 }
 .mc-tool:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--mc-bg-raised);
 }
 .mc-tool[aria-pressed='true'] {
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+  background: var(--mc-bg-raised);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.36);
   color: var(--mc-text);
   font-weight: 600;
 }
@@ -1143,7 +1184,7 @@
   border-radius: 50%;
   background: var(--mc-annotation-red);
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1164,7 +1205,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--mc-bg-surface);
   box-shadow: 0 0 0 1px var(--mc-border-input);
   padding: 0;
   cursor: pointer;
@@ -1176,7 +1217,7 @@
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--mc-border);
-  background: #ffffff;
+  background: var(--mc-bg-raised);
   border-radius: 7px;
   color: var(--mc-text-2);
   display: inline-flex;
@@ -1190,8 +1231,8 @@
   color: var(--mc-primary);
 }
 .mc-toolbtn--future {
-  border: 1px dashed #b9c4dd;
-  background: #f5f8ff;
+  border: 1px dashed var(--mc-border-input);
+  background: var(--mc-bg-sunken);
   color: var(--mc-primary);
   font-weight: 500;
 }
@@ -1215,7 +1256,7 @@
   overflow-wrap: anywhere;
 }
 .mc-rich:hover {
-  box-shadow: 0 0 0 1pt #c9d6f5;
+  box-shadow: 0 0 0 1pt rgba(36, 87, 214, 0.35);
 }
 .mc-rich:focus {
   box-shadow: 0 0 0 1.5pt var(--mc-primary);
@@ -1223,7 +1264,7 @@
 }
 .mc-rich:empty::before {
   content: attr(data-placeholder);
-  color: #a3aab4;
+  color: var(--mc-muted);
   font-weight: 400;
   pointer-events: none;
 }
@@ -1248,7 +1289,7 @@
   min-height: 1.8em;
 }
 .pg-marker--step.is-unlinked {
-  background: #ffffff;
+  background: var(--mc-bg-raised);
   color: var(--pg-red);
   box-shadow: inset 0 0 0 1.5pt var(--pg-red);
   opacity: 0.8;
@@ -1269,10 +1310,10 @@
   display: none;
   gap: calc(2 * var(--mc-ui));
   padding: calc(2 * var(--mc-ui));
-  background: #ffffff;
+  background: var(--mc-bg-raised);
   border: var(--mc-ui) solid var(--mc-border);
   border-radius: calc(6 * var(--mc-ui));
-  box-shadow: 0 calc(2 * var(--mc-ui)) calc(8 * var(--mc-ui)) rgba(16, 24, 40, 0.12);
+  box-shadow: 0 calc(2 * var(--mc-ui)) calc(8 * var(--mc-ui)) rgba(0, 0, 0, 0.36);
   font-family: var(--mc-font-ui);
   z-index: 2;
 }
@@ -1340,7 +1381,7 @@
   padding: 0 calc(12 * var(--mc-ui));
   border: var(--mc-ui) solid var(--mc-border-input);
   border-radius: calc(6 * var(--mc-ui));
-  background: #ffffff;
+  background: var(--mc-bg-raised);
   color: var(--mc-text);
   font-family: var(--mc-font-ui);
   font-size: calc(12 * var(--mc-ui));
@@ -1404,17 +1445,17 @@
 .mc-chip {
   padding: 3px 8px;
   border-radius: 4px;
-  background: #f0f1f4;
+  background: var(--mc-bg-sunken);
   font-size: 11px;
   color: var(--mc-text-2);
 }
 .mc-btn--dangerline {
   align-self: flex-start;
   color: var(--mc-danger);
-  border-color: #f0c5c1;
+  border-color: rgba(255, 122, 112, 0.5);
 }
 .mc-btn--dangerline:hover:not(:disabled) {
-  background: #fdf1f0;
+  background: #3a2522;
 }
 
 /* Pagination measuring pass: laid out but never seen. */
@@ -1437,7 +1478,7 @@
 .mc-overflow {
   margin: 12px 20px 0;
   padding: 8px 12px;
-  border: 1px solid #f3d9a4;
+  border: 1px solid rgba(245, 207, 134, 0.35);
   background: var(--mc-warning-bg);
   color: var(--mc-warning-text);
   border-radius: var(--mc-radius);
@@ -1450,7 +1491,7 @@
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #e9ebef;
+  background: var(--mc-bg-app);
 }
 .mc-previewbar {
   display: flex;
@@ -1543,8 +1584,8 @@
   overflow: hidden;
   background: #ffffff;
   box-shadow:
-    0 1px 3px rgba(16, 24, 40, 0.1),
-    0 8px 24px rgba(16, 24, 40, 0.1);
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    0 8px 24px rgba(0, 0, 0, 0.3);
 }
 @media (max-width: 900px) {
   .mc-thumbs {
@@ -1667,8 +1708,8 @@
   margin-top: 1px;
 }
 .mc-issue--warning {
-  border: 1px solid #f3d9a4;
-  background: #fffbf2;
+  border: 1px solid rgba(245, 207, 134, 0.35);
+  background: var(--mc-warning-bg);
   color: var(--mc-warning-text);
 }
 .mc-issue .mc-linkbtn {
@@ -1718,10 +1759,10 @@
 .mc-shotbar__btn--primary {
   border-color: var(--mc-primary);
   background: var(--mc-primary);
-  color: #ffffff;
+  color: var(--mc-on-primary);
 }
 .mc-shotbar__btn--primary:hover {
-  color: #ffffff;
+  color: var(--mc-on-primary);
   background: var(--mc-primary-strong);
 }
 .mc-toolbtn--edit {
@@ -1804,7 +1845,7 @@
 }
 .mc-iconlink:hover {
   background: var(--mc-primary);
-  color: #ffffff;
+  color: var(--mc-on-primary);
 }
 .mc-btn svg {
   flex: none;
@@ -1944,7 +1985,7 @@
   padding: 10px 12px;
   border: 1px solid var(--mc-border);
   border-radius: 8px;
-  background: #fafbfc;
+  background: var(--mc-bg-sunken);
 }
 .mc-ai__keyform {
   display: flex;
@@ -1980,7 +2021,7 @@
   padding: 0 4px 0 8px;
   border: 1px solid var(--mc-border);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--mc-bg-raised);
 }
 .mc-ai__chipname {
   overflow: hidden;
@@ -2031,4 +2072,28 @@
   .mc-ai__spinner {
     animation: none;
   }
+}
+
+/* Filled buttons: ink on the cream/red fill. `.mc-root button { color: inherit }`
+   outranks the single-class rules, so restate it at that specificity. */
+.mc-root .mc-btn--primary,
+.mc-root .mc-btn--danger,
+.mc-root .mc-shotbar__btn--primary,
+.mc-root .mc-iconlink:hover,
+.mc-root .doc-btn--primary {
+  color: var(--mc-on-primary);
+}
+
+/* Row menus must escape the table card; it only needs horizontal scrolling
+   on narrow windows. */
+@media (min-width: 900px) {
+  .mc-tablewrap {
+    overflow: visible;
+  }
+}
+/* Builder checkboxes and radios in the warm-dark material. */
+.doc-root input[type='checkbox'],
+.doc-root input[type='radio'] {
+  accent-color: var(--mc-primary);
+  color-scheme: dark;
 }

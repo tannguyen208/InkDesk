@@ -9,7 +9,8 @@ import { PX_PER_MM, toMm, formatLength } from '../model/units.js';
 import { gridAxis, visibleStep, contentBox } from '../model/grid.js';
 
 export const RULER = 22;
-const WORKSPACE = '#e6e9ee';
+// Warm-dark chrome around white pages (DESIGN.md).
+const WORKSPACE = '#191816';
 const MARGIN_COLOR = '#d63d9a';
 const BLEED_COLOR = '#e5484d';
 const SAFE_COLOR = '#1f9d55';
@@ -167,7 +168,7 @@ export function drawBack(ctx, { pages, view, cam, width, height, activeId }) {
     ctx.fillRect(ox, oy, w, h);
     ctx.restore();
     if (page.id === activeId) {
-      ctx.strokeStyle = 'rgba(36, 87, 214, 0.55)';
+      ctx.strokeStyle = 'rgba(241, 230, 204, 0.75)';
       ctx.lineWidth = 2;
       ctx.strokeRect(ox - 1, oy - 1, w + 2, h + 2);
     }
@@ -208,7 +209,7 @@ export function drawBack(ctx, { pages, view, cam, width, height, activeId }) {
       }
     }
     // Page number under the sheet.
-    ctx.fillStyle = '#5b6470';
+    ctx.fillStyle = '#b0a68e';
     ctx.font = UI_FONT;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
@@ -376,10 +377,10 @@ export function rulerStep(pxPerUnit, minPx = 56) {
  * (relative to its ruler origin), the pointer position and the selection extent.
  */
 export function drawRuler(ctx, { axis, length, page, cam, unit, pointer, selection }) {
-  ctx.fillStyle = '#f7f8fa';
+  ctx.fillStyle = '#1f1e1b';
   if (axis === 'x') ctx.fillRect(0, 0, length, RULER);
   else ctx.fillRect(0, 0, RULER, length);
-  ctx.strokeStyle = '#c9ced6';
+  ctx.strokeStyle = '#3b3933';
   ctx.beginPath();
   if (axis === 'x') {
     ctx.moveTo(0, RULER - 0.5);
@@ -398,18 +399,18 @@ export function drawRuler(ctx, { axis, length, page, cam, unit, pointer, selecti
   const pageStart = axis === 'x' ? cam.x(page.x) : cam.y(page.y);
   const pageEnd = pageStart + (axis === 'x' ? page.width : page.height) * cam.zoom;
   // Page extent band.
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#2e2d28';
   if (axis === 'x') ctx.fillRect(pageStart, 0, pageEnd - pageStart, RULER - 1);
   else ctx.fillRect(0, pageStart, RULER - 1, pageEnd - pageStart);
   if (selection) {
     const a = axis === 'x' ? cam.x(selection.minX) : cam.y(selection.minY);
     const b = axis === 'x' ? cam.x(selection.maxX) : cam.y(selection.maxY);
-    ctx.fillStyle = 'rgba(36, 87, 214, 0.16)';
+    ctx.fillStyle = 'rgba(241, 230, 204, 0.18)';
     if (axis === 'x') ctx.fillRect(a, 0, b - a, RULER - 1);
     else ctx.fillRect(0, a, RULER - 1, b - a);
   }
-  ctx.strokeStyle = '#8a93a0';
-  ctx.fillStyle = '#4a525d';
+  ctx.strokeStyle = '#8c8471';
+  ctx.fillStyle = '#d9cdb2';
   ctx.font = UI_FONT;
   ctx.lineWidth = 1;
   const stepPx = step * pxPerUnit;

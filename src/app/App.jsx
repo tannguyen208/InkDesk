@@ -1,11 +1,13 @@
 import { ListingNotes } from '../features/listing/ListingNotes.jsx';
 import Icon from '../features/toolbar/ToolbarIcon.jsx';
+import RadialToolMenu from '../features/toolbar/RadialToolMenu.jsx';
 import {
   tools,
   extraTools,
   initialPosition,
   DOCK_TOP,
   toolForKeyEvent,
+  accentStyle,
 } from '../features/toolbar/toolbarConfig.js';
 import CoordinateOverlay from '../features/coordinates/CoordinateOverlay.jsx';
 import {
@@ -26,7 +28,15 @@ import {
 import { createSceneRecovery } from '../features/recovery/sceneRecovery.js';
 import './bootstrap.js';
 import { exportToBlob, exportToSvg } from '../features/drawing/export.js';
-import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 
 // Manual CMS: loaded on first use and shown as a full-window layer above the
 // drawing canvas (Manuals mode of the overlay window).
@@ -363,6 +373,11 @@ export default function App() {
     snapshotViewRef = useRef(IDENTITY_VIEW),
     snapshotPan = useRef(null);
   desktopSnapshotRef.current = desktopSnapshot;
+  // Radial tool menu: hold the middle button (wheel) still to open it at the pointer.
+  const [radial, setRadial] = useState(null);
+  const radialPick = useRef(null);
+  const pickRadial = useCallback((type) => radialPick.current?.(type), []);
+  const closeRadial = useCallback(() => setRadial(null), []);
   useEffect(() => {
     desktop
       ?.getZoomMode?.()
@@ -463,6 +478,7 @@ export default function App() {
           restoreRemoved().catch((error) => notify(error.message));
         if (command?.type === 'reset-overlay') resetOverlay();
         if (command?.type === 'suspend-overlay') suspendOverlay();
+        if (command?.type === 'close-radial') setRadial(null);
         if (command?.type === 'exit-listing')
           window.dispatchEvent(new Event('inkdesk:exit-listing'));
         if (command?.type === 'cancel-snip') {
@@ -663,11 +679,34 @@ export default function App() {
     // starts only after the pointer actually moves while the button is held.
     let middlePan = null,
       middleArmed = null;
+    // Holding the middle button without moving opens the radial tool menu;
+    // moving first keeps the existing middle-drag pan.
+    const RADIAL_HOLD_MS = 380;
+    let radialHold = null;
+    const cancelRadialHold = () => {
+      if (!radialHold) return;
+      clearTimeout(radialHold.timer);
+      radialHold = null;
+    };
     const middle = (event) => {
       if (event.target.closest?.('.layer-ui__wrapper,.popover,.Modal')) return;
       if (event.button === 1 || spacePanHeld.current) {
         event.preventDefault();
         event.stopImmediatePropagation();
+      }
+      if (event.type === 'pointerdown' && event.button === 1 && !staticImageRef.current) {
+        cancelRadialHold();
+        const at = { x: event.clientX, y: event.clientY };
+        radialHold = {
+          ...at,
+          timer: setTimeout(() => {
+            radialHold = null;
+            if (middlePan) return;
+            middleArmed = null;
+            snapshotPan.current = null;
+            setRadial(at);
+          }, RADIAL_HOLD_MS),
+        };
       }
       // Snapshot mode: middle-drag or Space+drag pans the zoomed snapshot.
       if (
@@ -694,6 +733,12 @@ export default function App() {
       middleArmed = { x: event.clientX, y: event.clientY };
     };
     const middleMove = (event) => {
+      if (
+        radialHold &&
+        (!(event.buttons & 4) ||
+          Math.hypot(event.clientX - radialHold.x, event.clientY - radialHold.y) >= 4)
+      )
+        cancelRadialHold();
       const start = snapshotPan.current;
       if (start) {
         if (!event.buttons) snapshotPan.current = null;
@@ -726,6 +771,7 @@ export default function App() {
       started.catch((error) => setZoomError(error.message));
     };
     const endMiddlePan = (event) => {
+      if (!event || event.type !== 'pointerup' || event.button === 1) cancelRadialHold();
       if (snapshotPan.current && (event?.type !== 'pointerup' || event.button <= 1)) {
         snapshotPan.current = null;
         return;
@@ -756,6 +802,7 @@ export default function App() {
     window.addEventListener('keyup', release, true);
     window.addEventListener('blur', release);
     return () => {
+      cancelRadialHold();
       host.removeEventListener('wheel', wheel, true);
       host.removeEventListener('pointerdown', middle, true);
       host.removeEventListener('mousedown', middle, true);
@@ -1421,6 +1468,11 @@ export default function App() {
     setPanel(null);
   };
   startListingRef.current = startListing;
+  radialPick.current = (type) => {
+    setRadial(null);
+    if (type === 'listing') startListing();
+    else selectTool(type);
+  };
   const history = (redo) => {
     desktop?.startDrawing?.();
     document.querySelector('.excalidraw')?.focus();
@@ -1882,6 +1934,7 @@ export default function App() {
       <button
         key={type}
         className={`tool-button has-shortcut ${active === type && !passThrough ? 'active' : ''}`}
+        style={accentStyle(type)}
         title={`${label} · ${key}`}
         aria-label={label}
         aria-pressed={active === type && !passThrough}
@@ -2061,6 +2114,7 @@ export default function App() {
                       {type === 'eraser' && showItem('listing') && (
                         <button
                           className={`tool-button has-shortcut listing-tool ${listing.active && !passThrough ? 'active' : ''}`}
+                          style={accentStyle('listing')}
                           title={t('tool.listing') + ' · N / Shift+L'}
                           aria-label={t('tool.listing')}
                           aria-pressed={listing.active && !passThrough}
@@ -2250,6 +2304,7 @@ export default function App() {
                     <button
                       key={type}
                       className={active === type && !passThrough ? 'active' : ''}
+                      style={accentStyle(type)}
                       aria-label={t('tool.' + type)}
                       aria-pressed={active === type && !passThrough}
                       title={t('tool.' + type) + ' · ' + key}
@@ -2481,6 +2536,8 @@ export default function App() {
                   <dd>{t('help.tools')}</dd>
                   <dt>B · F · 9 · Shift X</dt>
                   <dd>{t('help.extraTools')}</dd>
+                  <dt>{t('help.radialKey')}</dt>
+                  <dd>{t('help.radial')}</dd>
                   <dt>Ctrl S / Ctrl O</dt>
                   <dd>{t('help.file')}</dd>
                   <dt>Ctrl Z / Ctrl Shift Z</dt>
@@ -2721,6 +2778,14 @@ export default function App() {
             setStaticImage(null);
             desktop?.startDrawing?.();
           }}
+        />
+      )}
+      {radial && !staticImage && !manualsOpen && (
+        <RadialToolMenu
+          at={radial}
+          active={listing.active ? 'listing' : active}
+          onPick={pickRadial}
+          onClose={closeRadial}
         />
       )}
       {manualsOpen && (

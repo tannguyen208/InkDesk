@@ -1,0 +1,756 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T08:58:01.597Z",
+  "title": "Design System: InkDesk",
+  "extensions": {
+    "colorMeta": {
+      "shell": {
+        "role": "neutral",
+        "displayName": "Shell",
+        "canonical": "#161614",
+        "tonalRamp": [
+          "#272725",
+          "#43433d",
+          "#606057",
+          "#808075",
+          "#9e9e94",
+          "#bbbbb4",
+          "#d8d8d4",
+          "#f3f3f2"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#1f1e1b",
+        "tonalRamp": [
+          "#282725",
+          "#44423b",
+          "#625f55",
+          "#837f72",
+          "#a09d92",
+          "#bdbab3",
+          "#d9d8d3",
+          "#f3f3f2"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control",
+        "canonical": "#262521",
+        "tonalRamp": [
+          "#282725",
+          "#44423b",
+          "#626055",
+          "#838072",
+          "#a09d92",
+          "#bdbbb3",
+          "#d9d8d3",
+          "#f3f3f2"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#2e2d28",
+        "tonalRamp": [
+          "#282725",
+          "#44433b",
+          "#626055",
+          "#838072",
+          "#a09e92",
+          "#bdbbb3",
+          "#d9d8d3",
+          "#f3f3f2"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Tint",
+        "canonical": "#33312b",
+        "tonalRamp": [
+          "#282724",
+          "#45423a",
+          "#646054",
+          "#858070",
+          "#a29d90",
+          "#bebbb2",
+          "#dad8d3",
+          "#f3f3f2"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Sunken",
+        "canonical": "#191816",
+        "tonalRamp": [
+          "#282725",
+          "#44413c",
+          "#625e56",
+          "#827d73",
+          "#a09b92",
+          "#bcb9b3",
+          "#d9d7d4",
+          "#f3f2f2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#3b3933",
+        "tonalRamp": [
+          "#282725",
+          "#44423b",
+          "#625f55",
+          "#837f71",
+          "#a09d92",
+          "#bdbab2",
+          "#d9d8d3",
+          "#f3f3f2"
+        ]
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Line Soft",
+        "canonical": "#2f2e29",
+        "tonalRamp": [
+          "#282725",
+          "#44433b",
+          "#626056",
+          "#838072",
+          "#a09e92",
+          "#bcbbb3",
+          "#d9d8d3",
+          "#f3f3f2"
+        ]
+      },
+      "line-input": {
+        "role": "neutral",
+        "displayName": "Line Input",
+        "canonical": "#48453d",
+        "tonalRamp": [
+          "#282724",
+          "#45423a",
+          "#635f54",
+          "#857f70",
+          "#a19d91",
+          "#bebab2",
+          "#dad8d3",
+          "#f3f3f2"
+        ]
+      },
+      "frame": {
+        "role": "neutral",
+        "displayName": "Frame",
+        "canonical": "rgba(255, 255, 255, 0.12)"
+      },
+      "cream-ink": {
+        "role": "primary",
+        "displayName": "Cream Ink",
+        "canonical": "#f1e6cc",
+        "tonalRamp": [
+          "#332c19",
+          "#644e1b",
+          "#907128",
+          "#c09735",
+          "#d3b15f",
+          "#e0c88f",
+          "#ede0bf",
+          "#f7f4ee"
+        ]
+      },
+      "cream-strong": {
+        "role": "primary",
+        "displayName": "Cream Strong",
+        "canonical": "#fff6e0",
+        "tonalRamp": [
+          "#3d300f",
+          "#805a00",
+          "#b88200",
+          "#f5ae00",
+          "#ffc433",
+          "#ffd670",
+          "#ffe7ad",
+          "#faf5eb"
+        ]
+      },
+      "cream-hover": {
+        "role": "primary",
+        "displayName": "Cream Hover",
+        "canonical": "#fff3d6",
+        "tonalRamp": [
+          "#3d300f",
+          "#805a00",
+          "#b88200",
+          "#f5ad00",
+          "#ffc333",
+          "#ffd570",
+          "#ffe7ad",
+          "#faf5eb"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#b8ad94",
+        "tonalRamp": [
+          "#2b2822",
+          "#4d4533",
+          "#6e6349",
+          "#938462",
+          "#aea184",
+          "#c6bda9",
+          "#ded9ce",
+          "#f4f3f1"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "#8c8471",
+        "tonalRamp": [
+          "#292724",
+          "#474339",
+          "#666052",
+          "#87806d",
+          "#a49d8e",
+          "#bfbbb0",
+          "#dbd8d2",
+          "#f3f3f1"
+        ]
+      },
+      "on-cream": {
+        "role": "primary",
+        "displayName": "On Cream",
+        "canonical": "#1b1a17",
+        "tonalRamp": [
+          "#282724",
+          "#45423b",
+          "#635f54",
+          "#847f71",
+          "#a19d91",
+          "#bdbab2",
+          "#d9d8d3",
+          "#f3f3f2"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#ff7a70",
+        "tonalRamp": [
+          "#3d130f",
+          "#800900",
+          "#b80d00",
+          "#f51100",
+          "#ff4133",
+          "#ff7a70",
+          "#ffb3ad",
+          "#faeceb"
+        ]
+      },
+      "danger-tint": {
+        "role": "status",
+        "displayName": "Danger Tint",
+        "canonical": "#3a2522",
+        "tonalRamp": [
+          "#2c2220",
+          "#50332f",
+          "#744a44",
+          "#9a625a",
+          "#b4857e",
+          "#caaaa5",
+          "#e1cecc",
+          "#f4f1f0"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Ok",
+        "canonical": "#3ad29a",
+        "tonalRamp": [
+          "#18352a",
+          "#18684a",
+          "#22956b",
+          "#2ec78f",
+          "#59d9aa",
+          "#8be4c3",
+          "#bdf0dd",
+          "#edf7f4"
+        ]
+      },
+      "paper-white": {
+        "role": "paper",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#5c5c5c",
+          "#7a7a7a",
+          "#999999",
+          "#b8b8b8",
+          "#d6d6d6",
+          "#f2f2f2"
+        ]
+      },
+      "paper-blue": {
+        "role": "paper",
+        "displayName": "Paper Blue",
+        "canonical": "#2457d6",
+        "tonalRamp": [
+          "#161f37",
+          "#122c6d",
+          "#1a409d",
+          "#2355d2",
+          "#507ae2",
+          "#85a2ea",
+          "#b9caf3",
+          "#edf0f8"
+        ]
+      },
+      "accent-pen": {
+        "role": "tool-accent",
+        "displayName": "Accent Pen",
+        "canonical": "#f5c542",
+        "tonalRamp": [
+          "#3b3012",
+          "#795a06",
+          "#ae8209",
+          "#e8ad0c",
+          "#f5c43d",
+          "#f8d577",
+          "#fbe7b2",
+          "#f9f5eb"
+        ]
+      },
+      "accent-line": {
+        "role": "tool-accent",
+        "displayName": "Accent Line",
+        "canonical": "#ff8a3d",
+        "tonalRamp": [
+          "#3d220f",
+          "#803300",
+          "#b84900",
+          "#f56100",
+          "#ff8433",
+          "#ffa970",
+          "#ffcead",
+          "#faf1eb"
+        ]
+      },
+      "accent-arrow": {
+        "role": "tool-accent",
+        "displayName": "Accent Arrow",
+        "canonical": "#3fb0ff",
+        "tonalRamp": [
+          "#0f2a3d",
+          "#004b80",
+          "#006cb8",
+          "#0090f5",
+          "#33abff",
+          "#70c4ff",
+          "#adddff",
+          "#ebf4fa"
+        ]
+      },
+      "accent-rectangle": {
+        "role": "tool-accent",
+        "displayName": "Accent Rectangle",
+        "canonical": "#b38bff",
+        "tonalRamp": [
+          "#1f0f3d",
+          "#2c0080",
+          "#3f00b8",
+          "#5400f5",
+          "#7933ff",
+          "#a170ff",
+          "#caadff",
+          "#f0ebfa"
+        ]
+      },
+      "accent-diamond": {
+        "role": "tool-accent",
+        "displayName": "Accent Diamond",
+        "canonical": "#5cd6d0",
+        "tonalRamp": [
+          "#193433",
+          "#1a6662",
+          "#25938d",
+          "#31c4bc",
+          "#5cd6d0",
+          "#8de2de",
+          "#beefec",
+          "#eef7f6"
+        ]
+      },
+      "accent-ellipse": {
+        "role": "tool-accent",
+        "displayName": "Accent Ellipse",
+        "canonical": "#2fd08a",
+        "tonalRamp": [
+          "#183528",
+          "#186845",
+          "#229663",
+          "#2dc884",
+          "#59d9a1",
+          "#8be5bd",
+          "#bcf0da",
+          "#edf7f3"
+        ]
+      },
+      "accent-text": {
+        "role": "tool-accent",
+        "displayName": "Accent Text",
+        "canonical": "#ff6fb5",
+        "tonalRamp": [
+          "#3d0f26",
+          "#80003e",
+          "#b80059",
+          "#f50077",
+          "#ff3396",
+          "#ff70b6",
+          "#ffadd5",
+          "#faebf2"
+        ]
+      },
+      "accent-listing": {
+        "role": "tool-accent",
+        "displayName": "Accent Listing",
+        "canonical": "#ffd36b",
+        "tonalRamp": [
+          "#3d300f",
+          "#805a00",
+          "#b88100",
+          "#f5ac00",
+          "#ffc233",
+          "#ffd570",
+          "#ffe7ad",
+          "#faf5eb"
+        ]
+      },
+      "accent-eraser": {
+        "role": "tool-accent",
+        "displayName": "Accent Eraser",
+        "canonical": "#e9dfc8",
+        "tonalRamp": [
+          "#302a1c",
+          "#5b4b24",
+          "#836b34",
+          "#af8f46",
+          "#c5aa6d",
+          "#d6c499",
+          "#e8ddc5",
+          "#f6f4ef"
+        ]
+      },
+      "accent-laser": {
+        "role": "tool-accent",
+        "displayName": "Accent Laser",
+        "canonical": "#ff5a5a",
+        "tonalRamp": [
+          "#3d0f0f",
+          "#800000",
+          "#b80000",
+          "#f50000",
+          "#ff3333",
+          "#ff7070",
+          "#ffadad",
+          "#faebeb"
+        ]
+      },
+      "accent-bucketfill": {
+        "role": "tool-accent",
+        "displayName": "Accent Bucketfill",
+        "canonical": "#9bd65a",
+        "tonalRamp": [
+          "#273418",
+          "#426619",
+          "#5e9325",
+          "#7ec431",
+          "#9cd65c",
+          "#bae38d",
+          "#d7efbe",
+          "#f2f7ee"
+        ]
+      },
+      "accent-frame": {
+        "role": "tool-accent",
+        "displayName": "Accent Frame",
+        "canonical": "#d2b98a",
+        "tonalRamp": [
+          "#30291c",
+          "#5c4823",
+          "#856833",
+          "#b18b44",
+          "#c6a76c",
+          "#d7c198",
+          "#e8dcc4",
+          "#f6f3ef"
+        ]
+      },
+      "accent-image": {
+        "role": "tool-accent",
+        "displayName": "Accent Image",
+        "canonical": "#7fc8ff",
+        "tonalRamp": [
+          "#0f293d",
+          "#004980",
+          "#0069b8",
+          "#008cf5",
+          "#33a7ff",
+          "#70c2ff",
+          "#addcff",
+          "#ebf3fa"
+        ]
+      },
+      "accent-autoshape": {
+        "role": "tool-accent",
+        "displayName": "Accent Autoshape",
+        "canonical": "#ff9f7a",
+        "tonalRamp": [
+          "#3d1c0f",
+          "#802300",
+          "#b83300",
+          "#f54400",
+          "#ff6c33",
+          "#ff9870",
+          "#ffc4ad",
+          "#faefeb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "overlay-title": {
+        "displayName": "Title",
+        "purpose": "Panel titles and the inspector tool name."
+      },
+      "overlay-body": {
+        "displayName": "Body",
+        "purpose": "Overlay panel text, menu items, buttons."
+      },
+      "overlay-small": {
+        "displayName": "Small",
+        "purpose": "Secondary overlay text, radial hover label."
+      },
+      "overlay-label": {
+        "displayName": "Label",
+        "purpose": "Uppercase field-group labels in the inspector and Smart Listing."
+      },
+      "kbd": {
+        "displayName": "Kbd",
+        "purpose": "Shortcut letters and key chips."
+      },
+      "cms-body": {
+        "displayName": "CMS Body",
+        "purpose": "Manual CMS and Document Builder base text."
+      },
+      "cms-small": {
+        "displayName": "CMS Small",
+        "purpose": "CMS secondary text and row metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "bp-shadow",
+        "value": "0 12px 32px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35)",
+        "purpose": "Dock, floating panels, inspector, region instruction, Excalidraw islands."
+      },
+      {
+        "name": "modal",
+        "value": "0 16px 48px rgba(0, 0, 0, 0.55)",
+        "purpose": "Excalidraw dialogs."
+      },
+      {
+        "name": "radial-ring",
+        "value": "0 10px 32px rgba(0, 0, 0, 0.45)",
+        "purpose": "Radial ring, with backdrop-filter: blur(6px)."
+      },
+      {
+        "name": "readout",
+        "value": "0 2px 8px rgba(0, 0, 0, 0.4)",
+        "purpose": "Coordinate cursor readout."
+      },
+      {
+        "name": "cms-pressed",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.36)",
+        "purpose": "CMS pressed segmented tool."
+      },
+      {
+        "name": "focus-ring-cms",
+        "value": "0 0 0 3px rgba(241, 230, 204, 0.35)",
+        "purpose": "CMS focus ring (--mc-focus)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "bp-ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Overlay entrances, pops, press scale."
+      },
+      {
+        "name": "dock-in",
+        "value": "0.45s var(--bp-ease)",
+        "purpose": "Dock entrance (rise 8px, scale .98)."
+      },
+      {
+        "name": "menu-in",
+        "value": "0.25s var(--bp-ease)",
+        "purpose": "Floating panel entrance (rise 4px, scale .97)."
+      },
+      {
+        "name": "tool-pop",
+        "value": "0.35s var(--bp-ease)",
+        "purpose": "Active tool glyph pop (scale 1.16 at 40%)."
+      },
+      {
+        "name": "radial-open",
+        "value": "0.16s ease-out",
+        "purpose": "Radial menu fade-in."
+      },
+      {
+        "name": "radial-pop",
+        "value": "0.2s ease-out, 12ms stagger",
+        "purpose": "Radial items scale in from .4."
+      },
+      {
+        "name": "hover",
+        "value": "0.12s to 0.2s",
+        "purpose": "Background and border color transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "cms-wide",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tool Button",
+      "kind": "button",
+      "refersTo": "tool-button",
+      "description": "Round dock tool button; glyph in the tool accent, shortcut letter below.",
+      "html": "<div class=\"ds-wrap\"><button class=\"ds-tool\" style=\"--accent:#f5c542\" title=\"Pen · P\" aria-label=\"Pen\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4\"/></svg><span>P</span></button><button class=\"ds-tool\" style=\"--accent:#b38bff\" title=\"Rectangle · R\" aria-label=\"Rectangle\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/></svg><span>R</span></button></div>",
+      "css": ".ds-wrap{--bp-shell:#161614;--bp-paper:#1f1e1b;--bp-surface:#262521;--bp-tint:#33312b;--bp-line:#3b3933;--bp-frame:rgba(255,255,255,.12);--bp-ink:#f1e6cc;--bp-ink-strong:#fff6e0;--bp-muted:#b8ad94;--bp-on-accent:#1b1a17;--bp-focus:rgba(241,230,204,.55);font-family:'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;display:flex;gap:4px;padding:6px;background:var(--bp-shell);border:1px solid var(--bp-frame);border-radius:14px}.ds-tool{width:32px;height:40px;display:grid;place-items:center;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--accent);cursor:pointer;transition:background-color .2s,border-color .2s}.ds-tool span{font:400 11px/1 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;color:var(--bp-muted)}.ds-tool:hover{background:color-mix(in srgb,var(--accent) 16%,var(--bp-surface));border-color:color-mix(in srgb,var(--accent) 60%,transparent)}.ds-tool:focus-visible{outline:2px solid var(--bp-focus);outline-offset:2px}.ds-tool:active{transform:scale(.94)}"
+    },
+    {
+      "name": "Tool Button Active",
+      "kind": "button",
+      "refersTo": "tool-button-active",
+      "description": "Active tool filled with its own accent, dark glyph.",
+      "html": "<div class=\"ds-wrap\"><button class=\"ds-tool-on\" style=\"--accent:#3fb0ff\" aria-pressed=\"true\" title=\"Arrow · A\" aria-label=\"Arrow\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5l7 7-7 7\"/></svg><span>A</span></button></div>",
+      "css": ".ds-wrap{--bp-shell:#161614;--bp-paper:#1f1e1b;--bp-surface:#262521;--bp-tint:#33312b;--bp-line:#3b3933;--bp-frame:rgba(255,255,255,.12);--bp-ink:#f1e6cc;--bp-ink-strong:#fff6e0;--bp-muted:#b8ad94;--bp-on-accent:#1b1a17;--bp-focus:rgba(241,230,204,.55);font-family:'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;display:flex;padding:6px;background:var(--bp-shell);border:1px solid var(--bp-frame);border-radius:14px}.ds-tool-on{width:32px;height:40px;display:grid;place-items:center;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:var(--bp-on-accent);cursor:pointer}.ds-tool-on span{font:400 11px/1 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;color:rgba(27,26,23,.62)}.ds-tool-on:hover{filter:brightness(1.05)}.ds-tool-on:focus-visible{outline:2px solid var(--bp-focus);outline-offset:2px}.ds-tool-on:active{transform:scale(.94)}"
+    },
+    {
+      "name": "Option Buttons",
+      "kind": "chip",
+      "refersTo": "option-button-selected",
+      "description": "Inspector option row; selected is a cream fill with a dark glyph.",
+      "html": "<div class=\"ds-wrap\"><span class=\"ds-label\">Stroke width</span><div class=\"ds-row\"><button class=\"ds-opt\" aria-pressed=\"false\" aria-label=\"Thin\" title=\"Thin\"><i style=\"height:1px\"></i></button><button class=\"ds-opt\" aria-pressed=\"true\" aria-label=\"Medium\" title=\"Medium\"><i style=\"height:2px\"></i></button><button class=\"ds-opt\" aria-pressed=\"false\" aria-label=\"Bold\" title=\"Bold\"><i style=\"height:4px\"></i></button></div></div>",
+      "css": ".ds-wrap{--bp-shell:#161614;--bp-paper:#1f1e1b;--bp-surface:#262521;--bp-tint:#33312b;--bp-line:#3b3933;--bp-frame:rgba(255,255,255,.12);--bp-ink:#f1e6cc;--bp-ink-strong:#fff6e0;--bp-muted:#b8ad94;--bp-on-accent:#1b1a17;--bp-focus:rgba(241,230,204,.55);font-family:'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;padding:10px;background:var(--bp-paper);border:1px solid var(--bp-frame);border-radius:14px;color:var(--bp-ink)}.ds-label{display:block;margin-bottom:6px;font:800 11px/1.2 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;letter-spacing:1px;text-transform:uppercase;color:var(--bp-muted)}.ds-row{display:flex;gap:4px}.ds-opt{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--bp-line);border-radius:8px;background:var(--bp-surface);color:var(--bp-ink);cursor:pointer}.ds-opt i{display:block;width:12px;background:currentColor;border-radius:2px}.ds-opt:hover{background:var(--bp-tint);border-color:var(--bp-ink)}.ds-opt[aria-pressed=true]{background:var(--bp-ink);border-color:var(--bp-ink);color:var(--bp-on-accent)}.ds-opt:focus-visible{outline:2px solid var(--bp-focus);outline-offset:2px}.ds-opt:active{transform:scale(.94)}"
+    },
+    {
+      "name": "Floating Panel",
+      "kind": "card",
+      "refersTo": "floating-panel",
+      "description": "Settings, More tools, inspector: Panel ground, hairline frame, 14px corners.",
+      "html": "<section class=\"ds-panel\"><strong>Settings</strong><p>Right-click the drawing area to open Settings.</p></section>",
+      "css": ".ds-panel{--bp-shell:#161614;--bp-paper:#1f1e1b;--bp-surface:#262521;--bp-tint:#33312b;--bp-line:#3b3933;--bp-frame:rgba(255,255,255,.12);--bp-ink:#f1e6cc;--bp-ink-strong:#fff6e0;--bp-muted:#b8ad94;--bp-on-accent:#1b1a17;--bp-focus:rgba(241,230,204,.55);font-family:'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;width:240px;padding:12px;background:var(--bp-paper);border:1px solid var(--bp-frame);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.35);color:var(--bp-ink)}.ds-panel strong{display:block;padding-bottom:8px;border-bottom:1px solid var(--bp-line);font:800 15px/1.3 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;letter-spacing:1.5px}.ds-panel p{margin:8px 0 0;font:400 13px/1.45 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;color:var(--bp-muted)}"
+    },
+    {
+      "name": "Radial Item",
+      "kind": "custom",
+      "refersTo": "radial-item",
+      "description": "Signature: round ring button with accent glyph and accent-outlined corner kbd chip.",
+      "html": "<div class=\"ds-ring\"><button class=\"ds-ri\" style=\"--accent:#f5c542\" title=\"Pen · P\" aria-label=\"Pen\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.17 6.81a2.82 2.82 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4\"/></svg><kbd aria-hidden=\"true\">P</kbd></button><button class=\"ds-ri is-on\" style=\"--accent:#3fb0ff\" aria-pressed=\"true\" title=\"Arrow · A\" aria-label=\"Arrow\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5l7 7-7 7\"/></svg><kbd aria-hidden=\"true\">A</kbd></button></div>",
+      "css": ".ds-ring{--bp-shell:#161614;--bp-paper:#1f1e1b;--bp-surface:#262521;--bp-tint:#33312b;--bp-line:#3b3933;--bp-frame:rgba(255,255,255,.12);--bp-ink:#f1e6cc;--bp-ink-strong:#fff6e0;--bp-muted:#b8ad94;--bp-on-accent:#1b1a17;--bp-focus:rgba(241,230,204,.55);font-family:'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;display:flex;gap:16px;padding:16px 20px;background:rgba(22,22,20,.92);border:1px solid rgba(255,255,255,.1);border-radius:999px;box-shadow:0 10px 32px rgba(0,0,0,.45)}.ds-ri{position:relative;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.13);background:#262521;color:var(--accent);cursor:pointer;transition:scale .12s ease-out,background-color .12s,border-color .12s}.ds-ri:hover,.ds-ri:focus-visible{scale:1.1;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,#262521);outline:none}.ds-ri:active{scale:1}.ds-ri.is-on{background:var(--accent);border-color:var(--accent);color:#1b1a17}.ds-ri kbd{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;display:grid;place-items:center;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:#151513;color:var(--accent);font:600 11px/1 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace}"
+    },
+    {
+      "name": "Kbd Chip",
+      "kind": "chip",
+      "refersTo": "kbd-chip",
+      "description": "Thin-bordered key chip used in shortcut rows.",
+      "html": "<div class=\"ds-keys\"><kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>D</kbd></div>",
+      "css": ".ds-keys{--bp-shell:#161614;--bp-paper:#1f1e1b;--bp-surface:#262521;--bp-tint:#33312b;--bp-line:#3b3933;--bp-frame:rgba(255,255,255,.12);--bp-ink:#f1e6cc;--bp-ink-strong:#fff6e0;--bp-muted:#b8ad94;--bp-on-accent:#1b1a17;--bp-focus:rgba(241,230,204,.55);font-family:'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;display:inline-flex;align-items:center;gap:3px;padding:10px;background:var(--bp-paper);border-radius:8px}.ds-keys kbd{min-width:20px;padding:2px 5px;border:1px solid var(--bp-line);border-bottom-width:2px;border-radius:2px;background:var(--bp-surface);color:var(--bp-ink-strong);font:700 11px/1.3 'InkDesk UI', 'Yu Gothic UI', Meiryo, monospace;text-align:center}.ds-keys span{color:#8c8471;font-size:11px}"
+    },
+    {
+      "name": "CMS Primary Button",
+      "kind": "button",
+      "refersTo": "cms-button-primary",
+      "description": "Manual CMS primary action: cream fill, dark text.",
+      "html": "<div class=\"ds-cms\"><button class=\"ds-cms-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>New manual</button></div>",
+      "css": ".ds-cms{padding:12px;background:#161614}.ds-cms-btn{height:38px;padding:0 16px;display:inline-flex;align-items:center;gap:6px;border:1px solid #f1e6cc;border-radius:8px;background:#f1e6cc;color:#1b1a17;font:600 13px/1 Inter, 'Noto Sans JP', 'Segoe UI', sans-serif;cursor:pointer}.ds-cms-btn:hover{background:#fff3d6}.ds-cms-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(241,230,204,.35)}.ds-cms-btn:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "CMS Button",
+      "kind": "button",
+      "refersTo": "cms-button",
+      "description": "Manual CMS secondary button on the Panel ground.",
+      "html": "<div class=\"ds-cms\"><button class=\"ds-cms-sec\">Export PDF</button></div>",
+      "css": ".ds-cms{padding:12px;background:#161614}.ds-cms-sec{height:38px;padding:0 16px;border:1px solid #48453d;border-radius:8px;background:#1f1e1b;color:#f1e6cc;font:500 13px/1 Inter, 'Noto Sans JP', 'Segoe UI', sans-serif;cursor:pointer}.ds-cms-sec:hover{background:#2e2d28}.ds-cms-sec:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(241,230,204,.35)}.ds-cms-sec:active{transform:translateY(1px)}.ds-cms-sec:disabled{opacity:.55}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Instrument Panel",
+    "overview": "InkDesk's chrome is one warm-dark instrument panel floating over whatever is on the desktop. It was taken whole from the radial tool menu (hold the middle mouse button): charcoal-brown grounds, cream ink for text and for the selected state, hairline borders, round and pill controls, and a colored glyph for every drawing tool. The shell is quiet on purpose. Color is reserved for two things only: the tools (each keeps its own accent wherever it appears) and the ink the user draws.\n\nThe same material wraps every surface: the overlay dock, the tool inspector, More tools, Settings and Help, the Excalidraw context menu and popovers (restyled through Excalidraw's own CSS variables), the Manual CMS and the Document Builder. What it never wraps is the content. The Excalidraw canvas stays in its light theme so ink colors are never inverted, and every page that is printed, exported or previewed as a page stays white paper. The direction explicitly refuses the category default of a white SaaS toolbar with a blue primary.\n\nThe UI ships in Vietnamese (source), English and Japanese, so every label must survive diacritics and CJK glyphs at the 11px floor; the overlay font falls back to Yu Gothic UI / Meiryo for Japanese.",
+    "keyCharacteristics": [
+      "Charcoal-brown grounds in four steps (shell, panel, control, raised), never pure black.",
+      "Cream (#f1e6cc) is both the text color and the selected-state fill; selected controls are cream with dark glyphs.",
+      "Per-tool accent colors on tool glyphs; an active tool fills with its own accent.",
+      "Round tool buttons, pill toggles, 14px panels, 8px controls.",
+      "Monospace overlay chrome (bundled Cascadia as \"InkDesk UI\"); Inter / Noto Sans JP in the CMS.",
+      "Content stays light: canvas, pages, thumbnails and PDFs are untouched by the theme."
+    ],
+    "rules": [
+      {
+        "name": "The Color Belongs to the Tools Rule",
+        "body": "Chrome surfaces are charcoal and cream only; the sole saturated colors in the UI are tool accents, danger red and the OK green. A new feature does not get its own brand color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Stays Paper Rule",
+        "body": "The Excalidraw canvas keeps its light theme (a dark theme would invert ink), and printed or exported pages, page previews and page thumbnails stay white. Dark tokens never reach inside the paper scope.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Accent Source Rule",
+        "body": "Tool colors come only from `toolAccents` via `--accent`; never hardcode a tool's hex in CSS or JSX.",
+        "section": "colors"
+      },
+      {
+        "name": "The 11px Floor Rule",
+        "body": "No UI text renders below 11px (`--ui-label`, `--ui-kbd`). Japanese and Vietnamese diacritics must stay legible at that floor.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Frame Rule",
+        "body": "Every floating surface carries a 1px `rgba(255,255,255,.12)` frame; that frame, not a heavier shadow, is what separates the panel from a dark desktop underneath.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every chrome color from `--bp-*` (overlay) or `--mc-*` (CMS); both ladders share the same values.",
+      "**Do** give tools their color only through `accentStyle(type)` / `--accent`, from `toolAccents`.",
+      "**Do** show a selected state as a cream fill (#f1e6cc) with a dark glyph (#1b1a17), or for a tool, its own accent fill.",
+      "**Do** size overlay UI with `--ui-*` tokens (already × `--ui-k`) and divide by `--z` inside zoomed containers.",
+      "**Do** append new rules at the end of `src/app/styles/index.css`; never reorder selectors.",
+      "**Do** use icon buttons from `Icon.jsx` with a `title` and an accessible name; keep text only where no icon is clear.",
+      "**Do** keep the Excalidraw canvas light and restyle its chrome only through its CSS variables.",
+      "**Do** keep pages, page thumbnails, print and PDF export inside the light paper scope.",
+      "**Do** honor `prefers-reduced-motion` for every entrance and pop animation.",
+      "**Do** keep the historical `bp` / \"Blueprint\" selector and token names; they are the incumbent names, not a style."
+    ],
+    "donts": [
+      "**Don't** add a brand-blue primary or a white toolbar to the chrome; that is the refused category default.",
+      "**Don't** switch the Excalidraw canvas to its dark theme; it inverts the user's ink.",
+      "**Don't** render UI text below 11px.",
+      "**Don't** use emoji or Unicode glyphs as icons, or an icon from outside `Icon.jsx`.",
+      "**Don't** fill kbd chips with color or reintroduce kicker labels above panel titles (the inspector header's kicker is hidden on purpose).",
+      "**Don't** bring back the Blueprint corner brackets on the dock; the shape layer removes them.",
+      "**Don't** use hard offset shadows; depth is tonal plus `--bp-shadow`.",
+      "**Don't** introduce new font families; the overlay uses `--bp-font`, the CMS Inter / Noto Sans JP."
+    ]
+  }
+}

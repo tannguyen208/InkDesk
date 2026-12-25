@@ -1,6 +1,6 @@
 INKDESK — THIRD-PARTY NOTICES
 
-This application embeds Excalidraw 0.18.1 (MIT), React and React DOM (MIT), the Electron runtime (MIT), and icon geometry from Lucide (ISC). The Manual CMS bundles the Inter and Noto Sans JP fonts (SIL OFL 1.1).
+This application embeds Excalidraw 0.18.0 (pinned build 0.18.0-9fbeaed, MIT), React and React DOM (MIT), the Electron runtime (MIT), and icon geometry from Lucide (ISC). The Manual CMS bundles the Inter and Noto Sans JP fonts (SIL OFL 1.1).
 Electron and Chromium licenses are shipped separately in LICENSE and LICENSES.chromium.html in the portable runtime.
 Font files distributed with Excalidraw retain their original licenses; see each font attribution below.
 

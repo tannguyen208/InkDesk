@@ -1902,8 +1902,8 @@ button:focus-visible,
   gap: 8px;
   margin-bottom: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #ececf1;
-  font-size: 11px;
+  border-bottom: 1px solid var(--bp-line-soft);
+  font-size: calc(var(--ui-label) / var(--z, 1));
 }
 .sl-presets > button.sl-preset svg {
   width: 24px;
@@ -1931,11 +1931,11 @@ body .settings-overflow-popup.sl-preset-popup {
   width: auto;
   height: auto;
   padding: 2px 6px;
-  background: #f3f3f6;
+  background: var(--bp-surface);
 }
 .sl-preset-popup .sl-picker__tabs button.is-active {
-  background: #6960b9;
-  color: #fff;
+  background: var(--bp-accent);
+  color: var(--bp-on-accent);
 }
 .sl-preset-popup .sl-thumb__star {
   width: auto;
@@ -1947,9 +1947,9 @@ body .settings-overflow-popup.sl-preset-popup {
   display: grid;
   gap: 6px;
   padding: 8px;
-  border: 1px solid #e2e0f0;
+  border: 1px solid var(--bp-line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--bp-surface);
 }
 .sl-picker__tabs {
   display: flex;
@@ -1960,14 +1960,14 @@ body .settings-overflow-popup.sl-preset-popup {
   border: 0;
   border-radius: 4px;
   padding: 2px 6px;
-  background: #f3f3f6;
-  color: #5b5b66;
-  font-size: 11px;
+  background: var(--bp-surface);
+  color: var(--bp-muted);
+  font-size: calc(var(--ui-label) / var(--z, 1));
   cursor: pointer;
 }
 .sl-picker__tabs button.is-active {
-  background: #6960b9;
-  color: #fff;
+  background: var(--bp-accent);
+  color: var(--bp-on-accent);
 }
 .sl-picker__grid {
   display: grid;
@@ -1979,12 +1979,12 @@ body .settings-overflow-popup.sl-preset-popup {
 }
 .sl-thumb {
   position: relative;
-  border: 1px solid #ececf1;
+  border: 1px solid var(--bp-line-soft);
   border-radius: 6px;
 }
 .sl-thumb.is-active {
-  border-color: #6960b9;
-  box-shadow: 0 0 0 1px #6960b9;
+  border-color: var(--bp-accent);
+  box-shadow: 0 0 0 1px var(--bp-accent);
 }
 .sl-thumb__pick {
   display: grid;
@@ -1995,7 +1995,7 @@ body .settings-overflow-popup.sl-preset-popup {
   border: 0;
   background: none;
   color: inherit;
-  font-size: 11px;
+  font-size: calc(var(--ui-label) / var(--z, 1));
   line-height: 1.2;
   cursor: pointer;
 }
@@ -2014,24 +2014,24 @@ body .settings-overflow-popup.sl-preset-popup {
   right: 1px;
   border: 0;
   background: none;
-  color: #b9b6c9;
+  color: var(--bp-faint);
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
 }
 .sl-thumb__star.is-on {
-  color: #f08c00;
+  color: #f5c542;
 }
 .sl-thumb:hover,
 .sl-thumb:focus-within {
-  background: #f6f5ff;
+  background: var(--bp-tint);
 }
 .sl-picker__preview {
   display: flex;
   align-items: center;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid #ececf1;
+  border-top: 1px solid var(--bp-line-soft);
 }
 .sl-picker__preview span {
   display: grid;
@@ -2039,8 +2039,8 @@ body .settings-overflow-popup.sl-preset-popup {
 .sl-picker__preview small,
 .sl-hint,
 .sl-empty {
-  color: #81818c;
-  font-size: 11px;
+  color: var(--bp-muted);
+  font-size: calc(var(--ui-label) / var(--z, 1));
 }
 .sl-grid {
   display: grid;
@@ -2051,19 +2051,19 @@ body .settings-overflow-popup.sl-preset-popup {
   display: grid;
   gap: 2px;
   min-width: 0;
-  color: #6b6b76;
+  color: var(--bp-muted);
 }
 .sl-input {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
   padding: 3px 5px;
-  border: 1px solid #dcdbe5;
+  border: 1px solid var(--bp-line);
   border-radius: 5px;
-  background: #fff;
-  color: #34343b;
+  background: var(--bp-surface);
+  color: var(--bp-ink);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(var(--ui-label) / var(--z, 1));
 }
 .sl-actions {
   display: flex;
@@ -2073,33 +2073,33 @@ body .settings-overflow-popup.sl-preset-popup {
 }
 .sl-group {
   font-weight: 600;
-  color: #6960b9;
+  color: var(--bp-accent);
   margin-right: auto;
 }
 .sl-btn,
 .sl-more {
-  border: 1px solid #dcdbe5;
+  border: 1px solid var(--bp-line);
   border-radius: 5px;
   padding: 2px 6px;
-  background: #fff;
-  color: #34343b;
-  font-size: 11px;
+  background: var(--bp-surface);
+  color: var(--bp-ink);
+  font-size: calc(var(--ui-label) / var(--z, 1));
   cursor: pointer;
 }
 .sl-more {
   justify-self: start;
   border: 0;
   padding: 0;
-  color: #6960b9;
+  color: var(--bp-accent);
   background: none;
 }
 .sl-editor {
   display: grid;
   gap: 6px;
   padding: 8px;
-  border: 1px solid #6960b9;
+  border: 1px solid var(--bp-accent);
   border-radius: 8px;
-  background: #faf9ff;
+  background: var(--bp-paper);
 }
 .sl-editor header {
   display: flex;
@@ -2114,14 +2114,14 @@ body .settings-overflow-popup.sl-preset-popup {
 .sl-icons button {
   width: 24px;
   height: 24px;
-  border: 1px solid #ececf1;
+  border: 1px solid var(--bp-line-soft);
   border-radius: 4px;
-  background: #fff;
+  background: var(--bp-surface);
   cursor: pointer;
 }
 .sl-icons button.is-active {
-  border-color: #6960b9;
-  background: #f0edff;
+  border-color: var(--bp-accent);
+  background: var(--bp-tint);
 }
 .sl-inline {
   display: flex;
@@ -2728,30 +2728,39 @@ body .settings-overflow-popup.sl-preset-popup {
 }
 
 /* ==========================================================================
-   Blueprint theme — one visual language for all InkDesk chrome (dock, panels,
-   tool settings, popups, rulers). Paper-white surfaces, navy ink, hairline
-   blue rules, near-square corners, monospace type, short eased motion.
+   Warm-dark theme — one visual language for all InkDesk chrome (dock, panels,
+   tool settings, popups, rulers), taken from the radial tool menu: charcoal
+   surfaces, cream ink, hairline borders, round controls, per-tool accents.
+   (Selectors keep their historical "Blueprint" structure; see DESIGN.md.)
    Last in the file on purpose: it overrides the earlier per-component colors
    without touching layout, scale or canvas ink.
    ========================================================================== */
 :root {
-  --bp-paper: #fdfdfe;
-  --bp-surface: #ffffff;
-  --bp-ink: #0b2b86;
-  --bp-ink-strong: #0032a0;
-  --bp-muted: #4d67a2;
-  --bp-faint: #8495b2;
-  --bp-line: #b5c8e7;
-  --bp-line-soft: #dce6fb;
-  --bp-frame: rgba(11, 58, 168, 0.55);
-  --bp-accent: #0b3aa8;
-  --bp-accent-hover: #1f5fe0;
-  --bp-tint: #eef3fd;
-  --bp-danger: #d62f3a;
-  --bp-danger-tint: #fdecee;
-  --bp-ok: #0c8a58;
-  --bp-radius: 3px;
-  --bp-shadow: 0 10px 30px rgba(11, 43, 134, 0.16), 0 1px 3px rgba(11, 43, 134, 0.1);
+  /* Warm dark: the radial tool menu's material, app-wide (DESIGN.md). */
+  --bp-shell: #161614;
+  --bp-paper: #1f1e1b;
+  --bp-surface: #262521;
+  --bp-raised: #2e2d28;
+  --bp-ink: #f1e6cc;
+  --bp-ink-strong: #fff6e0;
+  --bp-muted: #b8ad94;
+  --bp-faint: #8c8471;
+  --bp-line: #3b3933;
+  --bp-line-soft: #2f2e29;
+  --bp-frame: rgba(255, 255, 255, 0.12);
+  --bp-accent: #f1e6cc;
+  --bp-accent-hover: #fff3d6;
+  --bp-on-accent: #1b1a17;
+  --bp-on-accent-muted: rgba(27, 26, 23, 0.62);
+  --bp-tint: #33312b;
+  --bp-focus: rgba(241, 230, 204, 0.55);
+  --bp-danger: #ff7a70;
+  --bp-danger-tint: #3a2522;
+  --bp-danger-line: rgba(255, 122, 112, 0.5);
+  --bp-ok: #3ad29a;
+  --bp-radius: 8px;
+  --bp-radius-panel: 14px;
+  --bp-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
   --bp-ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* Japanese glyphs fall through to Yu Gothic / Meiryo (Cascadia has none). */
   --bp-font:
@@ -2788,11 +2797,11 @@ body .settings-overflow-popup.sl-preset-popup {
 }
 @keyframes inkdesk-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(12, 138, 88, 0.45);
+    box-shadow: 0 0 0 0 rgba(58, 210, 154, 0.45);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 6px rgba(12, 138, 88, 0);
+    box-shadow: 0 0 0 6px rgba(58, 210, 154, 0);
   }
 }
 
@@ -2886,24 +2895,24 @@ body .icon-button.active,
 body .tool-button.active {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
   box-shadow: none;
 }
 body .tool-button.active svg {
   animation: inkdesk-pop 0.35s var(--bp-ease);
 }
 body .tool-button.active:after {
-  background: #fff;
+  background: var(--bp-on-accent);
 }
 body .tool-shortcut {
   color: var(--bp-muted);
 }
 body .has-shortcut.active .tool-shortcut {
-  color: #c3d4f5;
+  color: var(--bp-on-accent-muted);
 }
 body .close-button:hover {
   background: var(--bp-danger-tint);
-  border-color: #f1b5ba;
+  border-color: var(--bp-danger-line);
   color: var(--bp-danger);
 }
 body .desktop-toggle {
@@ -2924,7 +2933,7 @@ body .desktop-toggle:hover {
 body .desktop-toggle.is-pass {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 body .desktop-toggle kbd {
   border-color: var(--bp-line);
@@ -2932,8 +2941,8 @@ body .desktop-toggle kbd {
   color: var(--bp-muted);
 }
 body .desktop-toggle.is-pass kbd {
-  border-color: #ffffff66;
-  color: #dce6fb;
+  border-color: var(--bp-on-accent-muted);
+  color: var(--bp-on-accent-muted);
 }
 body .clear-all {
   border: 1px solid transparent;
@@ -2946,7 +2955,7 @@ body .clear-all {
 }
 body .clear-all:hover {
   background: var(--bp-danger-tint);
-  border-color: #f1b5ba;
+  border-color: var(--bp-danger-line);
   color: var(--bp-danger);
 }
 
@@ -3039,11 +3048,11 @@ body .menu-grid kbd {
 body .extra-tools button.active {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
   box-shadow: none;
 }
 body .extra-tools button.active kbd {
-  color: #c3d4f5;
+  color: var(--bp-on-accent-muted);
 }
 .settings-heading {
   display: flex;
@@ -3142,10 +3151,10 @@ body .extra-tools button.active kbd {
 }
 .language-switch button[aria-checked='true'] {
   background: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 .setting-switch[aria-checked='true'] .switch-thumb {
-  background: #fff;
+  background: var(--bp-on-accent);
   transform: translateX(16px);
 }
 body .pass-hint {
@@ -3296,16 +3305,16 @@ body .tool-settings-panel .settings-view-more.has-selection {
   --settings-icon-bg: var(--bp-accent);
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
   box-shadow: none;
 }
 body .tool-settings-panel .listing-control-options > button[aria-pressed='true'] svg {
   animation: inkdesk-pop 0.35s var(--bp-ease);
 }
-/* Color swatches keep their own fill; the selection is a navy ring. */
+/* Color swatches keep their own fill; the selection is a cream ring. */
 body .tool-settings-panel .settings-color-options > button:not(.settings-view-more),
 body .settings-overflow-grid.settings-color-options > button {
-  border: 1px solid #0b2b8626;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 body .settings-color-options > button[aria-pressed='true'],
 body .tool-settings-panel .listing-palette > button[aria-pressed='true'] {
@@ -3334,7 +3343,7 @@ body .tool-settings-footer .listing-inspector-footer button {
 body .tool-settings-footer .listing-inspector-footer button:last-child {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 /* Listing notes: one full-width button (icon, label, count). */
 body .tool-settings-footer .listing-inspector-footer {
@@ -3358,7 +3367,7 @@ body .tool-settings-footer .listing-inspector-footer button.listing-notes-button
 body .tool-settings-footer .listing-inspector-footer button.listing-notes-button:hover,
 body .tool-settings-footer .listing-inspector-footer button.listing-notes-button:focus-visible {
   background: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 body .listing-inspector-footer .listing-notes-button svg {
   flex: 0 0 auto;
@@ -3379,13 +3388,13 @@ body .listing-inspector-footer .listing-notes-button .listing-notes-button__coun
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
   font-weight: 700;
   text-align: center;
 }
 body .listing-inspector-footer .listing-notes-button:hover .listing-notes-button__count,
 body .listing-inspector-footer .listing-notes-button:focus-visible .listing-notes-button__count {
-  background: #fff;
+  background: var(--bp-on-accent);
   color: var(--bp-accent);
 }
 
@@ -3435,7 +3444,7 @@ body .shortcut-recorder kbd {
   font-size: 11px;
 }
 .shortcut-row.has-conflict kbd {
-  border-color: #f1b5ba;
+  border-color: var(--bp-danger-line);
   color: var(--bp-danger);
 }
 .shortcut-edit {
@@ -3470,7 +3479,7 @@ body .live-shortcuts {
   z-index: 2147483646;
   display: grid;
   place-items: center;
-  background: rgba(11, 43, 134, 0.08);
+  background: rgba(0, 0, 0, 0.25);
   animation: inkdesk-fade-in 0.2s ease both;
 }
 @keyframes inkdesk-fade-in {
@@ -3544,7 +3553,7 @@ body .live-shortcuts {
 }
 @keyframes inkdesk-listen {
   50% {
-    box-shadow: 0 0 0 4px rgba(31, 95, 224, 0.12);
+    box-shadow: 0 0 0 4px rgba(241, 230, 204, 0.16);
   }
 }
 .shortcut-waiting {
@@ -3582,7 +3591,7 @@ body .live-shortcuts {
 .shortcut-recorder footer .shortcut-primary {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 .shortcut-recorder footer .shortcut-primary:hover:not(:disabled) {
   background: var(--bp-accent-hover);
@@ -3603,8 +3612,8 @@ body .live-shortcuts {
 body .region-box {
   border: 2px solid var(--bp-accent);
   border-radius: 2px;
-  background: rgba(31, 95, 224, 0.06);
-  box-shadow: 0 0 0 9999px rgba(11, 43, 134, 0.28);
+  background: rgba(241, 230, 204, 0.06);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
 }
 body .region-box.is-preset {
   border-style: dashed;
@@ -3614,7 +3623,7 @@ body .region-box.is-preset {
 }
 body .region-box span {
   background: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
   border-radius: 2px;
   font: 700 11px var(--bp-font);
 }
@@ -3714,7 +3723,7 @@ body .region-box span {
 .shot-modes button[aria-checked='true'] {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 .shot-modes button[aria-checked='true'] svg {
   animation: inkdesk-pop 0.35s var(--bp-ease);
@@ -3776,7 +3785,7 @@ body .region-box span {
 .shot-presets button[aria-pressed='true'] {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 .shot-hint {
   margin: 10px 0 0;
@@ -3810,7 +3819,7 @@ body .region-box span {
 .screenshot-panel footer .shot-primary {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 @media (prefers-reduced-motion: reduce) {
   .screenshot-panel,
@@ -3899,7 +3908,7 @@ body .region-selector .region-box.is-preset:not(.is-window) {
 .snip-bar .shot-modes button[aria-checked='true'] {
   background: var(--bp-accent);
   border-color: var(--bp-accent);
-  color: #fff;
+  color: var(--bp-on-accent);
 }
 .snip-bar .shot-modes button:disabled {
   opacity: 0.4;
@@ -4049,7 +4058,7 @@ body .region-selector .region-box.is-preset:not(.is-window) {
 /* Image editor: the main-UI dock replaces Excalidraw's own chrome; only its
    property panel (our unified tool settings) stays, at the same place. */
 body .static-capture {
-  background: #e8eef9;
+  background: var(--bp-shell);
   color: var(--bp-ink);
   font-family: var(--bp-font);
 }
@@ -4143,10 +4152,9 @@ body .zoom-error {
   max-width: calc(100vw - 40px);
   margin: 0;
   padding: 9px 14px;
-  border: 1px solid #f1b5ba;
-  border-left: 3px solid var(--bp-danger);
+  border: 1px solid var(--bp-danger-line);
   border-radius: var(--bp-radius);
-  background: var(--bp-surface);
+  background: var(--bp-danger-tint);
   color: var(--bp-danger);
   box-shadow: var(--bp-shadow);
   font: 600 12px/1.5 var(--bp-font);
@@ -4318,9 +4326,9 @@ body .property-panel-toggle:hover {
 body .coordinate-readout {
   background: var(--bp-accent);
   border-radius: 2px;
-  color: #fff;
+  color: var(--bp-on-accent);
   font-family: var(--bp-font);
-  box-shadow: 0 2px 8px rgba(11, 43, 134, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 body .region-instruction {
   background: var(--bp-paper);
@@ -4832,7 +4840,7 @@ body .floating-panel .dock-item-list button[aria-checked='true'] .switch-track {
   background: var(--bp-accent);
 }
 body .floating-panel .dock-item-list button[aria-checked='true'] .switch-thumb {
-  background: #fff;
+  background: var(--bp-on-accent);
   transform: translateX(16px);
 }
 
@@ -4951,7 +4959,7 @@ body .floating-panel .grid-size-switch {
 
 /* Screen recording: red while recording, elapsed time, saved / error note. */
 .record-tool.is-recording {
-  color: #d92d20;
+  color: var(--bp-danger);
   width: auto;
   gap: calc(4px * var(--ui-k));
   padding-inline: calc(6px * var(--ui-k));
@@ -4992,7 +5000,7 @@ body .floating-panel .grid-size-switch {
   line-height: 1.4;
 }
 .record-status.is-error {
-  border-color: #d92d20;
+  border-color: var(--bp-danger);
 }
 .record-status > span {
   min-width: 0;
@@ -5012,4 +5020,396 @@ body .floating-panel .grid-size-switch {
 .record-status .record-status-close {
   color: var(--bp-ink);
   display: inline-flex;
+}
+
+/* --- Radial tool menu (hold the middle button) -----------------------------
+   Round buttons on a ring around Selection; each tool keeps its own accent.
+   The ring center is at the pointer; close pill above, hovered tool below. */
+.radial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  background: rgba(0, 0, 0, 0.06);
+  cursor: default;
+}
+.radial-menu {
+  --rm-item: calc(32px * var(--ui-k));
+  --rm-center: calc(46px * var(--ui-k));
+  --rm-radius: calc(70px * var(--ui-k));
+  --rm-ring: calc(var(--rm-radius) * 2 + var(--rm-item) + 14px * var(--ui-k));
+  --rm-pill: calc(26px * var(--ui-k));
+  --rm-gap: calc(8px * var(--ui-k));
+  --rm-bg: #262521;
+  --rm-ink: #f1e6cc;
+  position: fixed;
+  width: var(--rm-ring);
+  height: calc(var(--rm-ring) + 2 * (var(--rm-pill) + var(--rm-gap)));
+  transform: translate(-50%, -50%);
+  font-family: var(--bp-font);
+  animation: radial-open 0.16s ease-out;
+}
+.radial-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--rm-ring);
+  height: var(--rm-ring);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(22, 22, 20, 0.92);
+  /* A faint track between the ring buttons and Selection. */
+  background-image: radial-gradient(
+    circle,
+    transparent calc(var(--rm-radius) - 1px),
+    rgba(255, 255, 255, 0.07) calc(var(--rm-radius) - 1px) calc(var(--rm-radius) + 1px),
+    transparent calc(var(--rm-radius) + 1px)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+}
+.radial-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--rm-item);
+  height: var(--rm-item);
+  margin: calc(var(--rm-item) / -2) 0 0 calc(var(--rm-item) / -2);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: var(--rm-bg);
+  color: var(--accent);
+  cursor: pointer;
+  transform: rotate(var(--angle)) translate(var(--rm-radius)) rotate(calc(-1 * var(--angle)));
+  transition:
+    scale 0.12s ease-out,
+    background-color 0.12s,
+    border-color 0.12s;
+  animation: radial-pop 0.2s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 12ms);
+}
+.radial-item svg {
+  width: calc(17px * var(--ui-k));
+  height: calc(17px * var(--ui-k));
+}
+.radial-item.radial-center {
+  width: var(--rm-center);
+  height: var(--rm-center);
+  margin: calc(var(--rm-center) / -2) 0 0 calc(var(--rm-center) / -2);
+  transform: none;
+  border-color: rgba(241, 230, 204, 0.28);
+}
+.radial-item.radial-center svg {
+  width: calc(19px * var(--ui-k));
+  height: calc(19px * var(--ui-k));
+}
+.radial-item:hover,
+.radial-item.hover,
+.radial-item:focus-visible {
+  scale: 1.1;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--rm-bg));
+  outline: none;
+}
+.radial-item.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1b1a17;
+}
+.radial-item kbd {
+  position: absolute;
+  top: calc(-4px * var(--ui-k));
+  right: calc(-4px * var(--ui-k));
+  min-width: calc(16px * var(--ui-k));
+  height: calc(16px * var(--ui-k));
+  padding: 0 calc(3px * var(--ui-k));
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-radius: calc(8px * var(--ui-k));
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: #151513;
+  color: var(--accent);
+  font: 600 var(--ui-kbd) / 1 var(--bp-font);
+  pointer-events: none;
+}
+.radial-close {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: var(--rm-pill);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--ui-k));
+  padding: 0 calc(6px * var(--ui-k)) 0 calc(8px * var(--ui-k));
+  border-radius: calc(var(--rm-pill) / 2);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #161614;
+  color: var(--rm-ink);
+  cursor: pointer;
+}
+.radial-close svg {
+  width: var(--ui-icon);
+  height: var(--ui-icon);
+}
+.radial-close kbd {
+  padding: calc(1px * var(--ui-k)) calc(5px * var(--ui-k));
+  border: 1px solid rgba(241, 230, 204, 0.45);
+  border-radius: calc(4px * var(--ui-k));
+  font: 600 var(--ui-kbd) / 1.2 var(--bp-font);
+}
+.radial-close:hover,
+.radial-close:focus-visible {
+  border-color: var(--rm-ink);
+  outline: none;
+}
+.radial-label {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: var(--rm-pill);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 calc(10px * var(--ui-k));
+  border-radius: calc(var(--rm-pill) / 2);
+  background: #161614;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--rm-ink);
+  font-size: var(--ui-text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+@keyframes radial-open {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes radial-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radial-menu,
+  .radial-item {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Warm-dark shape layer (DESIGN.md). Round tool buttons, panel radius, tool
+   accents and the Excalidraw popovers in the same material. Appended last so
+   it overrides the shapes above without reordering any selector.
+   ========================================================================== */
+body .floating-dock {
+  background: var(--bp-shell);
+  border-color: var(--bp-frame);
+  border-radius: var(--bp-radius-panel);
+}
+body .floating-dock::before,
+body .floating-dock::after {
+  display: none;
+}
+body .floating-panel,
+body .tool-settings-panel,
+body .listing-inspector,
+body .settings-overflow-popup {
+  border-radius: var(--bp-radius-panel);
+}
+/* Tool buttons: circles, glyph in the tool's accent, active = accent fill. */
+body .drawing-tools .tool-button svg,
+body .tool-button[style*='--accent'] svg {
+  color: var(--accent, var(--bp-ink));
+}
+body .tool-button[style*='--accent']:hover,
+body .drawing-tools .tool-button:hover {
+  background: color-mix(in srgb, var(--accent, var(--bp-ink)) 16%, var(--bp-surface));
+  border-color: color-mix(in srgb, var(--accent, var(--bp-ink)) 60%, transparent);
+}
+body .tool-button.active[style*='--accent'],
+body .drawing-tools .tool-button.active {
+  background: var(--accent, var(--bp-accent));
+  border-color: var(--accent, var(--bp-accent));
+  color: var(--bp-on-accent);
+}
+body .tool-button.active[style*='--accent'] svg,
+body .drawing-tools .tool-button.active svg {
+  color: var(--bp-on-accent);
+}
+body .drawing-tools .tool-button.active .tool-shortcut {
+  color: var(--bp-on-accent-muted);
+}
+body .drawing-tools .tool-button.active:after {
+  background: var(--bp-on-accent);
+}
+body .extra-tools button svg {
+  color: var(--accent, var(--bp-ink));
+}
+body .extra-tools button.active {
+  background: var(--accent, var(--bp-accent));
+  border-color: var(--accent, var(--bp-accent));
+}
+body .extra-tools button.active svg {
+  color: var(--bp-on-accent);
+}
+/* Dark swatches (black ink) stay visible on the dark panel. */
+body .tool-settings-panel .settings-color-options > button:not(.settings-view-more),
+body .settings-overflow-grid.settings-color-options > button {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+/* Inputs and focus. */
+body .tool-settings-panel input,
+body .tool-settings-panel select,
+body .floating-panel input,
+body .floating-panel select {
+  color-scheme: dark;
+}
+body .icon-button:focus-visible,
+body .tool-button:focus-visible,
+body .floating-panel button:focus-visible,
+body .tool-settings-panel button:focus-visible {
+  outline: 2px solid var(--bp-focus);
+  outline-offset: 2px;
+}
+body ::selection {
+  background: rgba(241, 230, 204, 0.28);
+}
+body .tool-settings-panel,
+body .floating-panel {
+  scrollbar-color: var(--bp-line) transparent;
+}
+
+/* Excalidraw chrome (context menu, color picker, popovers, dialogs) in the
+   same material. The canvas keeps the light theme so ink is never inverted. */
+body .excalidraw {
+  --island-bg-color: var(--bp-paper);
+  --popup-bg-color: var(--bp-paper);
+  --popup-secondary-bg-color: var(--bp-surface);
+  --popup-text-color: var(--bp-ink);
+  --popup-text-inverted-color: var(--bp-on-accent);
+  --text-primary-color: var(--bp-ink);
+  --color-on-surface: var(--bp-ink);
+  --icon-fill-color: var(--bp-ink);
+  --default-bg-color: var(--bp-surface);
+  --input-bg-color: var(--bp-surface);
+  --input-border-color: var(--bp-line);
+  --input-hover-bg-color: var(--bp-tint);
+  --input-label-color: var(--bp-muted);
+  --button-bg: var(--bp-surface);
+  --button-hover-bg: var(--bp-tint);
+  --button-active-bg: var(--bp-raised);
+  --button-color: var(--bp-ink);
+  --button-gray-1: var(--bp-surface);
+  --button-gray-2: var(--bp-tint);
+  --button-gray-3: var(--bp-raised);
+  --default-border-color: var(--bp-line);
+  --dialog-border-color: var(--bp-line);
+  --overlay-bg-color: rgba(0, 0, 0, 0.5);
+  --sidebar-bg-color: var(--bp-paper);
+  --sidebar-border-color: var(--bp-line);
+  --color-primary: var(--bp-accent);
+  --color-primary-darker: var(--bp-accent-hover);
+  --color-primary-darkest: var(--bp-ink-strong);
+  --color-primary-hover: var(--bp-accent-hover);
+  --color-primary-light: var(--bp-tint);
+  --color-primary-light-darker: var(--bp-raised);
+  --color-surface-high: var(--bp-raised);
+  --color-surface-mid: var(--bp-surface);
+  --color-surface-low: var(--bp-paper);
+  --color-surface-lowest: var(--bp-shell);
+  --color-surface-primary-container: var(--bp-tint);
+  --color-on-primary-container: var(--bp-ink-strong);
+  --color-gray-10: var(--bp-raised);
+  --color-gray-20: var(--bp-line);
+  --color-gray-30: var(--bp-line);
+  --color-gray-40: var(--bp-faint);
+  --color-gray-50: var(--bp-faint);
+  --color-gray-60: var(--bp-muted);
+  --color-gray-70: var(--bp-muted);
+  --color-gray-80: var(--bp-ink);
+  --color-gray-90: var(--bp-ink);
+  --color-gray-100: var(--bp-ink-strong);
+  --color-danger: var(--bp-danger);
+  --color-muted: var(--bp-faint);
+  --keybinding-color: var(--bp-faint);
+  --shadow-island: 0 12px 32px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --modal-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+body .excalidraw .context-menu {
+  border: 1px solid var(--bp-frame);
+  border-radius: var(--bp-radius-panel);
+  font-family: var(--bp-font);
+}
+body .excalidraw .context-menu-item:hover {
+  background-color: var(--bp-tint);
+  color: var(--bp-ink-strong);
+}
+body .excalidraw .context-menu-item.dangerous {
+  color: var(--bp-danger);
+}
+body .excalidraw .context-menu-item-separator {
+  border-color: var(--bp-line);
+}
+/* The popover wrapper takes focus to catch keys; it is not a visible control. */
+body .excalidraw .popover:focus,
+body .excalidraw .popover:focus-visible {
+  outline: none;
+}
+body .drawing-tools .tool-button,
+body .tool-button.more-tools {
+  border-radius: 999px;
+}
+
+/* Smart Listing labels read like the panel's other section labels. */
+body .tool-settings-panel .sl-row > span:first-child {
+  color: var(--bp-muted);
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+/* The inspector header names the tool; no kicker label above it. */
+body .tool-settings-header small {
+  display: none;
+}
+/* The cursor readout never covers the canvas right-click menu. */
+body:has(.excalidraw .context-menu) .coordinate-readout {
+  display: none;
+}
+/* Option cards (zoom mode, toolbar view): the leading icon sits in a round
+   chip; the selected card gets a cream border and a cream chip, like the
+   radial menu's active tool. */
+body .floating-panel .zoom-mode-switch .setting-switch > svg {
+  box-sizing: content-box;
+  padding: calc(5px / var(--z, 1));
+  border-radius: 50%;
+  background: var(--bp-tint);
+}
+body .floating-panel .zoom-mode-switch .setting-switch[aria-checked='true'] {
+  border-color: var(--bp-accent);
+  background: color-mix(in srgb, var(--bp-accent) 10%, var(--bp-surface));
+}
+body .floating-panel .zoom-mode-switch .setting-switch[aria-checked='true'] > svg {
+  background: var(--bp-accent);
+  color: var(--bp-on-accent);
+}
+/* Smart Listing buttons carry an SVG icon before their label. */
+body .sl-btn,
+body .sl-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+body .sl-thumb__star {
+  display: grid;
+  place-items: center;
+}
+body .sl-thumb__star svg.is-filled {
+  fill: currentColor;
 }
