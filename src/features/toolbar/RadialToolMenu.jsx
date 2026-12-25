@@ -66,11 +66,9 @@ export default function RadialToolMenu({ at, active, onPick, onClose }) {
     };
     window.addEventListener('pointerup', up, true);
     window.addEventListener('keydown', key, true);
-    window.inkdesk?.setRadialActive?.(true);
     return () => {
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('keydown', key, true);
-      window.inkdesk?.setRadialActive?.(false);
     };
   }, [onClose]);
 

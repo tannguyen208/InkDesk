@@ -5413,3 +5413,203 @@ body .sl-thumb__star {
 body .sl-thumb__star svg.is-filled {
   fill: currentColor;
 }
+
+/* --- Settings sheet (features/settings/SettingsSheet.jsx) -----------------
+   Nearly full screen: App places it below the dock and right of the tool
+   inspector (inline left/top/width/height). Sizes are design px; the panel's
+   zoom (--ui-k) scales them. Header, section index, cards in columns. */
+body .floating-panel.panel-help {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  background: var(--bp-shell);
+  border-radius: var(--bp-radius-panel);
+}
+.settings-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.settings-sheet__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 12px 16px;
+  border-bottom: 1px solid var(--bp-line);
+}
+.settings-sheet__mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bp-accent);
+  color: var(--bp-on-accent);
+}
+body .floating-panel .settings-sheet__mark svg {
+  width: 18px;
+  height: 18px;
+}
+.settings-sheet__title {
+  margin: 0;
+  color: var(--bp-ink-strong);
+  font: 800 15px/1.2 var(--bp-font);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+body .floating-panel .settings-sheet__version {
+  color: var(--bp-faint);
+  font-size: 12px;
+}
+.settings-sheet__close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--bp-line);
+  border-radius: 50%;
+  background: var(--bp-surface);
+  color: var(--bp-ink);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.settings-sheet__close:hover {
+  border-color: var(--bp-danger-line);
+  background: var(--bp-danger-tint);
+  color: var(--bp-danger);
+}
+.settings-sheet__layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  min-height: 0;
+}
+.settings-sheet__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--bp-line);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.settings-sheet__navitem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bp-muted);
+  font: 700 13px/1.3 var(--bp-font);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.settings-sheet__navitem:hover {
+  background: var(--bp-surface);
+  color: var(--bp-ink);
+}
+.settings-sheet__navitem[aria-current='true'] {
+  background: var(--bp-accent);
+  color: var(--bp-on-accent);
+}
+body .floating-panel .settings-sheet__navitem svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.settings-sheet__body {
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 18px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bp-line) transparent;
+}
+.settings-card {
+  display: inline-block;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 14px 16px 16px;
+  break-inside: avoid;
+  border: 1px solid var(--bp-line);
+  border-radius: var(--bp-radius-panel);
+  background: var(--bp-paper);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.settings-card.is-flash {
+  border-color: var(--bp-accent);
+  box-shadow: 0 0 0 3px rgba(241, 230, 204, 0.18);
+}
+.settings-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--bp-ink-strong);
+  font: 800 12px/1.3 var(--bp-font);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+body .floating-panel .settings-card__title svg {
+  width: 16px;
+  height: 16px;
+  color: var(--bp-accent);
+}
+/* Sub-headings inside a card (Fading ink, Spotlight, Updates). */
+body .floating-panel .settings-card > .settings-heading:first-child {
+  margin-top: 0;
+}
+body .floating-panel .settings-card dl {
+  margin-bottom: 8px;
+}
+@media (max-width: 760px) {
+  .settings-sheet__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .settings-sheet__nav {
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--bp-line);
+    overflow-x: auto;
+  }
+  .settings-sheet__navitem {
+    width: auto;
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-card,
+  .settings-sheet__navitem,
+  .settings-sheet__close {
+    transition: none;
+  }
+}
+/* A section with nothing to show (e.g. Updates outside the installed app). */
+.settings-card:empty {
+  display: none;
+}
+body:has(.settings-sheet) .coordinate-readout {
+  display: none;
+}
+body .floating-panel .settings-card .fading-ink-switch {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Columns live inside the scroller so extra columns never overflow sideways. */
+.settings-sheet__columns {
+  columns: 340px;
+  column-gap: 16px;
+}
