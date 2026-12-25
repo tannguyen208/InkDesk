@@ -183,10 +183,11 @@ const assert = require('node:assert/strict'),
       await extra('Đổ màu');
       await page.screenshot({ path: 'work/inkdesk-tools-' + viewport.width + '.png' });
     }
-    // Nine primary drawing tools plus the Listing tool (inserted before Eraser).
+    // Eight drawing tools plus Listing (before Eraser); the laser pointer sits
+    // with the presentation tools after More.
     check(
-      'Main toolbar contains the nine primary tools plus Listing',
-      (await page.locator('.drawing-tools .tool-shortcut').count()) === 10 &&
+      'Main toolbar contains the eight drawing tools plus Listing',
+      (await page.locator('.drawing-tools .tool-shortcut').count()) === 9 &&
         (await page
           .locator('.drawing-tools')
           .getByRole('button', { name: 'Listing', exact: true })

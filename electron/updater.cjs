@@ -1,9 +1,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// User-requested updates (tray "Check for updates…" and the canvas right-click
-// menu). Nothing runs in the background: InkDesk only contacts GitHub Releases
-// when the user asks, and every step (download, restart) needs a click.
+// Updates from GitHub Releases. The user picks the mode in Settings:
+//   manual  - (default) check only from "Check for updates…" (tray, canvas
+//             right-click menu, Settings).
+//   startup - also check once, quietly, a little after InkDesk starts; only
+//             a newer version produces a dialog.
+// Either way nothing is downloaded or installed without a click.
 //
 // Only the NSIS install can update itself: electron-builder writes
 // resources/app-update.yml from the `publish` block of electron-builder.yml.
@@ -24,8 +27,30 @@ module.exports = function createUpdater({
   flushBeforeInstall = async () => {},
   loadUpdater = () => require('electron-updater').autoUpdater,
   resourcesPath = process.resourcesPath,
+  // userData/settings.json, shared with the UI language (electron/i18n.cjs).
+  settingsFile = null,
+  setTimer = setTimeout,
   log = console,
 }) {
+  const MODES = ['manual', 'startup'];
+  const readSettings = () => {
+    try {
+      return (settingsFile && JSON.parse(fs.readFileSync(settingsFile, 'utf8'))) || {};
+    } catch {
+      return {};
+    }
+  };
+  const getMode = () =>
+    MODES.includes(readSettings().updateMode) ? readSettings().updateMode : 'manual';
+  function setMode(value) {
+    if (!MODES.includes(value)) throw new Error('Unsupported update mode');
+    if (settingsFile)
+      fs.writeFileSync(
+        settingsFile,
+        JSON.stringify({ ...readSettings(), updateMode: value }, null, 2),
+      );
+    return value;
+  }
   // idle → checking → (downloading → ready) | idle
   let state = 'idle',
     percent = 0,
@@ -114,7 +139,10 @@ module.exports = function createUpdater({
 
   // The whole user-facing flow. Returns a short outcome for tests/IPC:
   // unsupported | busy | latest | declined | deferred | installing | failed.
-  async function check() {
+  // quiet (startup check): no dialog unless a newer version exists.
+  async function check({ quiet = false } = {}) {
+    if (quiet && state !== 'idle') return 'busy';
+    if (quiet && !canSelfUpdate()) return 'unsupported';
     if (state === 'checking' || state === 'downloading') {
       await ask({
         message: state === 'checking' ? t('update.checking') : t('update.busy', { percent }),
@@ -145,10 +173,15 @@ module.exports = function createUpdater({
     } catch (error) {
       state = 'idle';
       onStatus(null);
+      if (quiet) {
+        log.warn?.('[updater] startup check failed:', error?.message || error);
+        return 'failed';
+      }
       return failed(error);
     }
     state = 'idle';
     onStatus(null);
+    if (!info && quiet) return 'latest';
     if (!info) {
       await ask({
         message: t('update.latest'),
@@ -187,9 +220,29 @@ module.exports = function createUpdater({
     return offerRestart();
   }
 
+  // Called once after startup; returns true when a check was scheduled.
+  function scheduleStartupCheck(delay = 15000) {
+    if (getMode() !== 'startup' || !canSelfUpdate()) return false;
+    const timer = setTimer(() => {
+      check({ quiet: true }).catch((error) => log.error?.('[updater]', error));
+    }, delay);
+    timer?.unref?.();
+    return true;
+  }
+
   return {
     check,
-    state: () => ({ state, percent, version: readyVersion, supported: canSelfUpdate() }),
+    scheduleStartupCheck,
+    getMode,
+    setMode,
+    state: () => ({
+      state,
+      percent,
+      version: readyVersion,
+      current: currentVersion(),
+      supported: canSelfUpdate(),
+      mode: getMode(),
+    }),
     RELEASES_URL,
   };
 };

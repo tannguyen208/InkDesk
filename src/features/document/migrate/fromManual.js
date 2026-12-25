@@ -7,6 +7,11 @@
 //   - chapters → chapter nodes, pages → section nodes (TOC, running headers);
 //   - title, subtitle, version, product, publisher, release date → variables.
 // The source manual is kept in document.legacyManual.
+//
+// Generated manuals (manual-master skill) also carry `style` (a manual style
+// id, model/templates.js) and `documentBuild`: front / back matter pages,
+// one chapter opener per chapter, troubleshooting and specs rows, and
+// variables. Everything is drawn in that style.
 import { normalizeManual } from '../../manuals/model/schema.js';
 import { toMarkup, toPlain } from '../../manuals/model/richText.js';
 import { sceneFrame, withStepNotes } from '../../manuals/model/sceneSync.js';
@@ -14,17 +19,20 @@ import { PX_PER_MM } from '../model/units.js';
 import { DOC_VERSION, normalizeView, pagesOf } from '../model/schema.js';
 import { addPage, elementId, withChanges } from '../model/pageOps.js';
 import { DATA_ID, nodeId, setDocumentData } from '../model/structure.js';
-import { templateItems } from '../model/templates.js';
-import { makeFrame, rectElement, textElement } from '../canvas/elements.js';
+import {
+  DEFAULT_MANUAL_STYLE,
+  MANUAL_THEMES,
+  PAGE_TEMPLATES,
+  isManualStyle,
+  templateItems,
+} from '../model/templates.js';
+import { BACK_STRUCTURE, normalizeBuild } from '../model/manualBuild.js';
+import { NOTE_LABEL } from '../model/aiPage.js';
+import { makeFrame, rectElement, templateItemElement, textElement } from '../canvas/elements.js';
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw';
 import { relabelScene } from '../../manuals/drawing/scene.js';
 
 const K = PX_PER_MM;
-const NOTE_LABEL = {
-  ja: { hint: 'ヒント', warning: '注意', note: 'メモ' },
-  en: { hint: 'Hint', warning: 'Caution', note: 'Note' },
-  vi: { hint: 'Gợi ý', warning: 'Cảnh báo', note: 'Lưu ý' },
-};
 
 /** Drawing elements scaled by k and moved by (dx, dy) onto a page. */
 export function placeScene(elements, k, dx, dy, frameId) {
@@ -45,38 +53,17 @@ export function placeScene(elements, k, dx, dy, frameId) {
 }
 
 function itemsToElements(items, page) {
-  const out = [];
-  for (const it of items) {
-    const x = page.x + it.x * K,
-      y = page.y + it.y * K;
-    if (it.kind === 'text')
-      out.push(
-        textElement({
-          id: elementId('el'),
-          x,
-          y,
-          text: it.text,
-          fontSize: it.fontSize || 14,
-          frameId: page.id,
-          strokeColor: it.color || '#1e1e1e',
-        }),
-      );
-    else if (it.kind === 'rect')
-      out.push(
-        rectElement({
-          id: elementId('el'),
-          x,
-          y,
-          width: it.w * K,
-          height: it.h * K,
-          frameId: page.id,
-          backgroundColor: it.fill || 'transparent',
-          strokeColor: it.fill || '#1e1e1e',
-          strokeWidth: 0.5,
-        }),
-      );
-  }
-  return out;
+  return items
+    .map((it) =>
+      templateItemElement(it, {
+        id: elementId('el'),
+        x: page.x + it.x * K,
+        y: page.y + it.y * K,
+        k: K,
+        frameId: page.id,
+      }),
+    )
+    .filter(Boolean);
 }
 
 const dataElement = (page) => ({
@@ -100,12 +87,15 @@ const dataElement = (page) => ({
  */
 export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
   let manual = normalizeManual(raw);
+  const style = isManualStyle(raw?.style) ? raw.style : DEFAULT_MANUAL_STYLE;
+  const th = MANUAL_THEMES[style];
+  const build = normalizeBuild(raw?.documentBuild);
   if (migrateScenes) manual = await migrateScenes(manual);
   const lang = NOTE_LABEL[manual.language] ? manual.language : 'ja';
   let elements = [];
   const files = {};
   const structure = [];
-  const page = (template, name, extraItems = []) => {
+  const page = (template, name, extraItems = [], content = null) => {
     const r = addPage(elements, {
       name,
       makeFrame,
@@ -114,7 +104,10 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
     const p = pagesOf(r.elements).find((x) => x.id === r.id);
     elements = [
       ...r.elements,
-      ...itemsToElements([...(template ? templateItems(template) : []), ...extraItems], p),
+      ...itemsToElements(
+        [...(template ? templateItems(template, 210, 297, style, content) : []), ...extraItems],
+        p,
+      ),
     ];
     return p;
   };
@@ -145,7 +138,7 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
   });
 
   // Cover (with the logo when there is one) and contents.
-  const cover = page('jpCover', manual.title || 'Cover');
+  const cover = page(build.cover, manual.title || 'Cover');
   if (manual.logoAssetId) {
     const file = await fileOf(manual.logoAssetId);
     if (file) {
@@ -154,6 +147,8 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
       elements.push(image(file, cover.x + 150 * K, cover.y + 14 * K, w, h, cover.id));
     }
   }
+  const templateName = (id) => PAGE_TEMPLATES[id]?.title || id;
+  for (const id of build.frontMatter) page(id, templateName(id));
   page('jpToc', lang === 'ja' ? '目次' : 'Contents');
 
   for (const chapter of manual.chapters) {
@@ -166,13 +161,29 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
       children: [],
     };
     structure.push(chapterNode);
+    if (build.chapterPages) {
+      // A chapter opener listing the chapter's pages instead of the sample items.
+      const items = templateItems('jpChapter', 210, 297, style).filter(
+        (it) => !(it.kind === 'text' && it.text.startsWith('・項目')),
+      );
+      const sample = templateItems('jpChapter', 210, 297, style).find(
+        (it) => it.kind === 'text' && it.text.startsWith('・項目'),
+      );
+      if (sample)
+        items.push({
+          ...sample,
+          text: chapter.pages.map((mp) => '・' + (mp.title || '')).join('\n') || '・',
+        });
+      const opener = page(null, chapter.title, items);
+      chapterNode.pageId = opener.id;
+    }
     for (const mp of chapter.pages) {
-      const items = templateItems('jpContent').filter(
+      const items = templateItems('jpContent', 210, 297, style).filter(
         (it) => it.kind !== 'placeholder' && !(it.kind === 'text' && it.text === '{{steps}}'),
       );
       let y = 46; // mm, below the titles
       if (mp.intro) {
-        items.push({ kind: 'text', x: 20, y: 42, text: mp.intro, fontSize: 14 });
+        items.push({ kind: 'text', x: 20, y: 42, text: mp.intro, fontSize: 14, color: th.ink2 });
         y = 50 + Math.min(30, mp.intro.split('\n').length * 6);
       }
       const p = page(null, mp.title || chapter.title, items);
@@ -223,6 +234,7 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
             text: '{{steps}}',
             fontSize: 15,
             frameId: p.id,
+            strokeColor: th.ink,
           }),
         );
         textY += mp.steps.filter((s) => s.markerId).length * 7 + 3;
@@ -239,6 +251,7 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
             text: loose.map(({ s, n }) => `${n}. ${toMarkup(s.richText)}`).join('\n'),
             fontSize: 15,
             frameId: p.id,
+            strokeColor: th.ink,
           }),
         );
         textY += loose.length * 7 + 3;
@@ -252,30 +265,56 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
             text: `${NOTE_LABEL[lang][note.kind]}　${toPlain(note.richText)}`,
             fontSize: 14,
             frameId: p.id,
-            strokeColor: note.kind === 'warning' ? '#b42318' : '#1e3a7a',
+            strokeColor: note.kind === 'warning' ? '#e8710a' : th.accent,
           }),
         );
         textY += 9;
       }
     }
   }
-  const support = page('jpSupport', lang === 'ja' ? 'サポート' : 'Support');
-  const supportText = toMarkup(manual.support.richText);
-  if (supportText) {
-    // Replace the template's sample line with the manual's support text.
-    elements = elements.filter(
-      (e) => !(e.frameId === support.id && e.type === 'text' && e.text.startsWith('お問い合わせ')),
-    );
-    elements.push(
-      textElement({
-        id: elementId('el'),
-        x: support.x + 20 * K,
-        y: support.y + 40 * K,
-        text: supportText,
-        fontSize: 14,
-        frameId: support.id,
-      }),
-    );
+  const supportPage = () => {
+    const support = page('jpSupport', lang === 'ja' ? 'サポート' : 'Support');
+    const supportText = toMarkup(manual.support.richText);
+    if (supportText) {
+      // Replace the template's sample line with the manual's support text.
+      elements = elements.filter(
+        (e) =>
+          !(e.frameId === support.id && e.type === 'text' && e.text.startsWith('お問い合わせ')),
+      );
+      elements.push(
+        textElement({
+          id: elementId('el'),
+          x: support.x + 20 * K,
+          y: support.y + 40 * K,
+          text: supportText,
+          fontSize: 14,
+          frameId: support.id,
+          strokeColor: th.ink,
+        }),
+      );
+    }
+  };
+  for (const id of build.backMatter || ['jpSupport']) {
+    if (id === 'jpSupport') {
+      supportPage();
+      continue;
+    }
+    const content =
+      id === 'jpTroubleshooting' && build.troubleshooting.length
+        ? { troubleshooting: build.troubleshooting }
+        : id === 'jpSpecs' && build.specs.length
+          ? { specs: build.specs }
+          : null;
+    const p = page(id, templateName(id), [], content);
+    if (BACK_STRUCTURE[id])
+      structure.push({
+        id: nodeId(),
+        type: BACK_STRUCTURE[id],
+        title: templateName(id),
+        pageId: p.id,
+        collapsed: false,
+        children: [],
+      });
   }
   const variables = {
     'document.subtitle': manual.subtitle,
@@ -285,6 +324,7 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
     'software.name': manual.product,
   };
   for (const key of Object.keys(variables)) if (!variables[key]) delete variables[key];
+  Object.assign(variables, build.variables);
   elements = setDocumentData(elements, { structure, variables, templates: [] }, () =>
     dataElement(cover),
   );
@@ -314,6 +354,7 @@ export async function manualToDocument(raw, dataUrlOf, { migrateScenes } = {}) {
       version: DOC_VERSION,
       view: normalizeView(null),
       components: [],
+      style,
       legacyManual: raw,
     },
     scene: { elements: elements.map((e) => (e.version ? e : withChanges(e, {}))), files },

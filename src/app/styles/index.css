@@ -4019,6 +4019,40 @@ body .region-selector .region-box.is-preset:not(.is-window) {
   text-transform: uppercase;
   white-space: nowrap;
 }
+.update-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--bp-muted);
+}
+.update-check-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.update-check-row small {
+  font-size: 11px;
+}
+.update-check-button {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--bp-accent);
+  border-radius: var(--bp-radius);
+  background: var(--bp-surface);
+  color: var(--bp-accent);
+  font: 700 12px var(--bp-font);
+}
+.update-check-button:hover:not(:disabled) {
+  background: var(--bp-tint);
+}
+.update-check-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 
 /* --- One UI: image editor, snip bar, notices use the main dock style ------ */
 /* Image editor: the main-UI dock replaces Excalidraw's own chrome; only its
@@ -4062,13 +4096,6 @@ body .capture-listing-inspector .listing-inspector.tool-settings-panel {
   top: 16px;
   transform: translateX(-50%);
   z-index: 40;
-}
-.capture-dock-title {
-  cursor: default;
-  min-width: 0;
-}
-.capture-dock-title:active {
-  cursor: default;
 }
 .capture-dock .header-actions {
   display: flex;
@@ -4918,6 +4945,83 @@ body .floating-panel .grid-size-switch {
   outline-offset: 1px;
 }
 
+/* Spotlight: paint-only dimming layer above the canvas, below the dock (20)
+   and panels. */
+.spotlight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+}
+.spotlight-switch + .spotlight-switch {
+  margin-top: calc(6px * var(--ui-k));
+}
+
+/* Screen recording: red while recording, elapsed time, saved / error note. */
+.record-tool.is-recording {
+  color: var(--bp-danger);
+  width: auto;
+  gap: calc(4px * var(--ui-k));
+  padding-inline: calc(6px * var(--ui-k));
+}
+.record-tool.is-recording svg {
+  animation: record-pulse 1.2s ease-in-out infinite;
+}
+@keyframes record-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-tool.is-recording svg {
+    animation: none;
+  }
+}
+.record-elapsed {
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.record-status {
+  position: absolute;
+  top: calc(100% + 8px * var(--ui-k));
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--ui-k));
+  max-width: calc(420px * var(--ui-k));
+  padding: calc(6px * var(--ui-k)) calc(10px * var(--ui-k));
+  border: 1px solid var(--bp-accent);
+  border-radius: var(--bp-radius);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  box-shadow: var(--bp-shadow);
+  font-family: var(--bp-font);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+}
+.record-status.is-error {
+  border-color: var(--bp-danger);
+}
+.record-status > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.record-status button {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--bp-accent);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.record-status .record-status-close {
+  color: var(--bp-ink);
+  display: inline-flex;
+}
+
 /* --- Radial tool menu (hold the middle button) -----------------------------
    Round buttons on a ring around Selection; each tool keeps its own accent.
    The ring center is at the pointer; close pill above, hovered tool below. */
@@ -5120,18 +5224,22 @@ body .settings-overflow-popup {
   border-radius: var(--bp-radius-panel);
 }
 /* Tool buttons: circles, glyph in the tool's accent, active = accent fill. */
-body .drawing-tools .tool-button svg {
+body .drawing-tools .tool-button svg,
+body .tool-button[style*='--accent'] svg {
   color: var(--accent, var(--bp-ink));
 }
+body .tool-button[style*='--accent']:hover,
 body .drawing-tools .tool-button:hover {
   background: color-mix(in srgb, var(--accent, var(--bp-ink)) 16%, var(--bp-surface));
   border-color: color-mix(in srgb, var(--accent, var(--bp-ink)) 60%, transparent);
 }
+body .tool-button.active[style*='--accent'],
 body .drawing-tools .tool-button.active {
   background: var(--accent, var(--bp-accent));
   border-color: var(--accent, var(--bp-accent));
   color: var(--bp-on-accent);
 }
+body .tool-button.active[style*='--accent'] svg,
 body .drawing-tools .tool-button.active svg {
   color: var(--bp-on-accent);
 }

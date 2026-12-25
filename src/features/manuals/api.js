@@ -203,6 +203,14 @@ export const api = {
     }
     return bridge.exportPdf(request);
   },
+  /** One manual → one .toon file ({ manual } or { manualId }); desktop app only. */
+  canExportToon: !!bridge?.exportToon,
+  exportToon: (request = {}) => bridge.exportToon(request),
+  /** .toon / .json file → a new manual (new id); desktop app only. */
+  canImport: !!bridge?.importToon,
+  importToon: () => bridge.importToon(),
+  /** Generate with AI (Claude writes a manual spec in TOON); desktop app only. */
+  ai: bridge?.ai ?? null,
   onExportProgress: (callback) => bridge?.onExportProgress?.(callback) ?? (() => {}),
   openExported: (filePath, reveal) => bridge.openExported(filePath, reveal),
   printJob: (jobId) => bridge.printJob(jobId),

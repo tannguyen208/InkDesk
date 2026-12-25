@@ -9,6 +9,8 @@ import TopNav from '../shared/TopNav.jsx';
 import { PlusIcon, SearchIcon } from '../shared/icons.jsx';
 import RowMenu from './RowMenu.jsx';
 import ConfirmDialog from '../shared/ConfirmDialog.jsx';
+import NewManualDialog from './NewManualDialog.jsx';
+import AiGenerateDialog from './AiGenerateDialog.jsx';
 import { useToast, Toast } from '../shared/Toast.jsx';
 import Icon from '../../../shared/ui/Icon.jsx';
 import { createDocumentRecord } from '../../document/model/schema.js';
@@ -27,6 +29,8 @@ export default function ManualList({ user }) {
   const [status, setStatus] = useState('');
   const [lang, setLang] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [choosingStarter, setChoosingStarter] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, showToast] = useToast();
 
@@ -79,15 +83,17 @@ export default function ManualList({ user }) {
     }
   };
   // One kind of document: a new one opens in the document editor and starts
-  // with the operation-manual pages (cover, contents, content, support).
-  const createNew = () =>
+  // with the page set picked in NewManualDialog (or one blank page).
+  const createNew = (starter, style) =>
     run(async () => {
+      setChoosingStarter(false);
       const doc = createDocumentRecord({
         id: newId('mn'),
         title: mt('list.untitled'),
         user,
         language: manualLanguage(language),
-        starter: 'manual',
+        starter,
+        style,
       });
       await api.create(doc);
       navigate({ name: 'document', id: doc.id });
@@ -99,6 +105,27 @@ export default function ManualList({ user }) {
       setState({ status: 'ready', manuals: await api.list() });
       return copy;
     });
+  // A .toon (or JSON) export → a new manual, shown at once in the list.
+  const importFile = () =>
+    run(async () => {
+      const result = await api.importToon();
+      if (result.status !== 'imported') return;
+      setState({ status: 'ready', manuals: await api.list() });
+      showToast(mt('list.imported', { title: result.title || mt('list.untitled') }));
+    });
+  // Generate with AI: the dialog builds the manual from Claude's TOON spec;
+  // it is stored like an import and opened in the document editor.
+  const createFromAi = async (manual, { warnings }) => {
+    const created = await api.create({ ...manual, createdBy: user, updatedBy: user });
+    setGenerating(false);
+    const title = created.title || mt('list.untitled');
+    showToast(
+      warnings.length
+        ? mt('list.aiWarnings', { title, n: warnings.length })
+        : mt('list.aiCreated', { title }),
+    );
+    navigate({ name: 'document', id: created.id });
+  };
   const confirmDelete = () =>
     run(async () => {
       const m = pendingDelete;
@@ -122,16 +149,27 @@ export default function ManualList({ user }) {
           <button
             type="button"
             className="mc-btn mc-btn--icon mc-btn--lg"
-            disabled
+            disabled={!api.canImport || busy}
+            onClick={importFile}
             aria-label={mt('list.import')}
-            title={`${mt('list.import')} · ${mt('nav.comingSoon')}`}
+            title={api.canImport ? mt('list.importTitle') : mt('list.importDesktop')}
           >
             <Icon type="import" size={17} strokeWidth={2} />
           </button>
           <button
             type="button"
+            className="mc-btn"
+            onClick={() => setGenerating(true)}
+            disabled={busy}
+            title={api.ai ? mt('list.aiTitle') : mt('ai.desktopOnly')}
+          >
+            <Icon type="sparkles" size={16} />
+            {mt('list.ai')}
+          </button>
+          <button
+            type="button"
             className="mc-btn mc-btn--primary"
-            onClick={createNew}
+            onClick={() => setChoosingStarter(true)}
             disabled={busy}
           >
             <PlusIcon />
@@ -199,7 +237,7 @@ export default function ManualList({ user }) {
             <button
               type="button"
               className="mc-btn mc-btn--primary"
-              onClick={createNew}
+              onClick={() => setChoosingStarter(true)}
               disabled={busy}
             >
               <PlusIcon />
@@ -248,6 +286,16 @@ export default function ManualList({ user }) {
           </div>
         )}
       </main>
+      {choosingStarter && (
+        <NewManualDialog onCreate={createNew} onCancel={() => setChoosingStarter(false)} />
+      )}
+      {generating && (
+        <AiGenerateDialog
+          defaultLanguage={manualLanguage(language)}
+          onCreated={createFromAi}
+          onCancel={() => setGenerating(false)}
+        />
+      )}
       {pendingDelete && (
         <ConfirmDialog
           title={mt('list.deleteTitle', { title: displayTitle(pendingDelete) || pendingDelete.id })}

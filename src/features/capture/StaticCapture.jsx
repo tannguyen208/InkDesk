@@ -424,7 +424,6 @@ export default function StaticCapture({
       {/* Same dock as the main UI (shared with the Document Builder). */}
       <EditorDock
         title={t('capture.title')}
-        modeLabel={manual ? manual.title : t('capture.title')}
         ready={!!api}
         zoomLevel={zoomLevel}
         onZoomOut={() => zoom(view.current.zoom.value / 1.25)}

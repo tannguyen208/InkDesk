@@ -70,6 +70,11 @@ export const iconPaths = {
   screenshot:
     'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2' +
     circle(12, 12, 3.5),
+  record: circle(12, 12, 9) + circle(12, 12, 4),
+  recordStop: circle(12, 12, 9) + 'M9.5 9.5h5v5h-5z',
+  // A pen stroke breaking up into dots.
+  fadingInk: 'M3 17c3-6 6-8 9-6M15 9.5h.01M18 8h.01M21 7h.01M16.5 13h.01M19.5 12h.01',
+  spotlight: circle(12, 9, 4) + 'M12 2v1M5 9H4M20 9h-1M7 4.5l-.7-.7M17 4.5l.7-.7M8 21l4-8 4 8z',
   snipRect:
     'M3 7V5a2 2 0 0 1 2-2h2M11 3h2M17 3h2a2 2 0 0 1 2 2v2M21 11v2M21 17v2a2 2 0 0 1-2 2h-2M13 21h-2M7 21H5a2 2 0 0 1-2-2v-2M3 13v-2',
   snipWindow: box + 'M3 8h18M6.5 5.5h.01M9 5.5h.01',
@@ -89,6 +94,9 @@ export const iconPaths = {
   notes:
     'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5',
   check: 'M20 6 9 17l-5-5',
+  // Save state (Document Editor top bar).
+  'cloud-check': 'm17 15-5.5 5.5L9 18M5 17.74A7 7 0 1 1 15.71 10h1.79a4.5 4.5 0 0 1 1.5 8.74',
+  'cloud-upload': 'M12 13v8m-4-4 4-4 4 4M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24',
   // ── Manual CMS / Static editor (Lucide geometry) ──
   eye:
     'M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0z' +

@@ -269,7 +269,7 @@ function registerAssetScheme(protocol) {
  * Wires the store to IPC and the asset protocol. `isTrusted(event)` limits
  * the channels to the Manual CMS / print windows.
  */
-function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow, exporter }) {
+function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow, exporter, ai }) {
   const handle = (channel, fn) =>
     ipcMain.handle(channel, async (event, ...args) => {
       if (!isTrusted(event)) throw new Error('Not allowed');
@@ -300,6 +300,10 @@ function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow, ex
       });
     });
     handle('manuals:export-open', (filePath, reveal) => exporter.open(filePath, reveal === true));
+    // One manual (the edited document, or a stored id) → one .toon text file.
+    handle('manuals:export-toon', (request) => exporter.exportToon(request ?? {}));
+    // A .toon (or JSON) file picked in an open dialog → a new manual.
+    handle('manuals:import-toon', () => exporter.importToon());
     // The hidden print window: only it may read its job and report back.
     const printHandle = (channel, fn) =>
       ipcMain.handle(channel, async (event, ...args) => {
@@ -313,6 +317,32 @@ function registerManualIpc({ ipcMain, protocol, store, isTrusted, openWindow, ex
     printHandle('manuals:print-failed', (sender, jobId, message) =>
       exporter.printFailed(sender, String(jobId), message),
     );
+  }
+
+  if (ai) {
+    // Generate with AI (electron/ai-generate.cjs): key/model settings, source
+    // files picked in its own dialog, one streamed generation per request.
+    handle('manuals:ai-status', () => ai.status());
+    handle('manuals:ai-configure', (update) => ai.configure(update ?? {}));
+    handle('manuals:ai-pick-sources', () => ai.pickSources());
+    handle('manuals:ai-cancel', (requestId) => ai.cancel(requestId));
+    handle('manuals:ai-save-toon', (request) => ai.saveToon(request ?? {}));
+    ipcMain.handle('manuals:ai-generate-page', async (event, request = {}) => {
+      if (!isTrusted(event)) throw new Error('Not allowed');
+      const requestId = String(request.requestId ?? '');
+      return ai.generatePage(request, (progress) => {
+        if (!event.sender.isDestroyed?.())
+          event.sender.send('manuals:ai-progress', { requestId, ...progress });
+      });
+    });
+    ipcMain.handle('manuals:ai-generate', async (event, request = {}) => {
+      if (!isTrusted(event)) throw new Error('Not allowed');
+      const requestId = String(request.requestId ?? '');
+      return ai.generate(request, (progress) => {
+        if (!event.sender.isDestroyed?.())
+          event.sender.send('manuals:ai-progress', { requestId, ...progress });
+      });
+    });
   }
 
   protocol.handle(SCHEME, async (request) => {

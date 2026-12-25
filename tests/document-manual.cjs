@@ -203,15 +203,17 @@ async function startPreview() {
     await page.goto(`http://127.0.0.1:${PORT}/manuals.html#/manuals`);
     await page.locator('.mc-table tbody tr').first().waitFor();
     await page.locator('.mc-pagehead button', { hasText: /new/i }).click();
-    await ready(4);
+    // The starter dialog opens with the full manual picked by default.
+    await page.locator('.mc-dialog .mc-btn--primary').click();
+    await ready(12);
     s = await scene();
     check(
-      'a new document starts with cover, contents, a content page and support',
-      s.frames.length === 4 &&
-        s.data.structure[0].type === 'chapter' &&
-        s.data.structure[0].children.length === 1,
+      'a new document starts with the Japanese manual starter set',
+      s.frames.length === 12 &&
+        s.data.structure.map((n) => n.type).join() === 'chapter,chapter,appendix' &&
+        s.data.structure[0].children.length === 3,
     );
-    const content = s.frames[2];
+    const content = s.frames[6];
     check(
       'the content page has a screenshot area and a steps list',
       s.steps.some((st) => st.frameId === content.id) &&

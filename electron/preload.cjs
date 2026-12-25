@@ -47,6 +47,11 @@ contextBridge.exposeInMainWorld('inkdesk', {
   setInteractiveRegions: (regions) => ipcRenderer.send('overlay:regions', regions),
   setInteractionLock: (value) => ipcRenderer.send('overlay:lock', value),
   captureRegion: (rect) => ipcRenderer.invoke('zoom:capture', rect),
+  // Screen recording: arm, then getDisplayMedia; save the finished clip.
+  armRecording: () => ipcRenderer.invoke('record:arm'),
+  saveRecording: (clip) => ipcRenderer.invoke('record:save', clip),
+  openRecording: (filePath, reveal = false) =>
+    ipcRenderer.invoke('record:open', String(filePath), reveal === true),
   setSnipActive: (value) => ipcRenderer.send('snip:active', value === true),
   setListingActive: (value) => ipcRenderer.send('listing:active', value === true),
   setRadialActive: (value) => ipcRenderer.send('radial:active', value === true),
@@ -54,6 +59,9 @@ contextBridge.exposeInMainWorld('inkdesk', {
   snipOutput: (content, save = true) => ipcRenderer.invoke('snip:output', { content, save }),
   // Asks the main process to run the update flow (native dialogs).
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  // Settings → Updates: { mode: 'manual' | 'startup', current, supported, … }.
+  getUpdateState: () => ipcRenderer.invoke('update:state'),
+  setUpdateMode: (mode) => ipcRenderer.invoke('update:set-mode', String(mode)),
   hide: () => ipcRenderer.invoke('window:hide'),
   close: () => ipcRenderer.send('window:close'),
   onBeforeClose: (callback) => {
@@ -96,6 +104,25 @@ contextBridge.exposeInMainWorld('inkdesk', {
       const fn = (_event, progress) => callback(progress);
       ipcRenderer.on('manuals:export-progress', fn);
       return () => ipcRenderer.removeListener('manuals:export-progress', fn);
+    },
+    // { manual | manualId, fileName } → TOON export of that one manual.
+    exportToon: (request = {}) => ipcRenderer.invoke('manuals:export-toon', request),
+    // Pick a .toon / .json file and add it as a new manual.
+    importToon: () => ipcRenderer.invoke('manuals:import-toon'),
+    // Generate with AI (Claude → manual spec in TOON). The key stays in main.
+    ai: {
+      status: () => ipcRenderer.invoke('manuals:ai-status'),
+      configure: (update) => ipcRenderer.invoke('manuals:ai-configure', update),
+      pickSources: () => ipcRenderer.invoke('manuals:ai-pick-sources'),
+      generate: (request) => ipcRenderer.invoke('manuals:ai-generate', request),
+      generatePage: (request) => ipcRenderer.invoke('manuals:ai-generate-page', request),
+      cancel: (requestId) => ipcRenderer.invoke('manuals:ai-cancel', String(requestId)),
+      saveToon: (request) => ipcRenderer.invoke('manuals:ai-save-toon', request),
+      onProgress: (callback) => {
+        const fn = (_event, progress) => callback(progress);
+        ipcRenderer.on('manuals:ai-progress', fn);
+        return () => ipcRenderer.removeListener('manuals:ai-progress', fn);
+      },
     },
     openExported: (filePath, reveal = false) =>
       ipcRenderer.invoke('manuals:export-open', String(filePath), reveal === true),

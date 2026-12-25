@@ -488,6 +488,103 @@ const load = (file) =>
   next = tf.reorder(scene, ['c'], 'forward');
   check('bring forward by one', next.map((e) => e.id).join() === 't,c,l,o');
 
+  // ── Replacing a screenshot keeps the markers on the picture ──
+  const RI = await load('replaceImage.js');
+  const shot = [
+    { id: 'bg', type: 'rectangle', x: 0, y: 0, width: 400, height: 300, frameId: 'p' },
+    {
+      id: 'img',
+      type: 'image',
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 200,
+      fileId: 'old',
+      frameId: 'p',
+      crop: { x: 1 },
+    },
+    // A marker at 3/4 across, 1/2 down; its label is bound to it.
+    { id: 'm', type: 'ellipse', x: 290, y: 90, width: 20, height: 20, frameId: 'p' },
+    {
+      id: 'mt',
+      type: 'text',
+      x: 295,
+      y: 95,
+      width: 10,
+      height: 10,
+      frameId: 'p',
+      containerId: 'm',
+    },
+    // An arrow ending on the picture, a note below it, a marker on another page.
+    {
+      id: 'a',
+      type: 'arrow',
+      x: 40,
+      y: 40,
+      width: 20,
+      height: 20,
+      points: [
+        [0, 0],
+        [20, 20],
+      ],
+      frameId: 'p',
+    },
+    { id: 'below', type: 'text', x: 0, y: 220, width: 100, height: 20, frameId: 'p' },
+    { id: 'other', type: 'ellipse', x: 290, y: 90, width: 20, height: 20, frameId: 'q' },
+  ];
+  const fitted = RI.fitBox({ x: 0, y: 0, width: 400, height: 200 }, { width: 1000, height: 1000 });
+  check(
+    'a taller picture fits the old box: top-aligned, centred across',
+    near(fitted.width, 200) && near(fitted.height, 200) && near(fitted.x, 100) && fitted.y === 0,
+  );
+  check(
+    'overlays are the items on top of the picture on the same page',
+    RI.overlaysOf(shot, shot[1])
+      .map((e) => e.id)
+      .join() === 'm,a',
+  );
+  const swapped = RI.replaceImage(shot, 'img', {
+    fileId: 'new',
+    natural: { width: 1000, height: 1000 },
+  });
+  const byId = (id) => swapped.elements.find((e) => e.id === id);
+  check(
+    'the image shows the new file in the fitted box, uncropped',
+    byId('img').fileId === 'new' &&
+      near(byId('img').width, 200) &&
+      byId('img').crop === null &&
+      byId('img').status === 'pending' &&
+      swapped.moved === 2,
+  );
+  check(
+    'a marker keeps its spot on the picture (3/4 across, 1/2 down) and its size',
+    near(byId('m').x + 10, 100 + 0.75 * 200) &&
+      near(byId('m').y + 10, 100) &&
+      byId('m').width === 20,
+  );
+  check(
+    'bound text moves with its marker',
+    near(byId('mt').x - byId('m').x, 5) && near(byId('mt').y - byId('m').y, 5),
+  );
+  check(
+    'items off the picture and on other pages stay put',
+    byId('below') === shot[5] && byId('other') === shot[6] && byId('bg') === shot[0],
+  );
+  const same = RI.replaceImage(shot, 'img', {
+    fileId: 'new',
+    natural: { width: 800, height: 400 },
+  });
+  check(
+    'a picture of the same shape keeps every marker exactly where it was',
+    same.elements.find((e) => e.id === 'm') === shot[2] &&
+      same.elements.find((e) => e.id === 'img').width === 400,
+  );
+  check(
+    'an unknown image or missing file changes nothing',
+    RI.replaceImage(shot, 'nope', { fileId: 'x', natural: { width: 1, height: 1 } }).elements ===
+      shot && RI.replaceImage(shot, 'img', { natural: { width: 1, height: 1 } }).elements === shot,
+  );
+
   console.log(`\n${checks.length} document model checks passed`);
 })().catch((error) => {
   console.error(error);

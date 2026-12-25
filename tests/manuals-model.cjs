@@ -14,7 +14,6 @@ const load = (file) =>
   const hist = await load('model/history.js');
   const outline = await load('model/outline.js');
   const labels = await load('templates/labels.js');
-  const geo = await load('model/geometry.js');
   const pag = await load('model/paginate.js');
   const checks = [];
   const check = (label, value) => {
@@ -363,55 +362,6 @@ const load = (file) =>
     check(
       'page numbers recompute after a move',
       numbersAfter.pages.get(ids.a1) === 6 && numbersAfter.pages.get(ids.a2) === 3,
-    );
-  }
-
-  // ── Annotation geometry ──
-  {
-    const box = { type: 'box', x: 0.7, y: 0.1, w: 0.2, h: 0.3 };
-    check(
-      'moving a box keeps it on the image',
-      JSON.stringify(geo.translate(box, 0.5, -0.5)) === JSON.stringify({ x: 0.8, y: 0 }),
-    );
-    const arrow = { type: 'arrow', x: 0.1, y: 0.5, x2: 0.9, y2: 0.6 };
-    const moved = geo.translate(arrow, 0.3, 0);
-    check(
-      'moving an arrow keeps both ends on the image and its shape',
-      moved.x2 === 1 && Math.abs(moved.x - 0.2) < 1e-9 && moved.y === 0.5,
-    );
-    check(
-      'a marker moves freely but stays on the image',
-      JSON.stringify(geo.translate({ type: 'marker', x: 0.5, y: 0.5 }, 0.7, 0.1)) ===
-        JSON.stringify({ x: 1, y: 0.6 }),
-    );
-    check(
-      'drawing a box in any direction gives a positive rectangle',
-      JSON.stringify(geo.rectFromPoints(0.6, 0.5, 0.2, 0.1)) ===
-        JSON.stringify({ x: 0.2, y: 0.1, w: 0.4, h: 0.4 }),
-    );
-    check(
-      'resizing from the top-left corner keeps the bottom-right corner',
-      JSON.stringify(geo.resizeBox(box, 'nw', 0.6, 0)) ===
-        JSON.stringify({ x: 0.6, y: 0, w: 0.3, h: 0.4 }),
-    );
-    check(
-      'dragging a corner past the opposite one flips the box',
-      JSON.stringify(geo.resizeBox(box, 'se', 0.5, 0.05)) ===
-        JSON.stringify({ x: 0.5, y: 0.05, w: 0.2, h: 0.05 }),
-    );
-    check(
-      'a box never collapses below the minimum size',
-      geo.resizeBox(box, 'se', 0.7, 0.1).w === geo.MIN_BOX,
-    );
-    check(
-      'arrow ends move independently',
-      JSON.stringify(geo.moveArrowEnd(arrow, 'end', 1.2, 0.2)) ===
-        JSON.stringify({ x2: 1, y2: 0.2 }),
-    );
-    check(
-      'a click without a drag is not a usable box or arrow',
-      !geo.isUsableBox({ w: 0.002, h: 0.3 }) &&
-        !geo.isUsableArrow({ x: 0.5, y: 0.5, x2: 0.505, y2: 0.5 }),
     );
   }
 

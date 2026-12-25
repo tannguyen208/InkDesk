@@ -1100,7 +1100,6 @@ export default function DocumentCanvas({
         <EditorDock
           className="doc-dock"
           title={dockTitle}
-          modeLabel={dockTitle}
           ready={!!dockApi}
           zoomLevel={dockState.zoom}
           onZoomOut={() => zoomTo(dockState.zoom / 1.25)}

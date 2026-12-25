@@ -13,6 +13,7 @@ const {
   clipboard,
   ClipboardItem,
   protocol,
+  safeStorage,
 } = require('electron');
 const captureRegion = require('./capture.cjs');
 const { LIVE_ZOOM_ENABLED } = require('./zoom-modes.cjs');
@@ -453,6 +454,13 @@ else {
         isTrusted: (event) => event.sender === win.webContents,
         openWindow: () => openManuals(),
         exporter,
+        // Generate with AI: Claude writes a manual spec in TOON.
+        ai: require('./ai-generate.cjs')({
+          dialog,
+          app,
+          safeStorage,
+          parentWindow: () => win,
+        }),
       });
     }
     tray = new Tray(icon);
@@ -486,6 +494,7 @@ else {
       dialog,
       shell,
       t,
+      settingsFile: path.join(app.getPath('userData'), 'settings.json'),
       parentWindow: () => (win && !win.isDestroyed() && win.isVisible() ? win : null),
       onStatus: (text) => {
         if (tray) tray.setToolTip(text || (passThrough ? t('tray.tipDesktop') : t('tray.tipDraw')));
@@ -518,6 +527,14 @@ else {
     ipcMain.handle('update:check', (event) =>
       event.sender === win.webContents ? checkForUpdates() : 'denied',
     );
+    // Settings → Updates: mode radio buttons, version and "Check now".
+    ipcMain.handle('update:state', () => updater.state());
+    ipcMain.handle('update:set-mode', (event, value) => {
+      if (event.sender !== win.webContents) throw new Error('denied');
+      updater.setMode(String(value));
+      return updater.state();
+    });
+    if (!testMode && !devCheck && !backgroundCheck) updater.scheduleStartupCheck();
     const unavailable = appShortcuts.registerAll();
     reopenTimer = setInterval(() => appShortcuts.ensureShow(), 2000);
     reopenTimer.unref();
@@ -612,6 +629,35 @@ else {
       win.setBounds(display.bounds);
       publishMode();
       return liveBridge?.state();
+    });
+    // Screen recording (dock → Record): getDisplayMedia is granted only to the
+    // overlay, right after it armed a recording, for the monitor it covers.
+    const recorder = require('./screen-recorder.cjs')({
+      win,
+      desktopCapturer,
+      dialog,
+      shell,
+      app,
+      display: () => display,
+    });
+    win.webContents.session?.setDisplayMediaRequestHandler?.(
+      (request, callback) => recorder.handleRequest(request, callback),
+      { useSystemPicker: false },
+    );
+    const fromOverlay = (event) => {
+      if (event.sender !== win.webContents) throw new Error('Not allowed');
+    };
+    ipcMain.handle('record:arm', (event) => {
+      fromOverlay(event);
+      return recorder.arm();
+    });
+    ipcMain.handle('record:save', (event, clip) => {
+      fromOverlay(event);
+      return recorder.save(clip);
+    });
+    ipcMain.handle('record:open', (event, filePath, reveal) => {
+      fromOverlay(event);
+      return recorder.open(filePath, reveal === true);
     });
     ipcMain.handle('mode:get', () => mode());
     ipcMain.handle('manuals:mode', (event, value) => {

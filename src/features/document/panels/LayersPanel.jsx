@@ -88,11 +88,22 @@ export function LayersPanel({ elements, page, selectedIds, actions }) {
   );
 }
 
-/** Document variables (built-in + custom), used by {{…}} fields. */
-export function VariablesSection({ variables, onChange, title, hint }) {
+/**
+ * Document variables (built-in + custom), used by {{…}} fields. `used` lists
+ * the variables the pages' fields use ([{ key, fallback }]): they are listed
+ * even before they are set, with the fallback the pages show as placeholder.
+ */
+export function VariablesSection({ variables, onChange, title, hint, used = [] }) {
   const dt = useDt();
   const [name, setName] = useState('');
-  const keys = [...new Set([...(hint ? [] : BUILTIN_VARIABLES), ...Object.keys(variables)])];
+  const fallback = new Map(used.map((u) => [u.key, u.fallback]));
+  const keys = [
+    ...new Set([
+      ...(hint ? [] : BUILTIN_VARIABLES),
+      ...used.map((u) => u.key),
+      ...Object.keys(variables),
+    ]),
+  ];
   const set = (key, value) => onChange({ ...variables, [key]: value });
   return (
     <section className="doc-section">
@@ -111,12 +122,13 @@ export function VariablesSection({ variables, onChange, title, hint }) {
                 key={key + (variables[key] ?? '')}
                 type="text"
                 defaultValue={variables[key] ?? ''}
+                placeholder={fallback.get(key) || ''}
                 onBlur={(e) =>
                   e.target.value !== (variables[key] ?? '') && set(key, e.target.value)
                 }
                 onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               />
-              {!BUILTIN_VARIABLES.includes(key) || hint ? (
+              {key in variables && (hint || !BUILTIN_VARIABLES.includes(key)) ? (
                 <button
                   type="button"
                   className="doc-iconbtn"
