@@ -2386,31 +2386,6 @@ export default function App() {
                 onClose={() => setPanel(null)}
                 sections={[
                   {
-                    id: 'language',
-                    icon: 'languages',
-                    label: t('settings.language'),
-                    content: (
-                      <div
-                        className="language-switch"
-                        role="radiogroup"
-                        aria-label={t('settings.language')}
-                      >
-                        {LANGUAGES.map(({ code, label }) => (
-                          <button
-                            key={code}
-                            type="button"
-                            role="radio"
-                            lang={code}
-                            aria-checked={language === code}
-                            onClick={() => setLanguage(code)}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    ),
-                  },
-                  {
                     id: 'toolbar',
                     icon: 'layout',
                     label: t('dockView.title'),
@@ -2467,6 +2442,42 @@ export default function App() {
                             ))}
                           </div>
                         )}
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'shortcuts',
+                    icon: 'keyboard',
+                    label: t('settings.shortcuts'),
+                    content: (
+                      <>
+                        <p>{t('settings.shortcutsHint')}</p>
+                        <ShortcutSettings desktop={desktop} />
+                        <h3 className="settings-heading">{t('settings.drawingKeys')}</h3>
+                        <dl>
+                          <dt>{t('help.zoomKey')}</dt>
+                          <dd>{t('help.zoom')}</dd>
+                          <dt>{t('help.panKey')}</dt>
+                          <dd>{t('help.pan')}</dd>
+                          <dt>Shift L</dt>
+                          <dd>{t('help.listing')}</dd>
+                          <dt>V · P · R · D · O · A · K · L · T · E</dt>
+                          <dd>{t('help.tools')}</dd>
+                          <dt>B · F · 9 · Shift X</dt>
+                          <dd>{t('help.extraTools')}</dd>
+                          <dt>{t('help.radialKey')}</dt>
+                          <dd>{t('help.radial')}</dd>
+                          <dt>Ctrl S / Ctrl O</dt>
+                          <dd>{t('help.file')}</dd>
+                          <dt>Ctrl Z / Ctrl Shift Z</dt>
+                          <dd>{t('help.undo')}</dd>
+                        </dl>
+                        <p>{t('help.footer')}</p>
+                        <LiveZoomShortcuts
+                          desktop={desktop}
+                          state={liveState}
+                          snapshotOnly={getZoomAdapter('live').comingSoon}
+                        />
                       </>
                     ),
                   },
@@ -2620,55 +2631,36 @@ export default function App() {
                     ),
                   },
                   {
+                    id: 'language',
+                    icon: 'languages',
+                    label: t('settings.language'),
+                    content: (
+                      <div
+                        className="language-switch"
+                        role="radiogroup"
+                        aria-label={t('settings.language')}
+                      >
+                        {LANGUAGES.map(({ code, label }) => (
+                          <button
+                            key={code}
+                            type="button"
+                            role="radio"
+                            lang={code}
+                            aria-checked={language === code}
+                            onClick={() => setLanguage(code)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    ),
+                  },
+                  {
                     id: 'updates',
                     icon: 'download',
                     label: t('updates.title'),
                     heading: false,
                     content: <UpdateSettings desktop={desktop} />,
-                  },
-                  {
-                    id: 'shortcuts',
-                    icon: 'keyboard',
-                    label: t('settings.shortcuts'),
-                    content: (
-                      <>
-                        <p>{t('settings.shortcutsHint')}</p>
-                        <ShortcutSettings desktop={desktop} />
-                      </>
-                    ),
-                  },
-                  {
-                    id: 'keys',
-                    icon: 'help',
-                    label: t('settings.drawingKeys'),
-                    content: (
-                      <>
-                        <dl>
-                          <dt>{t('help.zoomKey')}</dt>
-                          <dd>{t('help.zoom')}</dd>
-                          <dt>{t('help.panKey')}</dt>
-                          <dd>{t('help.pan')}</dd>
-                          <dt>Shift L</dt>
-                          <dd>{t('help.listing')}</dd>
-                          <dt>V · P · R · D · O · A · K · L · T · E</dt>
-                          <dd>{t('help.tools')}</dd>
-                          <dt>B · F · 9 · Shift X</dt>
-                          <dd>{t('help.extraTools')}</dd>
-                          <dt>{t('help.radialKey')}</dt>
-                          <dd>{t('help.radial')}</dd>
-                          <dt>Ctrl S / Ctrl O</dt>
-                          <dd>{t('help.file')}</dd>
-                          <dt>Ctrl Z / Ctrl Shift Z</dt>
-                          <dd>{t('help.undo')}</dd>
-                        </dl>
-                        <p>{t('help.footer')}</p>
-                        <LiveZoomShortcuts
-                          desktop={desktop}
-                          state={liveState}
-                          snapshotOnly={getZoomAdapter('live').comingSoon}
-                        />
-                      </>
-                    ),
                   },
                 ]}
               />

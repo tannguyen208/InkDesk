@@ -8,7 +8,7 @@ InkDesk turns your whole desktop into a whiteboard. Open it and a transparent la
 ![electron](https://img.shields.io/badge/Electron-45-47848F)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-> **Download:** grab the latest installer from the [**Releases**](https://github.com/tannguyen208/InkDesk/releases) page. Current version: **1.5.0** ([release notes](docs/releases/v1.5.0.md)).
+> **Download:** grab the latest installer from the [**Releases**](https://github.com/tannguyen208/InkDesk/releases) page. Current version: **1.6.0** ([release notes](docs/releases/v1.6.0.md)).
 
 > [!WARNING]
 > **Personal, AI-assisted (vibe-coded) project — no warranty, no guaranteed support, non-commercial intent.** Use at your own risk. Third-party resources keep their own licenses; check them before any redistribution or commercial use. Read the full [**License & Disclaimer**](DISCLAIMER.md) before using, forking or building on this code.
@@ -88,7 +88,7 @@ npm run dev          # Vite + Electron with hot reload (no packaging needed)
 npm run build        # Build the renderer bundle into dist/
 npm start            # Run Electron against the built dist/
 npm run package      # Portable folder (hardened: asar + integrity + fuses)
-npm run installer    # Single NSIS Setup.exe via electron-builder -> release/
+npm run installer    # Single NSIS Setup.exe via electron-builder -> release/<version>/
 npm run test:local   # Main-process, native-adapter and logic tests
 ```
 

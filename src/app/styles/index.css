@@ -5520,7 +5520,7 @@ body .floating-panel .settings-sheet__version {
   background: var(--bp-surface);
   color: var(--bp-ink);
 }
-.settings-sheet__navitem[aria-current='true'] {
+.settings-sheet__navitem[aria-selected='true'] {
   background: var(--bp-accent);
   color: var(--bp-on-accent);
 }
@@ -5532,48 +5532,65 @@ body .floating-panel .settings-sheet__navitem svg {
 .settings-sheet__body {
   min-height: 0;
   overflow: auto;
-  padding: 16px 18px 24px;
+  padding: 22px 28px 32px;
   scrollbar-width: thin;
   scrollbar-color: var(--bp-line) transparent;
 }
-.settings-card {
-  display: inline-block;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 14px 16px 16px;
-  break-inside: avoid;
-  border: 1px solid var(--bp-line);
-  border-radius: var(--bp-radius-panel);
-  background: var(--bp-paper);
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+.settings-sheet__body:focus-visible {
+  outline: 2px solid var(--bp-focus);
+  outline-offset: -4px;
 }
-.settings-card.is-flash {
-  border-color: var(--bp-accent);
-  box-shadow: 0 0 0 3px rgba(241, 230, 204, 0.18);
+/* One section at a time (vertical tabs): title, then its controls. */
+.settings-panel {
+  max-width: 860px;
+  animation: settings-panel-in 0.18s var(--bp-ease) both;
 }
-.settings-card__title {
+@keyframes settings-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.settings-panel__title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--bp-line);
   color: var(--bp-ink-strong);
-  font: 800 12px/1.3 var(--bp-font);
+  font: 800 17px/1.2 var(--bp-font);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
-body .floating-panel .settings-card__title svg {
-  width: 16px;
-  height: 16px;
+.settings-panel__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bp-tint);
   color: var(--bp-accent);
 }
-/* Sub-headings inside a card (Fading ink, Spotlight, Updates). */
-body .floating-panel .settings-card > .settings-heading:first-child {
+body .floating-panel .settings-panel__icon svg {
+  width: 18px;
+  height: 18px;
+}
+body .floating-panel .settings-panel__content > .settings-heading:first-child {
   margin-top: 0;
 }
-body .floating-panel .settings-card dl {
+/* The content's own first heading repeats the panel title (Updates). */
+body .floating-panel .settings-panel__content.has-own-heading > .settings-heading:first-child {
+  display: none;
+}
+body .floating-panel .settings-panel__content dl {
   margin-bottom: 8px;
+}
+/* A section with nothing to show (e.g. Updates outside the installed app). */
+.settings-panel__content:empty::before {
+  content: attr(data-empty);
+  color: var(--bp-faint);
+  font-size: 13px;
 }
 @media (max-width: 760px) {
   .settings-sheet__layout {
@@ -5592,24 +5609,18 @@ body .floating-panel .settings-card dl {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .settings-card,
+  .settings-panel,
   .settings-sheet__navitem,
   .settings-sheet__close {
     transition: none;
   }
-}
-/* A section with nothing to show (e.g. Updates outside the installed app). */
-.settings-card:empty {
-  display: none;
+  .settings-panel {
+    animation: none;
+  }
 }
 body:has(.settings-sheet) .coordinate-readout {
   display: none;
 }
-body .floating-panel .settings-card .fading-ink-switch {
+body .floating-panel .settings-panel .fading-ink-switch {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-/* Columns live inside the scroller so extra columns never overflow sideways. */
-.settings-sheet__columns {
-  columns: 340px;
-  column-gap: 16px;
 }

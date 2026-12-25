@@ -3,51 +3,65 @@ import Icon from '../../shared/ui/Icon.jsx';
 import { t } from '../../shared/i18n/index.js';
 
 // Settings as a near full-screen sheet (DESIGN.md, warm-dark material): a
-// header with the title, version and close button; a section index on the
-// left; the sections as cards in flowing columns on the right. App positions
-// the sheet (below the dock, right of the tool inspector when it is shown).
+// header with the title, version and close button; a sidebar of sections on
+// the left; only the chosen section on the right (vertical tabs). App
+// positions the sheet (below the dock, right of the tool inspector when shown).
 //
 // sections: [{ id, icon, label, content, heading = true }]
+// heading: false when the content already starts with its own heading (it is
+// hidden, the panel title replaces it).
+const STORAGE_KEY = 'inkdesk.settingsSection';
+const readSaved = () => {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 export default function SettingsSheet({ sections, version, onClose }) {
-  const body = useRef(null);
-  const [current, setCurrent] = useState(sections[0]?.id);
-  const [flash, setFlash] = useState(null);
-  const flashTimer = useRef(null);
-  useEffect(() => () => clearTimeout(flashTimer.current), []);
+  const tabs = useRef(null);
+  const [current, setCurrent] = useState(() => {
+    const saved = readSaved();
+    return sections.some((section) => section.id === saved) ? saved : sections[0]?.id;
+  });
+  const section = sections.find((item) => item.id === current) || sections[0];
 
-  // The index follows the scroll: the section whose card top passed the
-  // body's top edge last is current (cards flow in columns, so compare tops
-  // only among the cards that start above the fold).
   useEffect(() => {
-    const host = body.current;
-    if (!host) return;
-    const update = () => {
-      const top = host.getBoundingClientRect().top + 24;
-      let id = sections[0]?.id;
-      for (const card of host.querySelectorAll('[data-settings-section]')) {
-        const box = card.getBoundingClientRect();
-        if (box.top <= top && box.bottom > top) id = card.dataset.settingsSection;
-      }
-      if (host.scrollTop + host.clientHeight >= host.scrollHeight - 2 && host.scrollTop > 0)
-        id = sections[sections.length - 1]?.id;
-      setCurrent((value) => (host.scrollTop === 0 ? value : id));
-    };
-    host.addEventListener('scroll', update, { passive: true });
-    return () => host.removeEventListener('scroll', update);
-  }, [sections]);
+    try {
+      localStorage.setItem(STORAGE_KEY, current);
+    } catch {}
+  }, [current]);
 
-  const jump = (id) => {
-    const card = body.current?.querySelector(`[data-settings-section="${id}"]`);
-    if (!card) return;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    card.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
-    card.querySelector('button, input, select, [tabindex]')?.focus({ preventScroll: true });
+  // Focus starts on the selected tab so the keyboard can move right away.
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+  }, []);
+
+  const choose = (id, focus = false) => {
     setCurrent(id);
-    setFlash(id);
-    clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlash(null), 900);
+    if (focus)
+      requestAnimationFrame(() =>
+        tabs.current?.querySelector(`[data-section="${id}"]`)?.focus({ preventScroll: true }),
+      );
+  };
+  // Up/Down (and Home/End) move between sections, as in a vertical tab list.
+  const onTabKey = (event) => {
+    const index = sections.findIndex((item) => item.id === current);
+    const next = {
+      ArrowDown: index + 1,
+      ArrowRight: index + 1,
+      ArrowUp: index - 1,
+      ArrowLeft: index - 1,
+      Home: 0,
+      End: sections.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(sections[(next + sections.length) % sections.length].id, true);
   };
 
+  const panelId = 'settings-panel-' + section.id;
   return (
     <div className="settings-sheet">
       <header className="settings-sheet__header">
@@ -67,38 +81,56 @@ export default function SettingsSheet({ sections, version, onClose }) {
         </button>
       </header>
       <div className="settings-sheet__layout">
-        <nav className="settings-sheet__nav" aria-label={t('settings.sections')}>
-          {sections.map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              className="settings-sheet__navitem"
-              aria-current={current === section.id ? 'true' : undefined}
-              onClick={() => jump(section.id)}
-            >
-              <Icon type={section.icon} size={16} />
-              <span>{section.label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="settings-sheet__body" ref={body}>
-          <div className="settings-sheet__columns">
-            {sections.map((section) => (
-              <section
-                key={section.id}
-                className={`settings-card ${flash === section.id ? 'is-flash' : ''}`}
-                data-settings-section={section.id}
-                aria-label={section.label}
+        <div
+          className="settings-sheet__nav"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label={t('settings.sections')}
+          ref={tabs}
+          onKeyDown={onTabKey}
+        >
+          {sections.map((item) => {
+            const selected = item.id === section.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={'settings-tab-' + item.id}
+                data-section={item.id}
+                className="settings-sheet__navitem"
+                aria-selected={selected}
+                aria-controls={selected ? panelId : undefined}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => choose(item.id)}
               >
-                {section.heading !== false && (
-                  <h3 className="settings-card__title">
-                    <Icon type={section.icon} size={16} />
-                    {section.label}
-                  </h3>
-                )}
-                {section.content}
-              </section>
-            ))}
+                <Icon type={item.icon} size={16} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          key={section.id}
+          className="settings-sheet__body"
+          role="tabpanel"
+          id={panelId}
+          aria-labelledby={'settings-tab-' + section.id}
+          tabIndex={0}
+        >
+          <div className="settings-panel">
+            <h3 className="settings-panel__title">
+              <span className="settings-panel__icon" aria-hidden="true">
+                <Icon type={section.icon} size={18} />
+              </span>
+              {section.label}
+            </h3>
+            <div
+              className={`settings-panel__content ${section.heading === false ? 'has-own-heading' : ''}`}
+              data-empty={t('settings.empty')}
+            >
+              {section.content}
+            </div>
           </div>
         </div>
       </div>

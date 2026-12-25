@@ -14,7 +14,7 @@ npm run dev:web        # Vite only, in a browser (no Electron desktop/capture AP
 npm run build          # scripts/assets.cjs (copies fonts to dist/fonts) + vite build
 npm start              # electron . against built dist/
 npm run package        # build + portable folder via scripts/package.cjs (seals app.asar + ASAR integrity + Electron fuses — see docs/build-hardening.md; close any running InkDesk first; sign the exe only after this)
-npm run installer      # build + single NSIS Setup.exe via electron-builder (config electron-builder.yml; same asar+integrity+fuses; output release/; unsigned)
+npm run installer      # build + single NSIS Setup.exe via electron-builder (config electron-builder.yml; same asar+integrity+fuses; output release/<version>/; unsigned)
 npm run format / format:check   # Prettier (pinned), config in .prettierrc
 ```
 
@@ -63,7 +63,7 @@ Manual skill: `.claude/skills/manual-master/` (Claude Code skill) writes a manua
 
 ### Releases
 
-Release notes (`docs/releases/v<version>.md`, also the GitHub release body) are written **100% in English**: no Vietnamese or Japanese sections or bullets, even though `HUONG-DAN.md` and parts of `docs/` stay Vietnamese. Each release uploads `InkDesk-Setup-<version>.exe`, its `.blockmap` and `latest.yml` (see `docs/auto-update.md`).
+Release notes (`docs/releases/v<version>.md`, also the GitHub release body) are written **100% in English**: no Vietnamese or Japanese sections or bullets, even though `HUONG-DAN.md` and parts of `docs/` stay Vietnamese. Each release uploads `InkDesk-Setup-<version>.exe`, its `.blockmap` and `latest.yml` from `release/<version>/` (see `docs/auto-update.md`).
 
 ### Documentation status
 
