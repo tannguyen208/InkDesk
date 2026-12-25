@@ -87,6 +87,7 @@ export default {
   'settings.drawingKeys': 'Phím khi vẽ',
   'settings.close': 'Đóng cài đặt · Esc',
   'settings.sections': 'Mục cài đặt',
+  'settings.empty': 'Mục này không có gì để chỉnh trong phiên bản đang chạy.',
   'settings.presentation': 'Trình chiếu',
   'updates.title': 'Cập nhật',
   'updates.manual': 'Chỉ khi tôi bấm',

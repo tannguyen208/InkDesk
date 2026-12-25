@@ -85,6 +85,7 @@ export default {
   'settings.drawingKeys': '描画中のキー',
   'settings.close': '設定を閉じる · Esc',
   'settings.sections': '設定の項目',
+  'settings.empty': 'このビルドでは変更できる項目はありません。',
   'settings.presentation': 'プレゼンテーション',
   'updates.title': 'アップデート',
   'updates.manual': '手動で確認',

@@ -2,9 +2,10 @@ appId: com.inkdesk.app
 productName: InkDesk
 copyright: Copyright © 2026 TanNA and InkDesk contributors
 
-# Vite already writes to dist/, so the installer output goes elsewhere.
+# Vite already writes to dist/, so the installer output goes elsewhere: one
+# folder per version (release/1.5.0/...), see docs/auto-update.md.
 directories:
-  output: release
+  output: release/${version}
 
 # koffi is prebuilt (cnoke, not node-gyp); never let electron-builder rebuild it.
 npmRebuild: false

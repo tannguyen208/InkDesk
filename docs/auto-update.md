@@ -1,5 +1,7 @@
 # Cập nhật theo yêu cầu (user-requested update)
 
+Cập nhật 2026-12-25: **đầu ra installer chuyển sang `release/<version>/`** (`directories.output: release/${version}` trong `electron-builder.yml`); các bản cũ trong `release/` đã được xếp vào thư mục theo phiên bản. Quy trình phát hành bên dưới đã sửa theo. Chưa chạy `npm run installer` với cấu hình mới.
+
 Trạng thái 2026-12-04: **đã sửa source, có unit test (`tests/updater.cjs`, 46 check); đã thử mục Cài đặt → Cập nhật trên Electron thật (bản dev); đã build installer 1.2.0; chưa thử cập nhật thật từ GitHub Releases (cần bản 1.2.1 trở lên).**
 
 ## Người dùng thấy gì
@@ -24,14 +26,22 @@ Trạng thái 2026-12-04: **đã sửa source, có unit test (`tests/updater.cjs
 
 ## Quy trình phát hành (bắt buộc để bản đã cài thấy bản mới)
 
-1. Tăng `version` trong `package.json` (semver; tag GitHub là `v<version>`).
-2. `npm run installer`. Lệnh này có `--publish never`, nên không tự upload.
-3. Tạo GitHub Release `v<version>` (không phải draft hay prerelease) và upload **cả ba** file trong `release/`:
+1. Tăng `version` trong `package.json` (semver; tag GitHub là `v<version>`) và viết release notes `docs/releases/v<version>.md` (100% tiếng Anh, cũng là nội dung GitHub release).
+2. `npm run installer`. Lệnh này có `--publish never`, nên không tự upload. Mọi file của lần build nằm trong **`release/<version>/`** (ví dụ `release/1.5.0/`):
    - `InkDesk-Setup-<version>.exe`
    - `InkDesk-Setup-<version>.exe.blockmap`
    - `latest.yml`
+   - `win-unpacked/`, `builder-debug.yml` (chỉ để kiểm tra, không upload)
 
-   Thiếu `latest.yml` thì app sẽ báo lỗi "Cannot find latest.yml". Release v1.1.1 hiện tại đang thiếu file này.
+   Mỗi phiên bản có thư mục riêng nên bản cũ không bị ghi đè hay lẫn `latest.yml`.
+3. Tạo GitHub Release `v<version>` (không phải draft hay prerelease) và upload **cả ba** file `.exe`, `.exe.blockmap`, `latest.yml` từ `release/<version>/`, ví dụ:
+
+   ```powershell
+   gh release create v1.5.0 --title "InkDesk 1.5.0" --notes-file docs/releases/v1.5.0.md --latest `
+     release/1.5.0/InkDesk-Setup-1.5.0.exe release/1.5.0/InkDesk-Setup-1.5.0.exe.blockmap release/1.5.0/latest.yml
+   ```
+
+   Thiếu `latest.yml` thì app sẽ báo lỗi "Cannot find latest.yml". Luôn lấy `latest.yml` trong đúng thư mục phiên bản đang phát hành: nó chứa SHA-512 của installer đó.
 4. electron-updater kiểm tra SHA-512 của file tải về theo `latest.yml`. Installer hiện chưa ký số, nên không có bước kiểm tra publisher. Nếu sau này ký số, hãy thêm `publisherName` vào `win` trong `electron-builder.yml`.
 
 Các bản đã cài trước tính năng này (≤ 1.1.1) không có updater: người dùng cần cài tay bản đầu tiên có tính năng này.

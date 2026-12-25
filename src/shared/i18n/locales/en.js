@@ -85,6 +85,7 @@ export default {
   'settings.drawingKeys': 'Drawing keys',
   'settings.close': 'Close settings · Esc',
   'settings.sections': 'Settings sections',
+  'settings.empty': 'Nothing to change here in this build.',
   'settings.presentation': 'Presentation',
   'updates.title': 'Updates',
   'updates.manual': 'Only when I ask',
