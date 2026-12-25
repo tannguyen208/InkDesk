@@ -1,6 +1,6 @@
 appId: com.inkdesk.app
 productName: InkDesk
-copyright: InkDesk
+copyright: Copyright © 2026 TanNA and InkDesk contributors
 
 # Vite already writes to dist/, so the installer output goes elsewhere.
 directories:

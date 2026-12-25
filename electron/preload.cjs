@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('inkdesk', {
   captureRegion: (rect) => ipcRenderer.invoke('zoom:capture', rect),
   setSnipActive: (value) => ipcRenderer.send('snip:active', value === true),
   setListingActive: (value) => ipcRenderer.send('listing:active', value === true),
+  setRadialActive: (value) => ipcRenderer.send('radial:active', value === true),
   listSnipWindows: () => ipcRenderer.invoke('snip:windows'),
   snipOutput: (content, save = true) => ipcRenderer.invoke('snip:output', { content, save }),
   hide: () => ipcRenderer.invoke('window:hide'),

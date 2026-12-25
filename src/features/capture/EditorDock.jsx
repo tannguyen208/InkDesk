@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { t, useLanguage } from '../../shared/i18n/index.js';
 import Icon from '../../shared/ui/Icon.jsx';
-import { tools, extraTools } from '../toolbar/toolbarConfig.js';
+import { tools, extraTools, accentStyle } from '../toolbar/toolbarConfig.js';
 
 export default function EditorDock({
   title,
@@ -95,6 +95,7 @@ export default function EditorDock({
                   {type === 'eraser' && onListing && (
                     <button
                       className={`tool-button has-shortcut listing-tool ${listingActive ? 'active' : ''}`}
+                      style={accentStyle('listing')}
                       title={t('tool.listing') + ' · N / Shift+L'}
                       aria-label={t('tool.listing')}
                       aria-pressed={listingActive}
@@ -109,6 +110,7 @@ export default function EditorDock({
                   )}
                   <button
                     className={`tool-button has-shortcut ${on ? 'active' : ''}`}
+                    style={accentStyle(type)}
                     title={`${label} · ${key}`}
                     aria-label={label}
                     aria-pressed={on}
@@ -173,6 +175,7 @@ export default function EditorDock({
               <button
                 key={type}
                 className={activeTool === type && !pan ? 'active' : ''}
+                style={accentStyle(type)}
                 aria-label={t('tool.' + type)}
                 aria-pressed={activeTool === type && !pan}
                 title={t('tool.' + type) + ' · ' + key}

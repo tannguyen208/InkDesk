@@ -153,7 +153,7 @@ export default function LibraryPanel({
         aria-pressed={favorites.includes(id)}
         onClick={() => toggleFavorite(id)}
       >
-        ★
+        <Icon type="star" size={12} className={favorites.includes(id) ? 'is-filled' : ''} />
       </button>
     </li>
   );
@@ -216,7 +216,7 @@ export default function LibraryPanel({
                 title={dt('lib.delete')}
                 onClick={() => onDeleteCustom(c.id)}
               >
-                ×
+                <Icon type="close" size={12} />
               </button>
             </li>
           ))}

@@ -146,7 +146,9 @@ export default function StructurePanel({
                 onChange(updateNode(structure, n.id, { collapsed: !n.collapsed }));
               }}
             >
-              {n.children.length ? (n.collapsed ? '▸' : '▾') : ''}
+              {n.children.length ? (
+                <Icon type={n.collapsed ? 'chevronRight' : 'expand'} size={12} />
+              ) : null}
             </button>
             <span className="doc-treenum">{numbers.get(n.id)?.number}</span>
             <input

@@ -19,6 +19,28 @@ export const extraTools = [
   ['autoshape', '⇧ X'],
 ];
 
+// Each tool keeps one accent color wherever it appears (dock, radial menu,
+// More tools): the icon is drawn in it and the active button is filled with it
+// (DESIGN.md, "Tool accents").
+export const toolAccents = {
+  selection: '#f1e6cc',
+  freedraw: '#f5c542',
+  rectangle: '#b38bff',
+  diamond: '#5cd6d0',
+  ellipse: '#2fd08a',
+  arrow: '#3fb0ff',
+  laser: '#ff5a5a',
+  line: '#ff8a3d',
+  text: '#ff6fb5',
+  eraser: '#e9dfc8',
+  listing: '#ffd36b',
+  bucketfill: '#9bd65a',
+  frame: '#d2b98a',
+  image: '#7fc8ff',
+  autoshape: '#ff9f7a',
+};
+export const accentStyle = (type) => ({ '--accent': toolAccents[type] });
+
 // Tool shortcut → tool type, by physical key (event.code), so it works with
 // any keyboard layout or IME (e.g. Vietnamese Telex) and wherever the focus is
 // inside InkDesk. '⇧ X' means Shift+X; every other key is unmodified.

@@ -238,7 +238,7 @@ export function TemplatesPanel({
                 title={dt('lib.delete')}
                 onClick={() => onDeleteCustom(t.id)}
               >
-                ×
+                <Icon type="close" size={12} />
               </button>
             </li>
           ))}

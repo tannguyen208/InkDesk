@@ -38,11 +38,11 @@ function drawRulers(canvas, pointer, zoom) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  // Blueprint theme: paper-white rulers, navy ticks, a blue tint while zoomed.
-  ctx.fillStyle = scale > 1 ? 'rgba(232, 239, 252, 0.94)' : 'rgba(253, 253, 254, 0.92)';
+  // Warm-dark theme: charcoal rulers, cream ticks, a warmer ground while zoomed.
+  ctx.fillStyle = scale > 1 ? 'rgba(46, 45, 40, 0.94)' : 'rgba(22, 22, 20, 0.9)';
   ctx.fillRect(0, 0, w, RULER);
   ctx.fillRect(0, RULER, RULER, h - RULER);
-  ctx.fillStyle = 'rgba(11, 58, 168, 0.45)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
   ctx.fillRect(RULER, RULER - 1, w - RULER, 1);
   ctx.fillRect(RULER - 1, RULER, 1, h - RULER);
 
@@ -51,7 +51,7 @@ function drawRulers(canvas, pointer, zoom) {
     lastX = originX + w / unit,
     firstY = Math.ceil(originY / minor) * minor,
     lastY = originY + h / unit;
-  ctx.strokeStyle = 'rgba(11, 58, 168, 0.62)';
+  ctx.strokeStyle = 'rgba(241, 230, 204, 0.5)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let v = firstX; v <= lastX; v += minor) {
@@ -68,7 +68,7 @@ function drawRulers(canvas, pointer, zoom) {
   }
   ctx.stroke();
 
-  ctx.fillStyle = '#0b2b86';
+  ctx.fillStyle = '#d9cdb2';
   ctx.font = "10px 'InkDesk UI', monospace";
   ctx.textBaseline = 'top';
   for (let v = Math.ceil(originX / major) * major; v <= lastX; v += major) {
@@ -97,7 +97,7 @@ function drawRulers(canvas, pointer, zoom) {
   ctx.fillText('y', RULER / 2 - 3, h - 10);
 
   if (pointer) {
-    ctx.strokeStyle = '#e03131';
+    ctx.strokeStyle = '#ff5a5a';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(pointer.x, 0);
