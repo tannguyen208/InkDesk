@@ -12,6 +12,7 @@ export default {
   'dock.clearAllTitle': 'Xóa hết · {key} · Ctrl+Z để hoàn tác',
   'dock.manuals': 'Tài liệu hướng dẫn',
   'dock.settings': 'Cài đặt',
+  'dock.checkUpdates': 'Kiểm tra cập nhật…',
   'dock.collapse': 'Thu gọn',
   'dock.expand': 'Mở rộng',
   'dock.quit': 'Thoát InkDesk',

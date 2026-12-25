@@ -8,7 +8,7 @@ InkDesk turns your whole desktop into a whiteboard. Open it and a transparent la
 ![electron](https://img.shields.io/badge/Electron-45-47848F)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-> **Download:** grab the latest installer from the [**Releases**](https://github.com/tannguyen208/InkDesk/releases) page. Current version: **1.1.0**.
+> **Download:** grab the latest installer from the [**Releases**](https://github.com/tannguyen208/InkDesk/releases) page. Current version: **1.2.0** ([release notes](docs/releases/v1.2.0.md)).
 
 > [!WARNING]
 > **Personal, AI-assisted (vibe-coded) project — no warranty, no guaranteed support, non-commercial intent.** Use at your own risk. Third-party resources keep their own licenses; check them before any redistribution or commercial use. Read the full [**License & Disclaimer**](DISCLAIMER.md) before using, forking or building on this code.

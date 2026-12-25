@@ -10,6 +10,7 @@ export default {
   'dock.clearAllTitle': 'Clear all · {key} · Ctrl+Z to undo',
   'dock.manuals': 'Manuals',
   'dock.settings': 'Settings',
+  'dock.checkUpdates': 'Check for updates…',
   'dock.collapse': 'Collapse',
   'dock.expand': 'Expand',
   'dock.quit': 'Quit InkDesk',

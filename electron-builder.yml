@@ -44,3 +44,14 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: InkDesk
   deleteAppDataOnUninstall: false
+
+# User-requested updates (electron/updater.cjs, electron-updater). This writes
+# resources/app-update.yml into the installed app and latest.yml next to the
+# Setup.exe. Upload BOTH InkDesk-Setup-<version>.exe and latest.yml (and the
+# .blockmap) to the GitHub release, or installed copies will not see it.
+# `npm run installer` passes --publish never: releases are uploaded by hand.
+publish:
+  provider: github
+  owner: tannguyen208
+  repo: InkDesk
+  releaseType: release
