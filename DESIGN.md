@@ -250,6 +250,9 @@ Circles, 32px, glyph in the tool's accent with the shortcut letter underneath in
 ### Floating panels and the inspector
 Panel ground, hairline frame, 14px corners, `--bp-shadow`, monospace text, field groups headed by uppercase Muted labels. They enter with a short rise (`inkdesk-menu-in`, .25s, `--bp-ease`). Inputs and selects declare `color-scheme: dark`.
 
+### Settings sheet
+`features/settings/SettingsSheet.jsx`: Settings open as a near full-screen sheet, not a small popup. App places it 12px below the dock and 12px right of the tool inspector (or of the coordinate ruler, or the screen edge when the inspector is hidden), filling the rest of the screen, and re-places it when the inspector appears, hides or resizes. Shell ground; header with a cream settings chip, uppercase title, version and a round close button (danger tint on hover); a 210px section index whose current item is a cream pill; sections as Panel cards (14px corners, hairline line) flowing in 340px columns inside the vertical scroller, each headed by an uppercase title with its icon in cream. Clicking an index item scrolls to its card and briefly rings it in cream. Empty cards hide. Below 760px the index becomes a horizontal strip. Esc closes the sheet (main process `popup:active`); the cursor readout hides while it is open.
+
 ### Radial tool menu (signature)
 `RadialToolMenu.jsx`: Selection in the 46px center, nine tools on the ring (Pen, Line, Arrow, Rectangle, Ellipse, Text, Listing, Eraser, Laser), each a 32px Control circle with its glyph in its accent and a corner kbd chip outlined in that accent. Hover or focus: scale 1.1, accent border, 20% accent ground; active: accent fill. Arrow keys walk the ring, Esc or the close pill closes, the hover label is `aria-live`. Items pop in with a 12ms stagger; reduced motion removes all of it.
 

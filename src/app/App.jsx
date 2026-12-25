@@ -67,6 +67,7 @@ import ListingPreview from '../features/listing/ListingPreview.jsx';
 import SmartListingPanel from '../features/listing/smart/SmartListingPanel.jsx';
 import ShortcutSettings from '../features/shortcuts/ShortcutSettings.jsx';
 import UpdateSettings from '../features/updates/UpdateSettings.jsx';
+import SettingsSheet from '../features/settings/SettingsSheet.jsx';
 import ScreenshotPanel, {
   MIN_SHOT as MIN_SNIP,
   readShotSettings,
@@ -478,7 +479,10 @@ export default function App() {
           restoreRemoved().catch((error) => notify(error.message));
         if (command?.type === 'reset-overlay') resetOverlay();
         if (command?.type === 'suspend-overlay') suspendOverlay();
-        if (command?.type === 'close-radial') setRadial(null);
+        if (command?.type === 'close-popup') {
+          setRadial(null);
+          setPanel((current) => (current === 'help' ? null : current));
+        }
         if (command?.type === 'exit-listing')
           window.dispatchEvent(new Event('inkdesk:exit-listing'));
         if (command?.type === 'cancel-snip') {
@@ -525,9 +529,44 @@ export default function App() {
     saveTimer = useRef(null),
     noticeTimer = useRef(null);
   const floatingPanel = useRef(null);
+  // Settings sheet: nearly full screen, below the dock and right of the tool
+  // inspector; it reaches the left edge while the inspector is hidden.
+  const placeSettingsSheet = () => {
+    const sheet = floatingPanel.current;
+    if (!sheet || !dock.current) return;
+    const zoom = parseFloat(getComputedStyle(sheet).zoom) || 1;
+    const gap = 12;
+    const bar = dock.current.getBoundingClientRect();
+    // Start after the coordinate ruler when it is shown.
+    const ruler = document.querySelector('.coordinate-rulers') ? 18 : 0;
+    let left = ruler + gap;
+    for (const el of document.querySelectorAll(
+      '.canvas-host .tool-settings-panel, .listing-inspector-host .listing-inspector',
+    )) {
+      const box = el.getBoundingClientRect();
+      if (box.width && box.height && box.left < innerWidth / 3)
+        left = Math.max(left, box.right + gap);
+    }
+    // Below the dock when it spans the top center; a corner mini dock only
+    // pushes the sheet down if the two would overlap.
+    const top = bar.bottom > 0 && bar.right > left ? bar.bottom + gap : gap;
+    Object.assign(sheet.style, {
+      left: left / zoom + 'px',
+      top: top / zoom + 'px',
+      width: Math.max(320, innerWidth - left - gap) / zoom + 'px',
+      height: Math.max(320, innerHeight - top - gap) / zoom + 'px',
+      maxWidth: 'none',
+      maxHeight: 'none',
+    });
+  };
+  // Esc closes the open popup (radial menu or Settings) instead of hiding.
+  useEffect(() => {
+    desktop?.setPopupActive?.(Boolean(radial) || panel === 'help');
+  }, [radial, panel]);
   useLayoutEffect(() => {
     if (!panel || !floatingPanel.current || !dock.current) return;
     const place = () => {
+      if (panel === 'help') return placeSettingsSheet();
       const inspector =
         panel === 'listing-notes' ? document.querySelector('.listing-inspector-host') : null;
       placeControlPanel(floatingPanel.current, inspector || dock.current, {
@@ -541,13 +580,36 @@ export default function App() {
     const inspector =
       panel === 'listing-notes' ? document.querySelector('.listing-inspector-host') : null;
     if (inspector) observer.observe(inspector);
+    // The Settings sheet follows the tool inspector as it appears, hides or
+    // changes height (selection and tool changes mount/unmount it).
+    let frame = 0;
+    const mutations =
+      panel === 'help' && typeof MutationObserver === 'function'
+        ? new MutationObserver(() => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(place);
+          })
+        : null;
+    const host = document.querySelector('.canvas-host');
+    if (mutations && host) mutations.observe(host, { childList: true, subtree: true });
     place();
     window.addEventListener('resize', place);
     return () => {
       observer.disconnect();
+      mutations?.disconnect();
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', place);
     };
-  }, [panel, position.x, position.y, collapsed, ready, propertiesVisible, desktopInteracting]);
+  }, [
+    panel,
+    position.x,
+    position.y,
+    collapsed,
+    ready,
+    propertiesVisible,
+    desktopInteracting,
+    active,
+  ]);
   const canvasHost = useRef(null),
     correctingViewport = useRef(false),
     spacePanHeld = useRef(false);
@@ -2319,238 +2381,297 @@ export default function App() {
               </>
             )}
             {panel === 'help' && (
-              <>
-                <div className="panel-title">
-                  <Icon type="settings" size={14} />
-                  {t('settings.title')}
-                </div>
-                <h3 className="settings-heading">{t('settings.language')}</h3>
-                <div
-                  className="language-switch"
-                  role="radiogroup"
-                  aria-label={t('settings.language')}
-                >
-                  {LANGUAGES.map(({ code, label }) => (
-                    <button
-                      key={code}
-                      type="button"
-                      role="radio"
-                      lang={code}
-                      aria-checked={language === code}
-                      onClick={() => setLanguage(code)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <h3 className="settings-heading">{t('zoomMode.title')}</h3>
-                <div
-                  className="zoom-mode-switch"
-                  role="radiogroup"
-                  aria-label={t('zoomMode.title')}
-                >
-                  {ZOOM_MODES.map((value) => {
-                    const adapter = getZoomAdapter(value);
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        className="setting-switch"
-                        aria-checked={zoomMode === value}
-                        disabled={zoomModeBusy || adapter.comingSoon}
-                        onClick={() => chooseZoomMode(value)}
+              <SettingsSheet
+                version={__INKDESK_VERSION__}
+                onClose={() => setPanel(null)}
+                sections={[
+                  {
+                    id: 'language',
+                    icon: 'languages',
+                    label: t('settings.language'),
+                    content: (
+                      <div
+                        className="language-switch"
+                        role="radiogroup"
+                        aria-label={t('settings.language')}
                       >
-                        <Icon type={adapter.icon} size={18} />
-                        <span className="setting-switch-text">
-                          <strong>{t(adapter.labelKey)}</strong>
-                          <small>{t(adapter.hintKey)}</small>
-                        </span>
-                        {adapter.comingSoon && (
-                          <span className="coming-soon-badge">{t('zoomMode.comingSoon')}</span>
+                        {LANGUAGES.map(({ code, label }) => (
+                          <button
+                            key={code}
+                            type="button"
+                            role="radio"
+                            lang={code}
+                            aria-checked={language === code}
+                            onClick={() => setLanguage(code)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'toolbar',
+                    icon: 'layout',
+                    label: t('dockView.title'),
+                    content: (
+                      <>
+                        <div
+                          className="zoom-mode-switch dock-view-switch"
+                          role="radiogroup"
+                          aria-label={t('dockView.title')}
+                        >
+                          {DOCK_VIEWS.map((view) => (
+                            <button
+                              key={view}
+                              type="button"
+                              role="radio"
+                              className="setting-switch"
+                              aria-checked={dockView.view === view}
+                              onClick={() => changeDockView({ ...dockView, view })}
+                            >
+                              <Icon
+                                type={
+                                  view === 'full' ? 'expand' : view === 'mini' ? 'collapse' : 'grid'
+                                }
+                                size={18}
+                              />
+                              <span className="setting-switch-text">
+                                <strong>{t('dockView.' + view)}</strong>
+                                <small>{t('dockView.' + view + 'Hint')}</small>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                        {dockView.view === 'custom' && (
+                          <div
+                            className="dock-item-list"
+                            role="group"
+                            aria-label={t('dockView.customItems')}
+                          >
+                            <p>{t('dockView.customItems')}</p>
+                            {DOCK_ITEMS.map(([id, icon, labelKey]) => (
+                              <button
+                                key={id}
+                                type="button"
+                                role="switch"
+                                aria-checked={dockView.custom.includes(id)}
+                                onClick={() => changeDockView(toggleDockItem(dockView, id))}
+                              >
+                                <Icon type={icon} size={16} />
+                                <span>{t(labelKey)}</span>
+                                <span className="switch-track" aria-hidden="true">
+                                  <span className="switch-thumb" />
+                                </span>
+                              </button>
+                            ))}
+                          </div>
                         )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <h3 className="settings-heading">{t('fadingInk.title')}</h3>
-                <div
-                  className="language-switch fading-ink-switch"
-                  role="radiogroup"
-                  aria-label={t('fadingInk.hold')}
-                >
-                  {FADE_HOLD_OPTIONS.map((ms) => (
-                    <button
-                      key={ms}
-                      type="button"
-                      role="radio"
-                      aria-checked={fading.holdMs === ms}
-                      onClick={() => setFading({ holdMs: ms })}
-                    >
-                      {t('fadingInk.seconds', { s: ms / 1000 })}
-                    </button>
-                  ))}
-                </div>
-                <h3 className="settings-heading">{t('spotlight.title')}</h3>
-                {[
-                  ['size', SPOTLIGHT_SIZES],
-                  ['dim', SPOTLIGHT_DIMS],
-                ].map(([field, values]) => (
-                  <div
-                    key={field}
-                    className="language-switch spotlight-switch"
-                    role="radiogroup"
-                    aria-label={t('spotlight.' + field)}
-                  >
-                    {Object.keys(values).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        aria-checked={spotlight[field] === value}
-                        onClick={() => setSpotlight({ [field]: value })}
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'display',
+                    icon: 'eye',
+                    label: t('settings.display'),
+                    content: (
+                      <>
+                        <button
+                          type="button"
+                          role="switch"
+                          className="setting-switch"
+                          aria-checked={showCoordinates}
+                          onClick={() => setShowCoordinates((value) => !value)}
+                        >
+                          <Icon type="grid" size={18} />
+                          <span className="setting-switch-text">
+                            <strong>{t('settings.grid')}</strong>
+                            <small>{t('settings.gridHint')}</small>
+                          </span>
+                          <span className="switch-track" aria-hidden="true">
+                            <span className="switch-thumb" />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="switch"
+                          className="setting-switch"
+                          aria-checked={grid.on}
+                          onClick={() => changeGrid({ ...grid, on: !grid.on })}
+                        >
+                          <Icon type="frame" size={18} />
+                          <span className="setting-switch-text">
+                            <strong>{t('gridLines.title')}</strong>
+                            <small>{t('gridLines.hint')}</small>
+                          </span>
+                          <span className="switch-track" aria-hidden="true">
+                            <span className="switch-thumb" />
+                          </span>
+                        </button>
+                        {grid.on && (
+                          <div
+                            className="language-switch grid-size-switch"
+                            role="radiogroup"
+                            aria-label={t('gridLines.size')}
+                          >
+                            {GRID_SIZES.map((size) => (
+                              <button
+                                key={size}
+                                type="button"
+                                role="radio"
+                                aria-checked={grid.size === size}
+                                onClick={() => changeGrid({ ...grid, size })}
+                              >
+                                {size} px
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'zoom',
+                    icon: 'zoom',
+                    label: t('zoomMode.title'),
+                    content: (
+                      <div
+                        className="zoom-mode-switch"
+                        role="radiogroup"
+                        aria-label={t('zoomMode.title')}
                       >
-                        {t(`spotlight.${field}.${value}`)}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-                <h3 className="settings-heading">{t('dockView.title')}</h3>
-                <div
-                  className="zoom-mode-switch dock-view-switch"
-                  role="radiogroup"
-                  aria-label={t('dockView.title')}
-                >
-                  {DOCK_VIEWS.map((view) => (
-                    <button
-                      key={view}
-                      type="button"
-                      role="radio"
-                      className="setting-switch"
-                      aria-checked={dockView.view === view}
-                      onClick={() => changeDockView({ ...dockView, view })}
-                    >
-                      <Icon
-                        type={view === 'full' ? 'expand' : view === 'mini' ? 'collapse' : 'grid'}
-                        size={18}
-                      />
-                      <span className="setting-switch-text">
-                        <strong>{t('dockView.' + view)}</strong>
-                        <small>{t('dockView.' + view + 'Hint')}</small>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                {dockView.view === 'custom' && (
-                  <div
-                    className="dock-item-list"
-                    role="group"
-                    aria-label={t('dockView.customItems')}
-                  >
-                    <p>{t('dockView.customItems')}</p>
-                    {DOCK_ITEMS.map(([id, icon, labelKey]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        role="switch"
-                        aria-checked={dockView.custom.includes(id)}
-                        onClick={() => changeDockView(toggleDockItem(dockView, id))}
-                      >
-                        <Icon type={icon} size={16} />
-                        <span>{t(labelKey)}</span>
-                        <span className="switch-track" aria-hidden="true">
-                          <span className="switch-thumb" />
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <h3 className="settings-heading">{t('settings.display')}</h3>
-                <button
-                  type="button"
-                  role="switch"
-                  className="setting-switch"
-                  aria-checked={showCoordinates}
-                  onClick={() => setShowCoordinates((value) => !value)}
-                >
-                  <Icon type="grid" size={18} />
-                  <span className="setting-switch-text">
-                    <strong>{t('settings.grid')}</strong>
-                    <small>{t('settings.gridHint')}</small>
-                  </span>
-                  <span className="switch-track" aria-hidden="true">
-                    <span className="switch-thumb" />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  role="switch"
-                  className="setting-switch"
-                  aria-checked={grid.on}
-                  onClick={() => changeGrid({ ...grid, on: !grid.on })}
-                >
-                  <Icon type="frame" size={18} />
-                  <span className="setting-switch-text">
-                    <strong>{t('gridLines.title')}</strong>
-                    <small>{t('gridLines.hint')}</small>
-                  </span>
-                  <span className="switch-track" aria-hidden="true">
-                    <span className="switch-thumb" />
-                  </span>
-                </button>
-                {grid.on && (
-                  <div
-                    className="language-switch grid-size-switch"
-                    role="radiogroup"
-                    aria-label={t('gridLines.size')}
-                  >
-                    {GRID_SIZES.map((size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        role="radio"
-                        aria-checked={grid.size === size}
-                        onClick={() => changeGrid({ ...grid, size })}
-                      >
-                        {size} px
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <UpdateSettings desktop={desktop} />
-                <h3 className="settings-heading">
-                  <Icon type="keyboard" size={14} />
-                  {t('settings.shortcuts')}
-                </h3>
-                <p>{t('settings.shortcutsHint')}</p>
-                <ShortcutSettings desktop={desktop} />
-                <h3 className="settings-heading">{t('settings.drawingKeys')}</h3>
-                <dl>
-                  <dt>{t('help.zoomKey')}</dt>
-                  <dd>{t('help.zoom')}</dd>
-                  <dt>{t('help.panKey')}</dt>
-                  <dd>{t('help.pan')}</dd>
-                  <dt>Shift L</dt>
-                  <dd>{t('help.listing')}</dd>
-                  <dt>V · P · R · D · O · A · K · L · T · E</dt>
-                  <dd>{t('help.tools')}</dd>
-                  <dt>B · F · 9 · Shift X</dt>
-                  <dd>{t('help.extraTools')}</dd>
-                  <dt>{t('help.radialKey')}</dt>
-                  <dd>{t('help.radial')}</dd>
-                  <dt>Ctrl S / Ctrl O</dt>
-                  <dd>{t('help.file')}</dd>
-                  <dt>Ctrl Z / Ctrl Shift Z</dt>
-                  <dd>{t('help.undo')}</dd>
-                </dl>
-                <p>{t('help.footer')}</p>
-                <LiveZoomShortcuts
-                  desktop={desktop}
-                  state={liveState}
-                  snapshotOnly={getZoomAdapter('live').comingSoon}
-                />
-                <div className="panel-status">InkDesk {__INKDESK_VERSION__}</div>
-              </>
+                        {ZOOM_MODES.map((value) => {
+                          const adapter = getZoomAdapter(value);
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              role="radio"
+                              className="setting-switch"
+                              aria-checked={zoomMode === value}
+                              disabled={zoomModeBusy || adapter.comingSoon}
+                              onClick={() => chooseZoomMode(value)}
+                            >
+                              <Icon type={adapter.icon} size={18} />
+                              <span className="setting-switch-text">
+                                <strong>{t(adapter.labelKey)}</strong>
+                                <small>{t(adapter.hintKey)}</small>
+                              </span>
+                              {adapter.comingSoon && (
+                                <span className="coming-soon-badge">
+                                  {t('zoomMode.comingSoon')}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'presentation',
+                    icon: 'laser',
+                    label: t('settings.presentation'),
+                    content: (
+                      <>
+                        <h3 className="settings-heading">{t('fadingInk.title')}</h3>
+                        <div
+                          className="language-switch fading-ink-switch"
+                          role="radiogroup"
+                          aria-label={t('fadingInk.hold')}
+                        >
+                          {FADE_HOLD_OPTIONS.map((ms) => (
+                            <button
+                              key={ms}
+                              type="button"
+                              role="radio"
+                              aria-checked={fading.holdMs === ms}
+                              onClick={() => setFading({ holdMs: ms })}
+                            >
+                              {t('fadingInk.seconds', { s: ms / 1000 })}
+                            </button>
+                          ))}
+                        </div>
+                        <h3 className="settings-heading">{t('spotlight.title')}</h3>
+                        {[
+                          ['size', SPOTLIGHT_SIZES],
+                          ['dim', SPOTLIGHT_DIMS],
+                        ].map(([field, values]) => (
+                          <div
+                            key={field}
+                            className="language-switch spotlight-switch"
+                            role="radiogroup"
+                            aria-label={t('spotlight.' + field)}
+                          >
+                            {Object.keys(values).map((value) => (
+                              <button
+                                key={value}
+                                type="button"
+                                role="radio"
+                                aria-checked={spotlight[field] === value}
+                                onClick={() => setSpotlight({ [field]: value })}
+                              >
+                                {t(`spotlight.${field}.${value}`)}
+                              </button>
+                            ))}
+                          </div>
+                        ))}
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'updates',
+                    icon: 'download',
+                    label: t('updates.title'),
+                    heading: false,
+                    content: <UpdateSettings desktop={desktop} />,
+                  },
+                  {
+                    id: 'shortcuts',
+                    icon: 'keyboard',
+                    label: t('settings.shortcuts'),
+                    content: (
+                      <>
+                        <p>{t('settings.shortcutsHint')}</p>
+                        <ShortcutSettings desktop={desktop} />
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'keys',
+                    icon: 'help',
+                    label: t('settings.drawingKeys'),
+                    content: (
+                      <>
+                        <dl>
+                          <dt>{t('help.zoomKey')}</dt>
+                          <dd>{t('help.zoom')}</dd>
+                          <dt>{t('help.panKey')}</dt>
+                          <dd>{t('help.pan')}</dd>
+                          <dt>Shift L</dt>
+                          <dd>{t('help.listing')}</dd>
+                          <dt>V · P · R · D · O · A · K · L · T · E</dt>
+                          <dd>{t('help.tools')}</dd>
+                          <dt>B · F · 9 · Shift X</dt>
+                          <dd>{t('help.extraTools')}</dd>
+                          <dt>{t('help.radialKey')}</dt>
+                          <dd>{t('help.radial')}</dd>
+                          <dt>Ctrl S / Ctrl O</dt>
+                          <dd>{t('help.file')}</dd>
+                          <dt>Ctrl Z / Ctrl Shift Z</dt>
+                          <dd>{t('help.undo')}</dd>
+                        </dl>
+                        <p>{t('help.footer')}</p>
+                        <LiveZoomShortcuts
+                          desktop={desktop}
+                          state={liveState}
+                          snapshotOnly={getZoomAdapter('live').comingSoon}
+                        />
+                      </>
+                    ),
+                  },
+                ]}
+              />
             )}
           </section>
         )}

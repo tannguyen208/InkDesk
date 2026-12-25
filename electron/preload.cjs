@@ -54,7 +54,7 @@ contextBridge.exposeInMainWorld('inkdesk', {
     ipcRenderer.invoke('record:open', String(filePath), reveal === true),
   setSnipActive: (value) => ipcRenderer.send('snip:active', value === true),
   setListingActive: (value) => ipcRenderer.send('listing:active', value === true),
-  setRadialActive: (value) => ipcRenderer.send('radial:active', value === true),
+  setPopupActive: (value) => ipcRenderer.send('popup:active', value === true),
   listSnipWindows: () => ipcRenderer.invoke('snip:windows'),
   snipOutput: (content, save = true) => ipcRenderer.invoke('snip:output', { content, save }),
   // Asks the main process to run the update flow (native dialogs).

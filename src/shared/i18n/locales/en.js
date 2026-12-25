@@ -83,6 +83,9 @@ export default {
   'settings.shortcuts': 'Shortcuts',
   'settings.shortcutsHint': 'Click ⚙, then press the new keys.',
   'settings.drawingKeys': 'Drawing keys',
+  'settings.close': 'Close settings · Esc',
+  'settings.sections': 'Settings sections',
+  'settings.presentation': 'Presentation',
   'updates.title': 'Updates',
   'updates.manual': 'Only when I ask',
   'updates.manualHint':
